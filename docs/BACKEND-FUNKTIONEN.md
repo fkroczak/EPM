@@ -50,6 +50,7 @@ seit `34c627d` ab dem Seiteninhalt in den Kommentar geschrieben, damit ein erneu
 
 | Nr. | Funktion | Ansicht (Entwurf) | Status |
 |---|---|---|---|
+| 08.10.2026 (eingebunden 04.12.2026) | EPM als App (PWA), F195: Manifest mit Symbolen und Kurzbefehlen, Service Worker nur für Programmdateien (keine Patientendaten auf dem Gerät), Seite „Keine Verbindung“, Karte „EPM als App“ unter Mein Konto, Hilfe ergänzt | Mein Konto › EPM als App | ABGESCHLOSSEN – CI-Lauf steht aus |
 | 04.12.2026 | Automatische Wartung (Kundenwunsch: Server soll nachts selbst aktualisieren und neu starten, bei Fehlern immer lauffähig bleiben): `epm-wartung.timer` startet `epm-systemagent wartung` zur einstellbaren Uhrzeit (Standard täglich 03:30) – Sicherung (`vor_update`), alte Stände der Pakete mit `dpkg-repack` nach `/var/lib/epm-wartung/`, `apt-get full-upgrade` **samt Docker**, `epm.service` starten, bis zu 15 Minuten auf gesunde Dienste warten, bei Bedarf Neustart und Prüfung nach dem Booten (vom Status-Lauf angestoßen). Läuft EPM nicht (und lief es vorher), werden die alten Pakete mit `dpkg -i` zurückgespielt und festgehalten (`apt-mark hold`), notfalls einmal neu gestartet. Ohne gesicherte alte Stände oder ohne Sicherung wird nichts installiert. Jeder Lauf in `status/wartung.json`, im Audit-Log (Benutzer „systemagent“), ausführlich in `/var/log/epm-wartung.log` (Protokolle › Automatische Wartung); bei Fehlern Hinweis an alle. `POST /api/system/wartung/` (Ein/Aus, Uhrzeit, Tage, Neustart; Passwort + 2FA), `POST /api/system/wartung/jetzt/`, `POST /api/system/wartung/freigeben/`; Tests `system/test_wartung.py` | Administration › System › Wartung › Automatische Wartung; Kennzahl Ubuntu-Updates | ABGESCHLOSSEN – auf der Test-VM zu prüfen: echter Lauf mit Docker-Update, Neustart und Prüfung danach |
 | 14.11.2026 | KI (Experimentell), F191: **alles unter Administration › KI einstellbar** – Priorisierung (Stufen angefordert/Termin/neu/neu lesen/Altbestand, Termin-Vorrang für Akten mit Praxistermin in den nächsten Tagen, Chat-Vorrang abschaltbar), **Nachtaufgaben** mit Zeitplan (`KiAufgabe`: Wochentage, Uhrzeit, „Jetzt ausführen“; Arten „Akte auf einen Blick für die Termine“, „neu lesen“, „Dokumente vormerken“ – reihen nur Arbeit ein), **Jetzt neu lesen** mit dem aktiven Modell (übernommene/abgelehnte ausgenommen), Diktat-Nachtfenster und Chat-Aufbewahrung als Einstellung (`EPM_DIKTAT_NACHT`/`EPM_KI_CHAT_TAGE` nur noch Startwert). **Akte auf einen Blick**: was seit dem letzten Praxistermin dokumentiert wurde – Fakten aus der Akte mit Quelle und Reiter, formuliert vom lokalen Modell mit Belegen [n], Gegenprüfung wie beim Berichtsentwurf (`ki/zusammenfassung.py`, `ki/aufgaben.py`, Migration `ki/0007`; `GET/POST /api/ki/zusammenfassungen/`, `/api/ki/aufgaben/`, `POST /api/ki/vorgaenge/neu_lesen/`, Prompt-Fassung 2026-11-14.2) | Akte › Übersicht, Administration › KI › Priorisierung, Nachtaufgaben, Zeitfenster und Grenzen | TEILWEISE ABGESCHLOSSEN – 20 Backend-Tests (`ki/test_aufgaben.py`); Lauf mit echtem Modell und Browsertest stehen aus |
 | 14.11.2026 | KI (Experimentell), F191: **Korrekturen als Beispiele** – Korrekturen aus der Prüfansicht gehen bei neuen Dokumenten als kurze Liste „gelesen … → richtig …“ in den Prompt (bevorzugt vom selben Absender; nur dieselbe Firma, keine Namen, Daten oder Freitexte; Administration › KI › „Korrekturen als Beispiele“, 0 = aus; `ki/beispiele.py`, Prompt-Fassung 2026-11-14.1). **Diktat → Brief**, F192: „Mit KI gliedern“ an einem abgeschriebenen Diktat macht über den KI-Chat (Vorlage „Diktat als Brief gliedern“) einen gegliederten Entwurf; Zahlen/Daten, die nicht im Diktat stehen oder im Entwurf fehlen, sind markiert; „Entwurf in den Text übernehmen“ (`POST /api/ki/chats/diktat/`, `components/DiktatKi.tsx`) |
@@ -4254,4 +4255,25 @@ Erledigt nach der Gegenprüfung vom 02.10.2026: O-27 abgebrochene Sicherung hint
   ist über die API nicht schreibbar, der Dialog fragt es nicht ab.
 - **Offen:** U76 (wer genehmigt). Erkennung der neuen Typen in „Scans“ (Vorschlag des Typs beim
   Zuordnen) ist nicht Teil dieses Schritts.
+- **Status:** ABGESCHLOSSEN – CI-Lauf steht aus
+
+### F195 EPM als App (PWA)
+- **Festlegung 08.10.2026:** EPM lässt sich auf PC und Telefon als App installieren (Startbildschirm/Startmenü,
+  eigenes Fenster ohne Browserleisten). Eingebunden am 04.12.2026 (vorher PR #15 als F135 geführt; die Nummer ist
+  inzwischen „Aufbau der Patientenakte“).
+- **Dateien:** `frontend/public/manifest.webmanifest` (Name, `start_url` /, `display: standalone`, neutrale EPM-Farben,
+  Symbole 192/512, maskierbar 512, Kurzbefehle „Pläne zur Freigabe“, „Patienten“, „Kalender“), `icons/` (EPM-Symbol:
+  Pulslinie auf Schiefer-Petrol), `apple-touch-icon` und Meta-Angaben für iOS, `viewport-fit=cover` mit sicheren
+  Rändern; `public/sw.js` (Service Worker), `public/offline.html` („Keine Verbindung zu EPM“, ohne Skript).
+- **Datenschutz:** Der Service Worker speichert nur unveränderliche Programmdateien (`/assets/`, `/pdfjs/`,
+  `/icons/`, Favicon) und die Seite „Keine Verbindung“. API, Dokumente, PDFs, Sicherungen und `index.html` laufen am
+  Zwischenspeicher vorbei – auf dem Gerät liegen keine Patientendaten. Seiten kommen immer frisch vom Server (Updates
+  sofort wirksam); höchstens 300 Einträge, alte Versionen fallen beim Aktivieren heraus.
+- **Ansicht:** Mein Konto › „EPM als App“: „EPM installieren“ (Chrome, Edge, Android), Anleitung für iPhone/iPad
+  (Teilen › Zum Home-Bildschirm), „läuft als App“; Hinweis, wenn EPM nicht über den Namen mit Zertifikat aufgerufen
+  wird. Hilfe „EPM am Telefon und als App“.
+- **Voraussetzung:** wie beim Passkey der Name mit dem Zertifikat der eigenen CA (Service Worker und Installation
+  brauchen ein gültiges Zertifikat).
+- **Teststatus:** Browsertest `pwa.spec.ts` (Manifest, Symbole, `sw.js` nicht zwischengespeichert, Service Worker aktiv,
+  im Zwischenspeicher nur Programmdateien, ohne Netz „Keine Verbindung“ und zurück, Karte unter Mein Konto).
 - **Status:** ABGESCHLOSSEN – CI-Lauf steht aus

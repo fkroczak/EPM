@@ -178,7 +178,7 @@ Zertifikat installieren › CA-Zertifikat.</li>
 Administration setzt den zweiten Faktor zurück.</p>""",
     },
     {
-        "id": "telefon", "gruppe": "erste_schritte", "titel": "EPM am Telefon", "rechte": [], "seiten": [],
+        "id": "telefon", "gruppe": "erste_schritte", "titel": "EPM am Telefon und als App", "rechte": [], "seiten": [],
         "html": """
 <p>Der Arbeitsplatz für EPM ist der PC. Am Telefon (im VPN) geht das Wichtigste unterwegs:</p>
 <ul>
@@ -198,7 +198,13 @@ in der Patientenliste lassen sich antippen – EPM öffnet gleich das passende F
             "telefon-offener-punkt", "Ablauf am Telefon: In der Patientenliste den Hinweis „Nickelallergie nicht erfasst“ "
             "antippen, EPM öffnet die Stammdaten mit dem Feld Nickelallergie.",
             "Hinweis antippen – EPM öffnet die Stelle, an der die Angabe fehlt.", 390, 844, telefon=True) + """
-<p>Anmelden am Telefon am einfachsten mit einem Passkey (siehe „Passkey statt Code“).</p>""",
+<p>Anmelden am Telefon am einfachsten mit einem Passkey (siehe „Passkey statt Code“).</p>
+<p><strong>Als App installieren</strong> (Startbildschirm bzw. Startmenü, eigenes Fenster ohne Browserleisten):
+<strong>Android/Chrome/Edge:</strong> Mein Konto › „EPM als App“ › <strong>EPM installieren</strong> oder im Menü des
+Browsers „App installieren“. <strong>iPhone/iPad:</strong> in Safari <strong>Teilen › Zum Home-Bildschirm</strong>.
+Voraussetzung wie beim Passkey: Aufruf über den Namen mit dem Stammzertifikat des Servers. Auf dem Gerät werden nur
+Programmdateien gespeichert, keine Patientendaten; ohne VPN zeigt die App „Keine Verbindung“. Lange auf das Symbol
+drücken führt direkt zu „Pläne zur Freigabe“, „Patienten“ oder „Kalender“.</p>""",
     },
     {
         "id": "design", "gruppe": "erste_schritte", "titel": "Design: Farben, Dichte, Aufbau der Akte", "rechte": [],
