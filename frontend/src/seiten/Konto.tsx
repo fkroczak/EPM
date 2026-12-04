@@ -564,7 +564,7 @@ function AppKarte() {
           Startbildschirm hinzufügen“ wählen (Chrome, Edge, Android).</span>
       )}
       {!app.alsApp && !ueberName && name ? (
-        <Meldung art="info" className="text-[0.8125rem]">Installieren geht nur über https://{name}/ mit dem Zertifikat der Stiftung (wie beim Passkey).</Meldung>
+        <Meldung art="info" className="text-[0.8125rem]">Installieren geht nur über https://{name}/ mit dem Stammzertifikat des Servers (wie beim Passkey).</Meldung>
       ) : null}
       <span className="text-xs gedaempft">Auf dem Gerät werden nur Programmdateien gespeichert, keine Patientendaten. Ohne VPN zeigt die App „Keine Verbindung“.</span>
     </Karte>
