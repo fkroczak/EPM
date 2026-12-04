@@ -231,3 +231,8 @@ export type KiZusammenfassung = {
   /** optional: woher „von“ stammt (letzter Termin, letzter Kontakt, Standardzeitraum) */
   von_grund?: "termin" | "kontakt" | "standard";
 };
+
+/** nur die genannten Felder (für ein teilweises PUT der KI-Einstellungen aus mehreren Karten) */
+export function nur<T extends object>(werte: Partial<T>, felder: (keyof T)[]): Partial<T> {
+  return Object.fromEntries(felder.filter((k) => k in werte).map((k) => [k, werte[k]])) as Partial<T>;
+}

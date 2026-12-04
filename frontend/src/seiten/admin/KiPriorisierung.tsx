@@ -1,11 +1,12 @@
 /**
- * Administration › KI › Priorisierung (14.11.2026): Reihenfolge der Arbeit im KI-Dienst und Prioritäten der Dokumente
+ * Administration › KI › Grenzen › Priorisierung (14.11.2026): Reihenfolge der Arbeit im KI-Dienst und Prioritäten der Dokumente
  * (angefordert, Termin bald, neu, „Neu lesen“, Altbestand). Gespeichert in den KI-Einstellungen.
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import { zeitpunkt } from "@/lib/format";
+import { nur } from "@/lib/ki";
 import type { KiEinstellungen } from "@/lib/ki";
 import { Chip, Eingabe, Feld, Fehleranzeige, Karte, KartenKopf, Knopf, Laden } from "@/components/ui/basis";
 import { useHinweis } from "@/components/ui/hinweise";
@@ -22,19 +23,25 @@ const PRIOS: { name: Zahl; text: string; hinweis: string; tage?: { name: Zahl; t
   { name: "prio_altbestand", text: "Altbestand", hinweis: "0–100" },
 ];
 
+const EIGENE_FELDER: (keyof KiEinstellungen)[] = [...PRIOS.flatMap((p) => (p.tage ? [p.name, p.tage.name] : [p.name])),
+  "chat_vorrang", "zusammenfassung_tagsueber"];
+
 export function KiPriorisierung() {
   const qc = useQueryClient();
   const melden = useHinweis();
   const q = useQuery({ queryKey: ["ki", "einstellungen"], queryFn: () => api<KiEinstellungen>("ki/einstellungen/") });
   const [werte, setWerte] = useState<Partial<KiEinstellungen>>({});
-  useEffect(() => { if (q.data) setWerte(q.data); }, [q.data]);
+  // steht im Reiter „Grenzen“ neben „Zeitfenster und Grenzen“ (gleiche Einstellungen): nur eigene Felder senden und
+  // ungespeicherte Eingaben nicht durch das Speichern der anderen Karte überschreiben
+  const [geaendert, setGeaendert] = useState(false);
+  useEffect(() => { if (q.data && !geaendert) setWerte(q.data); }, [q.data, geaendert]);
   const speichern = useMutation({
-    mutationFn: () => api<KiEinstellungen>("ki/einstellungen/", { method: "PUT", body: werte }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Gespeichert – gilt ab dem nächsten Durchlauf des KI-Dienstes."); },
+    mutationFn: () => api<KiEinstellungen>("ki/einstellungen/", { method: "PUT", body: nur(werte, EIGENE_FELDER) }),
+    onSuccess: () => { setGeaendert(false); void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Gespeichert – gilt ab dem nächsten Durchlauf des KI-Dienstes."); },
   });
   if (!q.data) return q.isLoading ? <Laden /> : <Fehleranzeige fehler={q.error} />;
   const fehler = speichern.error instanceof ApiFehler ? speichern.error.felder : {};
-  const setz = (k: keyof KiEinstellungen, v: unknown) => setWerte({ ...werte, [k]: v });
+  const setz = (k: keyof KiEinstellungen, v: unknown) => { setWerte({ ...werte, [k]: v }); setGeaendert(true); };
   const zahlFeld = (name: Zahl, text: string, hinweis: string) => (
     <Feld key={name} label={text} hinweis={hinweis} fehler={fehler[name]}>
       {(p) => <Eingabe {...p} type="number" min={0} step="1" value={String(werte[name] ?? "")}

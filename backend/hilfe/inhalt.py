@@ -1053,19 +1053,23 @@ Reiter <strong>Berichte</strong> und wird wie jeder Bericht geprüft und freigeg
         "id": "ki_einrichtung", "gruppe": "ki", "titel": "KI einrichten und Modell wählen", "rechte": ["ki_verwalten"],
         "seiten": ["/admin/ki"],
         "html": """
-<p>Unter <strong>Administration › KI › Einrichtung</strong> wird die KI ohne SSH eingerichtet. Die Aufträge führt der
+<p>Unter <strong>Administration › KI</strong> wird die KI ohne SSH eingerichtet. Die Seite hat die Reiter
+<strong>Stand</strong> (mit den Nachtaufgaben), <strong>Einrichtung</strong>, <strong>Modelle</strong>,
+<strong>Grenzen</strong> (mit der Priorisierung) und <strong>Evaluation und Training</strong>. Die Aufträge führt der
 Systemagent auf dem Server aus; Einrichten, Ausschalten, Laden, Einspielen und Löschen verlangen Passwort und zweiten
 Faktor.</p>
 <ol>
-<li>Die <strong>Checkliste</strong> zeigt, ob der Server reicht (mindestens 12 GB RAM, 4 Kerne, AVX2) und was fehlt.</li>
-<li>Ein <strong>Modell wählen</strong>: Die Tabelle nennt Größe, nötigen Arbeitsspeicher, Tempo und die Empfehlung für
-diesen Server. Hat der Server Internet, lädt <strong>Auf den Server laden</strong> das Modell direkt. Sonst das
-Modell-Paket auf einem PC vorbereiten und unter <strong>Modell-Paket hochladen</strong> hochladen, dann
+<li>Die <strong>Checkliste</strong> unter „Einrichtung“ zeigt, ob der Server reicht (mindestens 12 GB RAM, 4 Kerne,
+AVX2) und was fehlt.</li>
+<li>Unter „Modelle“ ein <strong>Modell wählen</strong>: Die Tabelle nennt Größe, nötigen Arbeitsspeicher, Tempo und die
+Empfehlung für diesen Server. Hat der Server Internet, lädt <strong>Auf den Server laden</strong> das Modell direkt.
+Sonst das Modell-Paket auf einem PC vorbereiten und unter <strong>Modell-Paket hochladen</strong> hochladen, dann
 <strong>Einspielen</strong>.</li>
-<li><strong>Einrichten</strong> startet die KI mit dem ersten Modell. Weitere Modelle erscheinen unter
-<strong>Modelle</strong>, werden dort evaluiert und mit <strong>Aktivieren</strong> gewechselt (Rückkehr zur vorherigen
-Version jederzeit).</li>
-<li><strong>Grenzen</strong> (Speicher, Rechenkerne, Worker) und <strong>Benchmark</strong> helfen, Modell und Server
+<li><strong>Einrichten</strong> startet die KI mit dem ersten Modell. Weitere Modelle erscheinen unter „Modelle“ bei den
+<strong>registrierten Modellen</strong>, werden dort evaluiert und mit <strong>Aktivieren</strong> gewechselt (Rückkehr
+zur vorherigen Version jederzeit).</li>
+<li>Unter „Grenzen“ stehen Zeitfenster und Lastgrenzen sowie die harten <strong>Grenzen auf dem Server</strong>
+(Speicher, Rechenkerne, Worker); der <strong>Benchmark</strong> unter „Einrichtung“ hilft, Modell und Server
 abzustimmen. <strong>Ausschalten</strong> stoppt die KI; Daten und Modelle bleiben.</li>
 </ol>""",
     },

@@ -1,13 +1,18 @@
 /**
  * Administration › KI (Experimentell): Stand des Dienstes, Zeitfenster und Grenzen der Auslastung (Auftrag 2/3),
  * Modelle mit Evaluation, Aktivieren und Zurückschalten (Auftrag 7), Evaluationsfälle und Trainingsfreigabe.
+ *
+ * Fünf Reiter (04.12.2026, vorher sieben): Stand (mit Nachtaufgaben), Einrichtung, Modelle (Katalog → Dateien auf dem
+ * Server → registrierte Modelle), Grenzen (Zeitfenster und Lastgrenzen, harte Container-Grenzen, Priorisierung),
+ * Evaluation und Training. Alte ``?reiter=``-Werte werden auf die neuen umgebogen.
  */
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateigroesse, zahl, zeitpunkt } from "@/lib/format";
-import { MODUS_TEXT, STATUS_TEXT, prozentText } from "@/lib/ki";
+import { MODUS_TEXT, STATUS_TEXT, nur, prozentText } from "@/lib/ki";
 import type { KiEinstellungen, KiStand, KiStatus } from "@/lib/ki";
 import { Anzeige, Chip, Eingabe, Feld, Fehleranzeige, Karte, KartenKopf, Knopf, Laden, Leer, Meldung, Seitenkopf, Textfeld,
 } from "@/components/ui/basis";
@@ -36,10 +41,21 @@ type Evaluation = {
   laeufe: { id: number; modell: string; gestartet_am: string; fertig_am: string | null; faelle: number; fehler: string }[];
 };
 
-const REITER = ["einrichtung", "stand", "einstellungen", "priorisierung", "nachtaufgaben", "modelle", "training"] as const;
+const REITER = ["einrichtung", "stand", "modelle", "grenzen", "training"] as const;
+type KiReiter = (typeof REITER)[number];
+/** frühere Reiter (bis 04.12.2026) → neuer Reiter, damit alte Links und Lesezeichen weiter passen */
+const FRUEHER: Record<string, KiReiter> = { einstellungen: "grenzen", priorisierung: "grenzen", nachtaufgaben: "stand" };
 
 export function KiVerwaltung() {
   const stand = useQuery({ queryKey: ["ki", "stand"], queryFn: () => api<KiStand>("ki/stand/", { hintergrund: true }), refetchInterval: 15_000 });
+  const [suche, setSuche] = useSearchParams();
+  const frueher = FRUEHER[suche.get("reiter") ?? ""];
+  useEffect(() => {
+    if (!frueher) return;
+    const neu = new URLSearchParams(suche);
+    neu.set("reiter", frueher);
+    setSuche(neu, { replace: true });
+  }, [frueher, suche, setSuche]);
   // Standard-Reiter: „Stand“, sobald die KI eingerichtet ist (der erste Wert gilt ohne ?reiter=)
   const [reiter, setReiter] = useReiter(stand.data?.dienst ? ["stand", ...REITER.filter((r) => r !== "stand")] : REITER);
   return (
@@ -47,17 +63,18 @@ export function KiVerwaltung() {
       <Seitenkopf titel="KI (Experimentell)" unter="Lokale Modelle, ohne Internet – Zeitfenster, Auslastung, Modelle, Qualität" />
       <KiStandKarte stand={stand.data} />
       <Reiter label="Bereiche" wert={reiter} onWahl={setReiter} eintraege={[
-        { wert: "einrichtung", text: "Einrichtung" }, { wert: "stand", text: "Stand" },
-        { wert: "einstellungen", text: "Zeitfenster und Grenzen" },
-        { wert: "priorisierung", text: "Priorisierung" }, { wert: "nachtaufgaben", text: "Nachtaufgaben" },
-        { wert: "modelle", text: "Modelle" }, { wert: "training", text: "Evaluation und Training" }]} />
-      <ReiterInhalt>{!stand.data && !stand.isError ? <Laden /> : <>
-        {reiter === "einrichtung" ? <KiEinrichtung /> : null}
-        {reiter === "stand" ? <Stand stand={stand.data} /> : null}
-        {reiter === "einstellungen" ? <EinstellungenForm /> : null}
-        {reiter === "priorisierung" ? <KiPriorisierung /> : null}
-        {reiter === "nachtaufgaben" ? <KiNachtaufgaben /> : null}
-        {reiter === "modelle" ? <Modelle /> : null}
+        { wert: "einrichtung", text: "Einrichtung" }, { wert: "stand", text: "Stand" }, { wert: "modelle", text: "Modelle" },
+        { wert: "grenzen", text: "Grenzen" }, { wert: "training", text: "Evaluation und Training" }]} />
+      <ReiterInhalt>{!stand.data && !stand.isError || frueher ? <Laden /> : <>
+        {reiter === "einrichtung" ? <KiEinrichtung teil="einrichtung" /> : null}
+        {reiter === "stand" ? <div className="flex flex-col gap-4"><Stand stand={stand.data} /><KiNachtaufgaben /></div> : null}
+        {reiter === "modelle" ? <KiEinrichtung teil="modelle"><Modelle /></KiEinrichtung> : null}
+        {reiter === "grenzen" ? (
+          <div className="flex flex-col gap-4">
+            <EinstellungenForm />
+            <KiEinrichtung teil="grenzen" />
+            <KiPriorisierung />
+          </div>) : null}
         {reiter === "training" ? <Training /> : null}
       </>}</ReiterInhalt>
     </Seite>
@@ -116,19 +133,25 @@ const ZAHLFELDER: { name: keyof Einstellungen; text: string; hinweis?: string; s
     hinweis: "wenn es keinen früheren Termin und keinen Kontakt gibt (7–730)" },
 ];
 
+const EIGENE_FELDER: (keyof Einstellungen)[] = ["aktiv", "nacht_beginn", "nacht_ende", "zeitzone", ...ZAHLFELDER.map((f) => f.name),
+  "pause_bei_sicherung", "altbestand_lesen"];
+
 function EinstellungenForm() {
   const qc = useQueryClient();
   const melden = useHinweis();
   const q = useQuery({ queryKey: ["ki", "einstellungen"], queryFn: () => api<Einstellungen>("ki/einstellungen/") });
   const [werte, setWerte] = useState<Partial<Einstellungen>>({});
-  useEffect(() => { if (q.data) setWerte(q.data); }, [q.data]);
+  // Im Reiter „Grenzen“ steht auch die Priorisierung (gleiche Einstellungen): deren Speichern überschreibt hier keine
+  // ungespeicherten Eingaben, und hier werden nur die eigenen Felder gesendet
+  const [geaendert, setGeaendert] = useState(false);
+  useEffect(() => { if (q.data && !geaendert) setWerte(q.data); }, [q.data, geaendert]);
   const speichern = useMutation({
-    mutationFn: () => api<Einstellungen>("ki/einstellungen/", { method: "PUT", body: werte }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Gespeichert – gilt ab dem nächsten Durchlauf des KI-Dienstes."); },
+    mutationFn: () => api<Einstellungen>("ki/einstellungen/", { method: "PUT", body: nur(werte, EIGENE_FELDER) }),
+    onSuccess: () => { setGeaendert(false); void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Gespeichert – gilt ab dem nächsten Durchlauf des KI-Dienstes."); },
   });
   if (!q.data) return q.isLoading ? <Laden /> : <Fehleranzeige fehler={q.error} />;
   const fehler = speichern.error instanceof ApiFehler ? speichern.error.felder : {};
-  const setz = (k: keyof Einstellungen, v: unknown) => setWerte({ ...werte, [k]: v });
+  const setz = (k: keyof Einstellungen, v: unknown) => { setWerte({ ...werte, [k]: v }); setGeaendert(true); };
   return (
     <Karte className="flex flex-col gap-4">
       <KartenKopf titel="Zeitfenster und Grenzen" unter={q.data.geaendert_von_name ? `zuletzt geändert ${zeitpunkt(q.data.geaendert_am)} von ${q.data.geaendert_von_name}` : undefined} />
@@ -178,7 +201,7 @@ function Modelle() {
   const aktiv = (q.data ?? []).find((m) => m.status === "aktiv");
   return (
     <Karte className="flex flex-col gap-3 overflow-x-auto">
-      <KartenKopf titel="Modelle" unter="Produktivmodelle werden nie überschrieben: neue Version evaluieren, vergleichen, aktivieren – die vorherige bleibt zum Zurückschalten."
+      <KartenKopf titel="Registrierte Modelle" unter="Produktivmodelle werden nie überschrieben: neue Version evaluieren, vergleichen, aktivieren – die vorherige bleibt zum Zurückschalten."
         rechts={<Knopf klein icon="plus" onClick={() => setNeu(true)}>Registrieren</Knopf>} />
       {q.isLoading ? <Laden /> : (
         <table className="tabelle text-sm" data-testid="ki-modelle">
