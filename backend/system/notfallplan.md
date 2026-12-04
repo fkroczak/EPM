@@ -206,6 +206,13 @@ Vieles davon erledigt der Server selbst (**Selbstheilung**, System › Wartung �
   bestätigen“ (ein Update tut das selbst, wenn Musterdaten und Tests bestanden sind). Ihre Images bleiben immer.
 - **Selbstheilung ausschalten:** Nur für Wartung von Hand (Container bewusst anhalten): Knopf „Selbstheilung
   ausschalten“ – danach wieder einschalten, sonst startet der Server nichts mehr von selbst neu.
+- **Automatische Wartung (System › Wartung › Automatische Wartung):** Nachts (Standard 03:30) spielt der Server alle
+  Ubuntu-Updates samt Docker ein und startet bei Bedarf neu. Vorher sichert er EPM und bewahrt die alten Pakete auf
+  (`/var/lib/epm-wartung/`). Läuft EPM danach nicht, spielt er die alten Pakete zurück, hält sie fest (`apt-mark hold`)
+  und meldet oben auf jeder Seite „Automatische Wartung des Servers fehlgeschlagen …“. Dann: Protokolle › Automatische
+  Wartung ansehen, Ursache klären, unter Automatische Wartung „Zurückgehaltene Pakete freigeben“. Bootet ein neuer
+  Kernel gar nicht, an der Konsole des Hypervisors im GRUB-Menü (Advanced options) den vorigen Kernel wählen – Ubuntu
+  behält ihn. Ausschalten: Einstellungen ändern › „Automatische Wartung an“ abwählen.
 - **Wartungsseite:** Zeigt der Browser „EPM startet gerade neu“, läuft gerade ein Neustart, Update oder Rückfall; die
   Seite lädt sich alle 30 Sekunden neu. Bleibt sie länger als 10 Minuten stehen: Protokolle ansehen.
 
