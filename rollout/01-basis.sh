@@ -43,9 +43,12 @@ else
   apt-get update
   apt-get -y full-upgrade
   apt-get -y install ca-certificates curl gnupg vim htop rsync unzip jq tree \
-    unattended-upgrades apt-listchanges needrestart openssl rclone
+    unattended-upgrades apt-listchanges needrestart openssl rclone dpkg-repack
 fi
 
+# Die nächtliche automatische Wartung des Systemagenten (04.12.2026, epm-wartung.timer) spielt alle Updates samt Docker ein,
+# startet bei Bedarf neu und spielt bei Fehlern die alten Pakete zurück. unattended-upgrades bleibt als Rückfallebene für
+# Sicherheitsupdates, falls die Wartung in EPM ausgeschaltet ist.
 echo "==> Automatische Sicherheitsupdates, ohne Neustart"
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
 APT::Periodic::Update-Package-Lists "1";

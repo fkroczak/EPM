@@ -20,7 +20,7 @@ import { Icon } from "@/components/ui/icon";
 import { Begriff } from "@/components/ui/Begriff";
 import { ZweiFaktorFehlt } from "@/components/ZweiFaktorFehlt";
 import { useZweiterFaktor } from "@/components/ZweiterFaktor";
-import type { Auftrag, HeilungAktion, Uebersicht, VerwaltungAktion } from "./System";
+import type { Auftrag, HeilungAktion, Uebersicht, VerwaltungAktion, WartungLauf } from "./System";
 
 const warten = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -218,6 +218,106 @@ export function HeilungKarte({ daten, offen }: { daten: Uebersicht; offen: Set<s
       <AuftragDialog offen={schalten !== null} titel={schalten ? "Selbstheilung einschalten" : "Selbstheilung ausschalten"} aktion={daten.verwaltung?.heilung_schalten}
         pfad="system/heilung/schalten/" body={{ an: !!schalten }} daten={daten} knopf={schalten ? "Einschalten" : "Ausschalten"} onZu={() => setSchalten(null)}>
         {schalten === false ? <Meldung art="warn">Nur für Wartung von Hand (z. B. Container bewusst anhalten). Der Server startet dann nichts von selbst neu – bitte danach wieder einschalten.</Meldung> : null}
+      </AuftragDialog>
+    </Karte>
+  );
+}
+
+// ---------------------------------------------------------------- Automatische Wartung (04.12.2026)
+const WARTUNG_ERGEBNIS: Record<WartungLauf["ergebnis"], { text: string; art?: "ok" | "warn" | "fehler" }> = {
+  laeuft: { text: "läuft" }, ok: { text: "erfolgreich", art: "ok" }, nichts: { text: "nichts zu tun", art: "ok" },
+  zurueckgesetzt: { text: "zurückgespielt", art: "warn" }, fehler: { text: "fehlgeschlagen", art: "fehler" },
+};
+
+export function AutoWartungKarte({ daten, offen }: { daten: Uebersicht; offen: Set<string> }) {
+  const h = daten.host && daten.host.aktuell ? daten.host : null;
+  const w = h?.wartung;
+  const [einstellen, setEinstellen] = useState(false);
+  const [jetzt, setJetzt] = useState(false);
+  const [freigeben, setFreigeben] = useState(false);
+  const [an, setAn] = useState(true);
+  const [zeit, setZeit] = useState("03:30");
+  const [tage, setTage] = useState<"taeglich" | "werktags">("taeglich");
+  const [neustart, setNeustart] = useState(true);
+  const [details, setDetails] = useState<string | null>(null);
+  const letzter = w?.laeufe?.[0];
+  const oeffnen = () => {
+    setAn(w?.an ?? true); setZeit(w?.uhrzeit ?? "03:30"); setTage(w?.tage ?? "taeglich"); setNeustart(w?.neustart ?? true); setEinstellen(true);
+  };
+  const plan = w ? (w.an ? `${w.tage === "werktags" ? "werktags" : "täglich"} um ${w.uhrzeit} Uhr, ${w.neustart ? "mit" : "ohne"} Neustart` : "ausgeschaltet") : "";
+  return (
+    <Karte className="px-5 py-4 flex flex-col gap-3" data-testid="auto-wartung-karte">
+      <KartenKopf titel="Automatische Wartung" unter="Nachts alle Ubuntu-Updates samt Docker, danach bei Bedarf Neustart. Läuft EPM danach nicht, spielt der Server die alten Pakete zurück."
+        rechts={w && !w.fehler ? <Chip art={!w.an ? "warn" : w.phase ? undefined : "ok"}>{!w.an ? "ausgeschaltet" : w.phase === "neustart" ? "Neustart" : w.phase ? "läuft" : "an"}</Chip> : null} />
+      {!w ? <span className="text-sm gedaempft">Der Stand kommt vom Systemagenten (ab Agent-Version 10, nach dem nächsten EPM-Update).</span> : w.fehler ? (
+        <Meldung art="fehler">Stand nicht lesbar: {w.fehler}</Meldung>
+      ) : (
+        <>
+          {!w.an ? <Meldung art="warn">Ausgeschaltet: Updates kommen nur noch über „Ubuntu-Updates installieren“ oder als Sicherheitsupdates morgens (ohne Neustart).</Meldung> : null}
+          {letzter && (letzter.ergebnis === "fehler" || letzter.ergebnis === "zurueckgesetzt") ? (
+            <Meldung art={letzter.ergebnis === "fehler" ? "fehler" : "warn"}>Letzte Wartung ({relativ(letzter.beginn, true)}): {letzter.text}</Meldung>
+          ) : null}
+          {w.gesperrt.length ? (
+            <Meldung art="warn">
+              <span data-testid="wartung-gesperrt">Zurückgehalten nach fehlgeschlagenem Update: {w.gesperrt.map((g) => `${g.name} ${g.version}`).join(", ")}.
+                Sie bleiben auf dem alten Stand, bis sie freigegeben werden.</span>
+            </Meldung>
+          ) : null}
+          <dl className="m-0">
+            <Zeile label="Zeitplan">{plan}</Zeile>
+            <Zeile label="Nächster Lauf">{w.naechster ? zeitpunkt(w.naechster) : "—"}</Zeile>
+            <Zeile label="Ablauf">Sicherung · alte Pakete aufbewahren · alle Updates · EPM prüfen (15 Minuten) · bei Bedarf Neustart und erneut prüfen ·
+              läuft EPM nicht: alte Pakete zurückspielen, festhalten, Hinweis an alle</Zeile>
+          </dl>
+          {w.laeufe.length ? (
+            <div className="flex flex-col gap-1" data-testid="wartung-laeufe">
+              <span className="text-sm font-semibold">Letzte Läufe</span>
+              {w.laeufe.slice(0, 7).map((l) => (
+                <div key={l.id} className="flex flex-col gap-1">
+                  <div className="flex items-start gap-2 text-[0.8125rem] flex-wrap">
+                    <span className="gedaempft num whitespace-nowrap">{zeitpunkt(l.beginn)}</span>
+                    <Chip art={WARTUNG_ERGEBNIS[l.ergebnis]?.art}>{WARTUNG_ERGEBNIS[l.ergebnis]?.text ?? l.ergebnis}{l.probelauf ? " (Probelauf)" : ""}</Chip>
+                    <span className="min-w-0 flex-1">{l.text || (l.ergebnis === "laeuft" ? "…" : "")}{l.art === "von_hand" ? <span className="gedaempft"> · von Hand</span> : null}</span>
+                    {l.pakete.length ? <button type="button" className="text-xs underline bg-transparent border-0 p-0 cursor-pointer"
+                      aria-expanded={details === l.id} onClick={() => setDetails(details === l.id ? null : l.id)}>{l.pakete.length} Pakete</button> : null}
+                  </div>
+                  {details === l.id ? (
+                    <table className="tabelle"><tbody>{l.pakete.map((p) => (
+                      <tr key={p.name}><td className="td num text-[0.75rem]">{p.name}</td><td className="td num text-[0.75rem] gedaempft">{p.von || "neu"}</td>
+                        <td className="td num text-[0.75rem]">{p.nach}</td></tr>))}</tbody></table>
+                  ) : null}
+                </div>
+              ))}
+              <span className="text-xs gedaempft">Vollständig im Audit-Log (Gruppe „System“) und unter Protokolle › Automatische Wartung.</span>
+            </div>
+          ) : <span className="text-xs gedaempft">Bisher keine Läufe.</span>}
+        </>
+      )}
+      <div className="flex gap-2 flex-wrap">
+        <Knopf disabled={!daten.agent.verzeichnis || !w || offen.has("server:wartung_einstellen")} laedt={offen.has("server:wartung_einstellen")}
+          onClick={oeffnen}>Einstellungen ändern</Knopf>
+        <Knopf disabled={!daten.agent.verzeichnis || !w || !!w.phase || offen.has("server:wartung_jetzt")} laedt={offen.has("server:wartung_jetzt")}
+          onClick={() => setJetzt(true)}>Jetzt ausführen</Knopf>
+        {w?.gesperrt.length ? <Knopf disabled={offen.has("server:wartung_freigeben")} laedt={offen.has("server:wartung_freigeben")}
+          onClick={() => setFreigeben(true)}>Zurückgehaltene Pakete freigeben</Knopf> : null}
+      </div>
+      <AuftragDialog offen={einstellen} titel="Automatische Wartung einstellen" aktion={daten.verwaltung?.wartung_einstellen}
+        pfad="system/wartung/" body={{ an, uhrzeit: zeit, tage, neustart }} daten={daten} knopf="Speichern" onZu={() => setEinstellen(false)}>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={an} onChange={(e) => setAn(e.target.checked)} />Automatische Wartung an</label>
+        <div className="grid grid-cols-2 gap-3">
+          <Feld label="Uhrzeit">{(p) => <Eingabe {...p} type="time" value={zeit} disabled={!an} onChange={(e) => setZeit(e.target.value)} />}</Feld>
+          <Feld label="Tage">{(p) => <Auswahl {...p} value={tage} disabled={!an} onChange={(e) => setTage(e.target.value as "taeglich" | "werktags")}>
+            <option value="taeglich">täglich</option><option value="werktags">werktags (Mo–Fr)</option></Auswahl>}</Feld>
+        </div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={neustart} disabled={!an} onChange={(e) => setNeustart(e.target.checked)} />
+          Server danach selbst neu starten, wenn Ubuntu es verlangt</label>
+        <Meldung art="info">Am besten nach der nächtlichen Sicherung und wenn niemand arbeitet. EPM ist dabei einige Minuten nicht erreichbar.</Meldung>
+      </AuftragDialog>
+      <AuftragDialog offen={jetzt} titel="Automatische Wartung jetzt ausführen" aktion={daten.verwaltung?.wartung_jetzt}
+        pfad="system/wartung/jetzt/" daten={daten} knopf="Jetzt ausführen" onZu={() => setJetzt(false)} />
+      <AuftragDialog offen={freigeben} titel="Zurückgehaltene Pakete freigeben" aktion={daten.verwaltung?.wartung_freigeben}
+        pfad="system/wartung/freigeben/" daten={daten} knopf="Freigeben" onZu={() => setFreigeben(false)}>
+        <Meldung art="warn">Die nächste Wartung installiert {w?.gesperrt.map((g) => g.name).join(", ")} erneut. Geht EPM wieder nicht, spielt der Server sie wieder zurück.</Meldung>
       </AuftragDialog>
     </Karte>
   );

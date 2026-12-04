@@ -246,8 +246,29 @@ PathExistsGlob=$B/system/auftraege/*.json
 [Install]
 WantedBy=multi-user.target
 EOF
+# Automatische Wartung (04.12.2026): nachts alle Ubuntu-Updates (auch Docker), bei Bedarf Neustart, bei Fehlern alte
+# Pakete zurück. Uhrzeit und Ein/Aus unter Administration › System › Wartung (Drop-in epm-wartung.timer.d/zeitplan.conf
+# und /etc/epm/wartung.json, beide vom Systemagenten); Protokoll: /var/log/epm-wartung.log
+cat > /etc/systemd/system/epm-wartung.service <<'EOF'
+[Unit]
+Description=EPM automatische Wartung: Ubuntu-Updates, Neustart, Zurückspielen bei Fehlern
+After=network-online.target docker.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/epm-systemagent wartung
+TimeoutStartSec=6h
+EOF
+cat > /etc/systemd/system/epm-wartung.timer <<'EOF'
+[Unit]
+Description=EPM automatische Wartung (Uhrzeit: Administration › System › Wartung)
+[Timer]
+OnCalendar=*-*-* 03:30:00
+[Install]
+WantedBy=timers.target
+EOF
 systemctl daemon-reload
-systemctl enable --now epm-systemstatus.timer epm-systemagent.path
+systemctl enable --now epm-systemstatus.timer epm-systemagent.path epm-wartung.timer
 
 echo
 tree -a -L 2 "$B" 2>/dev/null || ls -la "$B"

@@ -10,6 +10,8 @@ Aktionen aus und schreibt Status und Ergebnisse nach ``<EPM_BASE>/system/status/
                                 Zeitfenster die Übertragung der Sicherungen an; Wächter der Selbstheilung (siehe unten)
     epm-systemagent auftraege   wartende Aufträge ausführen (systemd-Pfad-Einheit, sobald eine Datei da ist)
     epm-systemagent uebertragen verschlüsselte Sicherungen zum Ziel übertragen (vom Status-Lauf angestoßen)
+    epm-systemagent wartung     automatische Wartung (epm-wartung.timer, nachts): alle Ubuntu-Updates samt Docker,
+                                danach bei Bedarf Neustart; läuft EPM danach nicht, alte Pakete zurückspielen (siehe unten)
     epm-systemagent schleife    Status und Aufträge fortlaufend (Browsertests in CI, ohne systemd)
     epm-systemagent zugang-anwenden [--ersteinrichtung]
                                 erlaubte Netze und Netzfilter nach „ufw --force reset“ wieder eintragen (03-security.sh)
@@ -32,6 +34,16 @@ hinterlässt in system/rueckfall.json eine Markierung, aus der das Backend einen
 Platte knapp, räumt er nur Gefahrloses weg (hängende Images). Zustand: system/heilung.json; die Datei system/heilung-aus
 schaltet den Wächter ab (für Wartung von Hand); während epm-update läuft (system/update-laeuft) und während eines
 Auftrags hält er still. Jeder Eingriff steht im Journal und – über den Status – im Audit-Log.
+
+Automatische Wartung (04.12.2026): epm-wartung.timer startet nachts (Uhrzeit unter Administration › System › Wartung,
+Standard 03:30) „epm-systemagent wartung“. Ablauf: Paketlisten laden, ausstehende Pakete ermitteln, Sicherung (vor_update),
+die installierten Stände dieser Pakete mit dpkg-repack nach /var/lib/epm-wartung/<Lauf>/ sichern, „apt-get full-upgrade“
+(auch Docker), epm.service starten, warten, bis alle vier Dienste gesund sind. Gehen sie nicht wieder, werden die alten
+Pakete mit dpkg -i zurückgespielt und festgehalten (apt-mark hold, bis sie in EPM freigegeben werden). Verlangt Ubuntu einen
+Neustart, startet der Server neu; nach dem Booten stößt der Status-Lauf die Prüfung an (dieselbe Einheit), die bei
+Bedarf ebenso zurückspielt und noch einmal neu startet. Jeder Lauf steht in status/wartung.json (Audit-Log, Hinweis an
+alle bei Fehlern) und ausführlich in /var/log/epm-wartung.log. Grenze: Startet ein neuer Kernel gar nicht, hilft nur die
+Konsole des Hypervisors (im GRUB-Menü den vorigen Kernel wählen) – Ubuntu behält ihn.
 
 Sicherheit: Aus einer Auftragsdatei werden nur „aktion“ (feste Liste) und deren fest vorgesehene, geprüfte Angaben
 verwendet (Minuten, Benutzername, Stempel einer oder mehrerer Sicherungen, Sicherungs-Passwort, Übertragungsziel,
@@ -62,8 +74,9 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-VERSION = 9  # 5: Systemverwaltung ohne SSH (10.10.2026); 6: Zeitplan, Aufräumen, Uhrzeit; 7: Notfallpaket (F188);
-#              8: Zugang – SSH auf Zeit, erlaubte Netze, Firewall, Fail2ban (11.10.2026); 9: Selbstheilung (13.10.2026)
+VERSION = 10  # 5: Systemverwaltung ohne SSH (10.10.2026); 6: Zeitplan, Aufräumen, Uhrzeit; 7: Notfallpaket (F188);
+#              8: Zugang – SSH auf Zeit, erlaubte Netze, Firewall, Fail2ban (11.10.2026); 9: Selbstheilung (13.10.2026);
+#              10: Automatische Wartung – nachts alle Updates, Neustart, Zurückspielen bei Fehlern (04.12.2026)
 KONF = "/etc/epm/epm.conf"
 BACKUP_SKRIPT = "/usr/local/sbin/epm-backup"
 KONF_SICHERUNG = "/etc/epm/sicherung"
@@ -156,6 +169,10 @@ AKTIONEN = {
     # Signatur der Update-Pakete (17.10.2026): Zurücksetzen des übernommenen Schlüssels (wirkt erst nach 24 Stunden)
     "paket_schluessel_zuruecksetzen": ("Paket-Schlüssel zurücksetzen", False),
     "paket_schluessel_behalten": ("Zurücksetzen des Paket-Schlüssels abbrechen", False),
+    # Automatische Wartung (04.12.2026)
+    "wartung_einstellen": ("Automatische Wartung einstellen", False),
+    "wartung_jetzt": ("Automatische Wartung jetzt ausführen", False),   # sichert im Lauf selbst
+    "wartung_freigeben": ("Zurückgehaltene Pakete freigeben", False),
 }
 # Aktionen, die Sicherungen schreiben, übertragen oder zurückspielen – und das Leeren der Datenbank, das nur den
 # EPM-Stack betrifft: mit --sicherung-echt auch im Probelauf echt (Browsertests gegen den echten Stack)
@@ -210,7 +227,9 @@ PROTOKOLLE = {
     "db": "Container db (PostgreSQL)", "systemagent": "Systemagent", "backup": "Nächtliche Sicherung",
     "uebertragung": "Übertragung der Sicherungen", "update": "Letztes EPM-Update (/var/log/epm-update.log)",
     "ki-worker": "Container ki-worker (KI-Dienst)", "ki-modell": "Container ki-modell (KI-Modell, llama-server)",
+    "wartung": "Automatische Wartung (/var/log/epm-wartung.log)",
 }
+PROTOKOLL_DATEI = {"update": ("/var/log/epm-update.log", "eines Updates"), "wartung": ("/var/log/epm-wartung.log", "der Wartung")}
 PROTOKOLL_JOURNAL = {"systemagent": ["epm-systemagent.service", "epm-systemstatus.service"],
                      "backup": ["epm-backup.service"], "uebertragung": ["epm-uebertragung.service"]}
 PROTOKOLL_ZEILEN = (100, 500, 2000)
@@ -241,6 +260,18 @@ KI_GRENZEN = {"KI_SPEICHER": ("g", 2, 256), "KI_WORKER_SPEICHER": ("g", 1, 64), 
 ZEITPLAN_TAGE = {"taeglich": "*-*-*", "werktags": "Mon..Fri *-*-*"}
 ZEITPLAN_STANDARD = {"uhrzeit": "02:00", "tage": "taeglich"}
 ZEITPLAN_DATEI = "epm-backup.timer.d/zeitplan.conf"
+# Automatische Wartung (04.12.2026): Einstellungen (root) in /etc/epm, Läufe für das Backend im Statusordner
+WARTUNG_DATEI = "wartung.json"
+WARTUNG_STANDARD = {"an": True, "uhrzeit": "03:30", "tage": "taeglich", "neustart": True}
+WARTUNG_TIMER_DATEI = "epm-wartung.timer.d/zeitplan.conf"
+WARTUNG_ORDNER = "/var/lib/epm-wartung"     # alte Pakete je Lauf (zum Zurückspielen)
+WARTUNG_PROTOKOLL = "/var/log/epm-wartung.log"
+WARTUNG_LAEUFE = 30                         # so viele Läufe im Stand
+WARTUNG_BEHALTEN = 3                        # so viele Stände alter Pakete
+WARTUNG_GESUND_S = 15 * 60                  # so lange darf EPM nach Updates bzw. Neustart brauchen
+WARTUNG_NEUSTART_MAX_S = 3600               # kein Neustart in dieser Zeit: Lauf als fehlgeschlagen beenden
+WARTUNG_HAENGT_S = 6 * 3600                 # Lauf ohne Ende (Absturz, Stromausfall): als abgebrochen vermerken
+WARTUNG_AUSZUG = 4000                       # Zeichen Ausgabe je Lauf im Stand
 # Journal aufräumen: feste Auswahl (journalctl --vacuum-size / --vacuum-time)
 JOURNAL_GROESSE = ("100M", "200M", "500M", "1G")
 JOURNAL_ZEIT = ("2weeks", "1month", "3months", "6months")
@@ -258,6 +289,7 @@ NOTFALL_MUSTER = re.compile(r"^epm-notfall-([0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{7,40
 NOTFALL_STUNDEN = 6
 # Debian-Pakete, die rollout/01-basis.sh, 02-docker.sh und 03-security.sh installieren (mit Abhängigkeiten)
 NOTFALL_PAKETE = ("ca-certificates", "curl", "gnupg", "vim", "htop", "rsync", "unzip", "jq", "tree", "unattended-upgrades",
+                  "dpkg-repack",
                   "apt-listchanges", "needrestart", "openssl", "rclone", "docker-ce", "docker-ce-cli", "containerd.io",
                   "docker-buildx-plugin", "docker-compose-plugin", "ufw", "fail2ban")
 PAKETNAME_MUSTER = re.compile(r"^[a-z0-9][a-z0-9+.-]{0,100}$")
@@ -501,6 +533,12 @@ class Agent:
         # systemd (ssh.socket gibt es ab Ubuntu 22.10)
         self.zugang_datei = None
         self.systemd_lib = ("/usr/lib/systemd/system", "/lib/systemd/system")
+        # Automatische Wartung (04.12.2026): alte Pakete, Protokoll, Wartezeiten (in den Tests kürzer)
+        self.wartung_ordner = WARTUNG_ORDNER
+        self.wartung_log = WARTUNG_PROTOKOLL
+        self.wartung_gesund_s = WARTUNG_GESUND_S
+        self.wartung_takt = 10
+        self.neustart_datei = "/var/run/reboot-required"
         einstellungen = lese_konf()
         self.proxy = einstellungen.get("EPM_APT_PROXY", "")
         try:
@@ -1099,6 +1137,7 @@ class Agent:
             "ki": self.ki_stand_sicher(),
             "zugang": zugang,
             "heilung": heilung,
+            "wartung": self.wartung_status_sicher(laufzeit),
             "protokolle":[{"quelle": q, "name": n} for q, n in PROTOKOLLE.items()],
             "trocken": self.trocken,
         }
@@ -2594,6 +2633,16 @@ class Agent:
         if aktion == "heilung_schalten":
             return self.heilung_schalten(parameter.get("an"), zeile, simuliert=t)
 
+        # Automatische Wartung (04.12.2026)
+        if aktion == "wartung_einstellen":
+            return self.wartung_einstellen(parameter, zeile, simuliert=t)
+
+        if aktion == "wartung_jetzt":
+            return self.wartung_jetzt(von, zeile, simuliert=t)
+
+        if aktion == "wartung_freigeben":
+            return self.wartung_freigeben(zeile, simuliert=t)
+
         if aktion == "protokoll":
             return self.protokoll_abrufen(parameter.get("quelle"), parameter.get("zeilen"), auftrag_id, zeile)
 
@@ -3111,11 +3160,12 @@ class Agent:
                 args += ["-u", einheit]
             rc, text = self.befehl(args, zeitlimit=120)
         else:
+            datei, was = PROTOKOLL_DATEI[quelle]
             try:
-                with open("/var/log/epm-update.log", encoding="utf-8", errors="replace") as f:
+                with open(datei, encoding="utf-8", errors="replace") as f:
                     rc, text = 0, "".join(deque(f, maxlen=zeilen))
             except OSError:
-                rc, text = 1, "Es gibt noch kein Protokoll eines Updates (/var/log/epm-update.log).\n"
+                rc, text = 1, f"Es gibt noch kein Protokoll {was} ({datei}).\n"
         text = text[-PROTOKOLL_MAX:]
         os.makedirs(self.protokolle, mode=0o750, exist_ok=True)
         if os.geteuid() == 0:
@@ -4442,6 +4492,435 @@ class Agent:
             self.passwort_setzen(passwort, "notfall", zeile)
         return self.wiederherstellen(neu[0], "notfall", os.urandom(16).hex(), zeile)
 
+    # ------------------------------------------------------------ Automatische Wartung (04.12.2026)
+    # Nachts alle Ubuntu-Updates (auch Docker) einspielen, bei Bedarf neu starten; läuft EPM danach nicht, die alten
+    # Pakete (vorher mit dpkg-repack gesichert) zurückspielen und festhalten. Jeder Lauf wird dokumentiert.
+    def wartung_einstellungen(self):
+        e = dict(WARTUNG_STANDARD)
+        d = self.lies(os.path.join(self.etc, WARTUNG_DATEI))
+        if isinstance(d, dict):
+            for k, v in WARTUNG_STANDARD.items():
+                w = d.get(k)
+                if type(w) is not type(v) or (k == "uhrzeit" and not ZEIT_MUSTER.match(w)) or \
+                        (k == "tage" and w not in ZEITPLAN_TAGE):
+                    continue
+                e[k] = w
+        return e
+
+    @staticmethod
+    def wartung_naechster(e, jetzt=None):
+        """Nächster Lauf nach den Einstellungen (wie OnCalendar des Timers)."""
+        if not e.get("an"):
+            return None
+        jetzt = jetzt or datetime.now().astimezone()
+        h, m = (int(x) for x in e["uhrzeit"].split(":"))
+        t = jetzt.replace(hour=h, minute=m, second=0, microsecond=0)
+        for _ in range(8):
+            if t > jetzt and (e["tage"] == "taeglich" or t.weekday() < 5):
+                return t.isoformat(timespec="seconds")
+            t += timedelta(days=1)
+        return None
+
+    def wartung_stand_pfad(self):
+        return os.path.join(self.status, WARTUNG_DATEI)
+
+    def wartung_stand(self):
+        d = self.lies(self.wartung_stand_pfad())
+        d = d if isinstance(d, dict) else {}
+        if not isinstance(d.get("laeufe"), list):
+            d["laeufe"] = []
+        if not isinstance(d.get("gesperrt"), list):
+            d["gesperrt"] = []
+        return d
+
+    def wartung_speichern(self, stand, lauf=None):
+        if lauf is not None:
+            stand["laeufe"] = [lauf] + [x for x in stand["laeufe"] if x.get("id") != lauf.get("id")]
+            stand["laeufe"] = stand["laeufe"][:WARTUNG_LAEUFE]
+        self.schreibe(self.wartung_stand_pfad(), stand)
+
+    def wartung_status_sicher(self, laufzeit):
+        try:
+            self.wartung_waechter(laufzeit)
+        except Exception as e:  # noqa: BLE001 – der Status soll trotzdem stehen
+            print(f"Wartung: {e}", file=sys.stderr)
+        try:
+            e = self.wartung_einstellungen()
+            stand = self.wartung_stand()
+            laeufe = [{k: v for k, v in x.items() if k != "auszug"} for x in stand["laeufe"][:10]]
+            return {**e, "naechster": self.wartung_naechster(e), "phase": stand.get("phase"), "laeufe": laeufe,
+                    "gesperrt": stand["gesperrt"], "repack": bool(shutil.which("dpkg-repack"))}
+        except Exception as e:  # noqa: BLE001
+            return {"fehler": str(e)[:300]}
+
+    def wartung_waechter(self, laufzeit, jetzt=None):
+        """Im Status-Lauf: nach dem Neustart der Wartung die Prüfung anstoßen; einen hängengebliebenen Lauf beenden."""
+        stand = self.wartung_stand()
+        phase = stand.get("phase")
+        if phase not in ("laeuft", "neustart") or not stand["laeufe"]:
+            return
+        lauf = stand["laeufe"][0]
+        jetzt = jetzt or time.time()
+        if phase == "laeuft":
+            if jetzt - zeit_unix(lauf.get("beginn")) > WARTUNG_HAENGT_S and not self.auftrag_laeuft():
+                lauf.update(ergebnis="fehler", ende=jetzt_iso(), text="Lauf ohne Ende abgebrochen (Absturz oder Stromausfall?) – "
+                            "Protokoll der Wartung prüfen.")
+                stand["phase"] = None
+                self.wartung_speichern(stand, lauf)
+            return
+        gebootet = laufzeit is not None and jetzt - laufzeit > zeit_unix(lauf.get("neustart_am"))
+        if gebootet and laufzeit >= HEILUNG_BOOT_S and not self.trocken:
+            self.befehl(["systemctl", "start", "--no-block", "epm-wartung.service"], zeitlimit=30)
+
+    def epm_stack_aktiv(self):
+        env = self.env_lesen()
+        return env.get("COMPOSE_FILE", "compose.yaml") == "compose.yaml" and bool(env.get("EPM_VERSION"))
+
+    def epm_zustand(self):
+        """(gesund, Text): Laufen alle vier Dienste und sind sie gesund?"""
+        c = self.container()
+        if not c.get("verfuegbar"):
+            hinweis = ((c.get("hinweis") or "").strip().splitlines() or [""])[-1]
+            return False, f"Container nicht abrufbar ({hinweis})"[:300]
+        je = {x.get("dienst"): x for x in c.get("liste") or []}
+        fehler = []
+        for d in DIENSTE:
+            x = je.get(d)
+            if not x or x.get("zustand") != "running":
+                fehler.append(f"{d} läuft nicht")
+            elif x.get("gesundheit") not in ("healthy", ""):
+                fehler.append(f"{d} {x.get('gesundheit')}")
+        return not fehler, ", ".join(fehler) or "alle Dienste laufen und sind gesund"
+
+    def epm_abwarten(self, zeile, starten=True):
+        """EPM (wieder) starten und warten, bis alle Dienste gesund sind. Ein Docker-Update hält epm.service an
+        (Requires=docker.service) – deshalb ausdrücklich starten."""
+        if not self.epm_stack_aktiv():
+            zeile("EPM-Stack ist nicht aktiv (Rauchtest oder keine .env) – nicht geprüft.\n")
+            return True, "EPM-Stack nicht aktiv – nicht geprüft"
+        if starten and not self.trocken:
+            self.schritt("EPM starten", ["systemctl", "start", "epm.service"], zeile, zeitlimit=600)
+            self.schritt("Container", self.compose("up", "-d", "--no-recreate"), zeile, cwd=self.basis, zeitlimit=600)
+        ende = time.time() + self.wartung_gesund_s
+        while True:
+            ok, text = self.epm_zustand()
+            if ok or time.time() >= ende:
+                break
+            time.sleep(self.wartung_takt)
+        zeile(f"EPM: {text}\n")
+        return ok, text
+
+    def wartung_plan(self, zeile):
+        """Pakete, die „apt-get full-upgrade“ ändern würde: [{name, von, nach}] – None, wenn apt nicht antwortet."""
+        rc, aus = self.befehl(["apt-get", "-s", "-o", "Debug::NoLocking=true", "full-upgrade"], env=APT_ENV, zeitlimit=600)
+        if rc != 0:
+            zeile(aus[-2000:])
+            return None
+        pakete = []
+        for z in aus.splitlines():
+            m = re.match(r"^Inst (\S+)(?: \[([^\]]+)\])? \((\S+) (.*)\)", z)
+            if m and PAKETNAME_MUSTER.match(m.group(1)):
+                pakete.append({"name": m.group(1), "von": m.group(2) or "", "nach": m.group(3)})
+        return pakete
+
+    def wartung_aufbewahren(self, pakete, ordner, zeile):
+        """Installierte Stände der Pakete, die sich ändern, als .deb sichern (dpkg-repack). → Fehlertext oder None."""
+        alte = [p["name"] for p in pakete if p["von"]]
+        if not alte:
+            return None
+        if self.trocken:
+            zeile(f"(Probelauf) dpkg-repack {' '.join(alte)}\n")
+            return None
+        if not shutil.which("dpkg-repack"):
+            if self.schritt("dpkg-repack", ["apt-get", "install", "-y", "-q", "dpkg-repack"], zeile, env=APT_ENV,
+                            zeitlimit=900) != 0 or not shutil.which("dpkg-repack"):
+                return "dpkg-repack fehlt und ließ sich nicht installieren"
+        os.makedirs(ordner, mode=0o700, exist_ok=True)
+        self.schritt("Alte Pakete sichern", ["dpkg-repack"] + alte, zeile, cwd=ordner, zeitlimit=3600)
+        vorhanden = os.listdir(ordner)
+        fehlen = [n for n in alte if not any(d.startswith(f"{n}_") and d.endswith(".deb") for d in vorhanden)]
+        if fehlen:
+            return f"Alte Stände nicht gesichert: {', '.join(fehlen[:10])}"
+        self.schreibe(os.path.join(ordner, "pakete.json"), pakete, modus=0o600)
+        # nur die jüngsten Stände behalten
+        try:
+            staende = sorted((os.path.join(self.wartung_ordner, d) for d in os.listdir(self.wartung_ordner)),
+                             key=lambda x: os.stat(x).st_mtime)
+            for alt in staende[:-WARTUNG_BEHALTEN]:
+                shutil.rmtree(alt, ignore_errors=True)
+        except OSError:
+            pass
+        return None
+
+    def wartung_zurueckspielen(self, lauf, stand, zeile):
+        """Alte Pakete aus dem Stand des Laufs mit dpkg -i zurückspielen und festhalten (apt-mark hold)."""
+        ordner = os.path.join(self.wartung_ordner, lauf["id"])
+        namen = [p["name"] for p in lauf.get("pakete") or [] if p.get("von")]
+        zeile(f"\nZurückspielen: {len(namen)} Pakete auf den Stand vor der Wartung.\n")
+        if self.trocken:
+            zeile(f"(Probelauf) dpkg -i {ordner}/*.deb; apt-mark hold {' '.join(namen)}\n")
+            return True
+        try:
+            debs = sorted(os.path.join(ordner, d) for d in os.listdir(ordner) if d.endswith(".deb"))
+        except OSError:
+            debs = []
+        if not debs:
+            zeile("Keine alten Pakete vorhanden – Zurückspielen nicht möglich.\n")
+            return False
+        rc = self.schritt("Zurückspielen", ["dpkg", "-i"] + debs, zeile, env=APT_ENV, zeitlimit=3600)
+        if rc != 0:
+            self.schritt("dpkg", ["dpkg", "--configure", "-a"], zeile, env=APT_ENV, zeitlimit=1800)
+            rc = self.schritt("Zurückspielen (2. Versuch)", ["dpkg", "-i"] + debs, zeile, env=APT_ENV, zeitlimit=3600)
+        if namen:
+            self.schritt("Festhalten", ["apt-mark", "hold"] + namen, zeile, zeitlimit=120)
+            bekannt = {g.get("name") for g in stand["gesperrt"]}
+            von = {p["name"]: p for p in lauf.get("pakete") or []}
+            stand["gesperrt"] += [{"name": n, "version": von[n]["von"], "neu": von[n]["nach"], "zeit": jetzt_iso(),
+                                   "lauf": lauf["id"]} for n in namen if n not in bekannt]
+        lauf["zurueckgespielt"] = rc == 0
+        return rc == 0
+
+    def wartung_cli(self, manuell=False):
+        """Aufruf aus epm-wartung.service: Protokoll nach /var/log/epm-wartung.log, Sperre wie bei den Aufträgen (der
+        Wächter der Selbstheilung hält derweil still)."""
+        try:
+            log = open(self.wartung_log, "a", encoding="utf-8")
+        except OSError:
+            log = None
+
+        def zeile(text):
+            sys.stdout.write(text)
+            sys.stdout.flush()
+            if log:
+                log.write(text)
+                log.flush()
+
+        try:
+            zeile(f"\n===== Automatische Wartung {jetzt_iso()} =====\n")
+            with open(os.path.join(self.status, ".sperre"), "w") as sperre:
+                fcntl.flock(sperre, fcntl.LOCK_EX)
+                rc, text = self.wartung(zeile, manuell=manuell)
+            zeile(f"\n→ {text}\n")
+            return rc
+        finally:
+            if log:
+                log.close()
+
+    def wartung(self, zeile, manuell=False, von=""):
+        """Ein Lauf der automatischen Wartung. → (Rückgabe, Kurztext)"""
+        stand = self.wartung_stand()
+        if stand.get("phase") == "neustart" and stand["laeufe"]:
+            return self.wartung_nach_neustart(stand, zeile)
+        e = self.wartung_einstellungen()
+        if not e["an"] and not manuell:
+            zeile("Automatische Wartung ist ausgeschaltet.\n")
+            return 0, "Automatische Wartung ist ausgeschaltet."
+        if self.update_laeuft():
+            zeile("epm-update läuft – Wartung ausgelassen.\n")
+            return 0, "epm-update läuft – Wartung ausgelassen."
+        ausgabe = []
+
+        def z(text):
+            ausgabe.append(text)
+            zeile(text)
+
+        lauf = {"id": os.urandom(8).hex(), "beginn": jetzt_iso(), "ende": None, "art": "von_hand" if manuell else "nachts",
+                "von": von, "ergebnis": "laeuft", "text": "", "pakete": [], "neustart": False, "probelauf": self.trocken,
+                "vorher": "", "nachher": ""}
+        stand["phase"] = "laeuft"
+        self.wartung_speichern(stand, lauf)
+
+        def ende(ergebnis, text, rc=0):
+            lauf.update(ergebnis=ergebnis, text=text, ende=jetzt_iso(), auszug="".join(ausgabe)[-WARTUNG_AUSZUG:])
+            stand["phase"] = None
+            self.wartung_speichern(stand, lauf)
+            return rc, text
+
+        t = self.trocken
+        vorher_ok, lauf["vorher"] = self.epm_zustand() if self.epm_stack_aktiv() else (True, "EPM-Stack nicht aktiv")
+        z(f"EPM vorher: {lauf['vorher']}\n")
+        # 1. Paketlisten und Plan
+        if t and os.geteuid() != 0:
+            z("(Probelauf) Paketlisten werden nicht geladen; vorhandene Listen werden ausgewertet.\n")
+        elif self.schritt("Paketlisten", ["apt-get", "update", "-q"], z, env=APT_ENV, zeitlimit=900) != 0:
+            return ende("fehler", "Paketlisten konnten nicht geladen werden (Proxy/Internet prüfen) – nichts verändert.", 1)
+        pakete = self.wartung_plan(z)
+        if pakete is None:
+            return ende("fehler", "Ausstehende Updates ließen sich nicht ermitteln – nichts verändert.", 1)
+        gesperrt = {g.get("name") for g in stand["gesperrt"]}
+        lauf["pakete"] = pakete[:500]
+        z(f"{len(pakete)} Pakete zu aktualisieren" + (f" (zurückgehalten: {', '.join(sorted(gesperrt))})" if gesperrt else "")
+          + ".\n" + "".join(f"  {p['name']} {p['von'] or 'neu'} → {p['nach']}\n" for p in pakete))
+        if pakete:
+            # 2. Sicherung und alte Stände
+            if self.epm_stack_aktiv():
+                if self.sichern(z, art="vor_update", von="wartung", simuliert=self.simuliert("sicherung")) != 0:
+                    return ende("fehler", "Die Sicherung vor den Updates ist fehlgeschlagen – nichts verändert.", 1)
+                if not self.simuliert("sicherung"):
+                    lauf["sicherung"] = (self.sicherungen() or [{}])[0].get("stempel")
+            fehler = self.wartung_aufbewahren(pakete, os.path.join(self.wartung_ordner, lauf["id"]), z)
+            if fehler:
+                return ende("fehler", f"{fehler} – ohne Rückweg wird nichts installiert. Nichts verändert.", 1)
+            # 3. Installieren
+            args = ["apt-get", "-y", "-q", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold",
+                    "full-upgrade"]
+            if t:
+                args = ["apt-get", "-s", "-o", "Debug::NoLocking=true", "full-upgrade"]
+            rc = self.schritt("Updates", args, z, env=APT_ENV, zeitlimit=3 * 3600)
+            if rc != 0 and not t:
+                self.schritt("dpkg reparieren", ["dpkg", "--configure", "-a"], z, env=APT_ENV, zeitlimit=1800)
+                rc = self.schritt("Abhängigkeiten reparieren", ["apt-get", "-y", "-q", "-f", "install"], z, env=APT_ENV,
+                                  zeitlimit=1800)
+            # 4. Läuft EPM?
+            ok, lauf["nachher"] = self.epm_abwarten(z)
+            if rc != 0 or (not ok and vorher_ok):
+                grund = "Installation fehlgeschlagen" if rc != 0 else f"EPM läuft nach den Updates nicht ({lauf['nachher']})"
+                z(f"\n{grund} – alte Pakete werden zurückgespielt.\n")
+                zurueck = self.wartung_zurueckspielen(lauf, stand, z)
+                ok, lauf["nachher"] = self.epm_abwarten(z)
+                if ok and zurueck:
+                    return ende("zurueckgesetzt", f"{grund}. Alte Pakete zurückgespielt und festgehalten – EPM läuft wieder.", 1)
+                if e["neustart"] and not t:
+                    lauf["zurueck_neustart"] = True
+                    return self.wartung_neustarten(stand, lauf, ausgabe, z,
+                                                   f"{grund}; nach dem Zurückspielen läuft EPM noch nicht – Neustart")
+                return ende("fehler", f"{grund}; auch nach dem Zurückspielen läuft EPM nicht ({lauf['nachher']}). "
+                                      "Bitte sofort prüfen – Sicherung von vor der Wartung: " + str(lauf.get("sicherung") or "keine"), 1)
+            if not ok:
+                z("EPM lief schon vor der Wartung nicht – die Updates bleiben, die Selbstheilung kümmert sich.\n")
+        # 5. Neustart, wenn Ubuntu ihn verlangt
+        if os.path.exists(self.neustart_datei):
+            if not e["neustart"]:
+                return ende("ok", f"{len(pakete)} Pakete aktualisiert. Ein Neustart ist nötig, automatischer Neustart ist aus.")
+            return self.wartung_neustarten(stand, lauf, ausgabe, z, f"{len(pakete)} Pakete aktualisiert, Neustart nötig")
+        if not pakete:
+            return ende("nichts", "Das System ist aktuell – nichts zu tun.")
+        self.wartung_aufraeumen(z)
+        return ende("ok", f"{len(pakete)} Pakete aktualisiert, EPM läuft.")
+
+    def wartung_neustarten(self, stand, lauf, ausgabe, zeile, text):
+        lauf.update(neustart=True, neustart_am=jetzt_iso(), text=f"{text} …", auszug="".join(ausgabe)[-WARTUNG_AUSZUG:])
+        if self.trocken:
+            zeile("\n(Probelauf) systemctl reboot\n")
+            lauf.update(ergebnis="ok", ende=jetzt_iso(), text=f"{text} (Probelauf: kein Neustart).")
+            stand["phase"] = None
+            self.wartung_speichern(stand, lauf)
+            return 0, lauf["text"]
+        stand["phase"] = "neustart"
+        self.wartung_speichern(stand, lauf)
+        zeile("\n$ systemctl reboot\n")
+        self.befehl(["systemctl", "reboot"], zeitlimit=60)
+        return 0, f"{text} – Server startet neu."
+
+    def wartung_nach_neustart(self, stand, zeile):
+        """Nach dem Neustart der Wartung (vom Status-Lauf angestoßen): läuft EPM? Sonst zurückspielen und – einmal –
+        noch einmal neu starten."""
+        lauf = stand["laeufe"][0]
+        ausgabe = [lauf.get("auszug") or ""]
+
+        def z(text):
+            ausgabe.append(text)
+            zeile(text)
+
+        def ende(ergebnis, text, rc=0):
+            lauf.update(ergebnis=ergebnis, text=text, ende=jetzt_iso(), auszug="".join(ausgabe)[-WARTUNG_AUSZUG:])
+            stand["phase"] = None
+            self.wartung_speichern(stand, lauf)
+            return rc, text
+
+        laufzeit = self.laufzeit_s()
+        if laufzeit is not None and time.time() - laufzeit < zeit_unix(lauf.get("neustart_am")):
+            if time.time() - zeit_unix(lauf.get("neustart_am")) < WARTUNG_NEUSTART_MAX_S:
+                return 0, "Neustart der Wartung steht noch aus."
+            return ende("fehler", "Der Neustart der Wartung ist nicht erfolgt – bitte prüfen.", 1)
+        z(f"\nNach dem Neustart ({jetzt_iso()}, Kernel {os.uname().release}):\n")
+        ok, lauf["nachher"] = self.epm_abwarten(z)
+        anzahl = len(lauf.get("pakete") or [])
+        if ok:
+            if lauf.get("zurueck_neustart"):
+                return ende("zurueckgesetzt", "Alte Pakete zurückgespielt und festgehalten; nach dem Neustart läuft EPM wieder.", 1)
+            self.wartung_aufraeumen(z)
+            return ende("ok", f"{anzahl} Pakete aktualisiert, neu gestartet – EPM läuft.")
+        if lauf.get("zurueck_neustart") or not any(p.get("von") for p in lauf.get("pakete") or []):
+            return ende("fehler", f"Nach dem Neustart läuft EPM nicht ({lauf['nachher']}). Bitte sofort prüfen.", 1)
+        z("EPM läuft nach dem Neustart nicht – alte Pakete werden zurückgespielt.\n")
+        self.wartung_zurueckspielen(lauf, stand, z)
+        ok, lauf["nachher"] = self.epm_abwarten(z)
+        if ok:
+            return ende("zurueckgesetzt", "Nach dem Neustart lief EPM nicht; alte Pakete zurückgespielt und festgehalten – "
+                                          "EPM läuft wieder.", 1)
+        lauf["zurueck_neustart"] = True
+        return self.wartung_neustarten(stand, lauf, ausgabe, z, "Alte Pakete zurückgespielt, EPM läuft noch nicht – Neustart")
+
+    @staticmethod
+    def laufzeit_s():
+        try:
+            with open("/proc/uptime") as f:
+                return float(f.read().split()[0])
+        except (OSError, ValueError):
+            return None
+
+    def wartung_aufraeumen(self, zeile):
+        """Nach einem guten Lauf: nicht mehr benötigte Pakete (alte Kernel; der laufende und der vorige bleiben)."""
+        if self.trocken:
+            return
+        self.schritt("Paketreste", ["apt-get", "-y", "-q", "autoremove", "--purge"], zeile, env=APT_ENV, zeitlimit=1800)
+        self.schritt("Paketcache", ["apt-get", "-q", "autoclean"], zeile, env=APT_ENV, zeitlimit=600)
+
+    def wartung_einstellen(self, p, zeile, simuliert=False):
+        an, uhrzeit, tage, neustart = p.get("an"), p.get("uhrzeit"), p.get("tage"), p.get("neustart")
+        if not isinstance(an, bool) or not isinstance(neustart, bool) or not isinstance(uhrzeit, str) or \
+                not ZEIT_MUSTER.match(uhrzeit) or tage not in ZEITPLAN_TAGE:
+            return 2, "Ungültige Angaben – bitte Uhrzeit (HH:MM), täglich oder werktags und Ein/Aus wählen."
+        e = {"an": an, "uhrzeit": uhrzeit, "tage": tage, "neustart": neustart}
+        text = (f"{'werktags (Mo–Fr)' if tage == 'werktags' else 'täglich'} um {uhrzeit} Uhr, "
+                f"{'mit' if neustart else 'ohne'} automatischen Neustart") if an else "ausgeschaltet"
+        inhalt = ("# Zeitplan aus Administration › System › Wartung (epm-systemagent)\n[Timer]\nOnCalendar=\n"
+                  f"OnCalendar={ZEITPLAN_TAGE[tage]} {uhrzeit}:00\n")
+        zeile(f"Automatische Wartung: {text}\n{inhalt}")
+        if simuliert:
+            return 0, f"Probelauf: Automatische Wartung ({text}) nicht gespeichert."
+        os.makedirs(self.etc, mode=0o755, exist_ok=True)
+        self.schreibe(os.path.join(self.etc, WARTUNG_DATEI), e)
+        pfad = os.path.join(self.systemd, WARTUNG_TIMER_DATEI)
+        os.makedirs(os.path.dirname(pfad), mode=0o755, exist_ok=True)
+        tmp = f"{pfad}.tmp{os.getpid()}"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(inhalt)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, pfad)
+        rc = self.schritt("systemd", ["systemctl", "daemon-reload"], zeile, zeitlimit=60)
+        if rc == 0:
+            rc = self.schritt("Timer", ["systemctl", "restart", "epm-wartung.timer"], zeile, zeitlimit=60)
+        if rc != 0:
+            return rc, f"Gespeichert ({text}), aber systemd hat den Timer nicht übernommen – Ausgabe prüfen."
+        return 0, f"Automatische Wartung: {text}."
+
+    def wartung_jetzt(self, von, zeile, simuliert=False):
+        if simuliert:
+            return self.wartung(zeile, manuell=True, von=von)
+        if self.wartung_stand().get("phase"):
+            return 2, "Eine Wartung läuft bereits."
+        rc = self.schritt("Wartung", ["systemctl", "start", "--no-block", "epm-wartung.service"], zeile, zeitlimit=60)
+        if rc != 0:
+            return rc, "Die Wartung ließ sich nicht starten (epm-wartung.service fehlt? einmal sudo epm-update)."
+        return 0, "Wartung gestartet – sie beginnt, sobald dieser Auftrag beendet ist. Ergebnis unter Wartung."
+
+    def wartung_freigeben(self, zeile, simuliert=False):
+        stand = self.wartung_stand()
+        namen = [g["name"] for g in stand["gesperrt"] if isinstance(g, dict) and PAKETNAME_MUSTER.match(str(g.get("name")))]
+        if not namen:
+            return 0, "Es sind keine Pakete zurückgehalten."
+        if simuliert:
+            zeile(f"(Probelauf) apt-mark unhold {' '.join(namen)}\n")
+            return 0, f"Probelauf: {len(namen)} Pakete nicht freigegeben."
+        rc = self.schritt("Freigeben", ["apt-mark", "unhold"] + namen, zeile, zeitlimit=120)
+        if rc != 0:
+            return rc, "Freigeben fehlgeschlagen – Ausgabe prüfen."
+        stand["gesperrt"] = []
+        self.wartung_speichern(stand)
+        return 0, f"{len(namen)} Pakete freigegeben – die nächste Wartung versucht sie erneut."
+
     def ergebnisse_aufraeumen(self):
         try:
             dateien = sorted((os.path.join(self.ergebnisse, d) for d in os.listdir(self.ergebnisse)
@@ -4462,7 +4941,7 @@ def teile_host(url):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("befehl", choices=["status", "auftraege", "uebertragen", "schleife", "notfall-einspielen",
-                                      "zugang-anwenden"])
+                                      "zugang-anwenden", "wartung"])
     p.add_argument("datei", nargs="?", help="notfall-einspielen: die Sicherung (epm-sicherung_<Zeitpunkt>.tar)")
     p.add_argument("--basis")
     p.add_argument("--projekt")
@@ -4506,6 +4985,8 @@ def main(argv=None):
         fehler = agent.zugang_anwenden(a.ersteinrichtung, lambda t: sys.stdout.write(t))
         print(f"Zugang angewendet ({fehler} Fehler): {agent.zugang_pfad()}")
         return 1 if fehler else 0
+    elif a.befehl == "wartung":
+        return agent.wartung_cli()
     elif a.befehl == "uebertragen":
         rc, text = agent.uebertragen(lambda t: sys.stdout.write(t))
         print(text)

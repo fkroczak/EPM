@@ -39,9 +39,11 @@ VERWALTUNG_AKTIONEN = ("dienst_neustart", "epm_zurueck", "epm_paket", "epm_paket
                        # Selbstheilung (13.10.2026)
                        "version_bestaetigen", "heilung_schalten",
                        # Signatur der Update-Pakete (17.10.2026)
-                       "paket_schluessel_zuruecksetzen", "paket_schluessel_behalten")
+                       "paket_schluessel_zuruecksetzen", "paket_schluessel_behalten",
+                       # Automatische Wartung (04.12.2026)
+                       "wartung_einstellen", "wartung_jetzt", "wartung_freigeben")
 # so lange bleibt die Warnung nach dem Beginn stehen (falls der Auftrag sie nicht vorher beendet)
-WARNUNG_NACHLAUF = {"updates_installieren": 60, "server_neustart": 15, "epm_neustart": 5, "wiederherstellen": 30,
+WARNUNG_NACHLAUF = {"updates_installieren": 60, "wartung_jetzt": 60, "server_neustart": 15, "epm_neustart": 5, "wiederherstellen": 30,
                     "dienst_neustart": 5, "epm_zurueck": 15, "epm_paket": 30}
 
 
@@ -98,7 +100,8 @@ def auftraege_abgleichen():
     for a in host.abgleichen(offene):
         protokolliere(protokoll_art(a.aktion), benutzer=a.angefordert_von, objekt=_name(a), ereignis="abgeschlossen",
                       aktion=a.aktion, name=_name(a), status=a.status, ergebnis=a.ergebnis, probelauf=a.probelauf)
-        if a.aktion != "server_neustart" or a.status == Systemauftrag.Status.FEHLER:
+        # Neustart und Wartung laufen über das Ende des Auftrags hinaus: ihre Warnung läuft von selbst aus
+        if a.aktion not in ("server_neustart", "wartung_jetzt") or a.status == Systemauftrag.Status.FEHLER:
             for h in Systemhinweis.objects.filter(auftrag=a, beendet_am__isnull=True):
                 hinweis_beenden(h)
 
@@ -225,6 +228,39 @@ def heilung_ereignisse_uebernehmen(status_host=None):
                             stunden=host.HEILUNG_PLATTE_HINWEIS_STUNDEN)
 
 
+WARTUNG_ERGEBNISSE = {"ok": "erfolgreich", "nichts": "nichts zu tun", "zurueckgesetzt": "fehlgeschlagen, zurückgespielt",
+                      "fehler": "fehlgeschlagen"}
+
+
+def wartung_ereignisse_uebernehmen(status_host=None):
+    """Abgeschlossene Läufe der automatischen Wartung (04.12.2026) einmal ins Audit-Log; ging einer schief (zurückgespielt
+    oder EPM läuft nicht), zusätzlich ein Hinweis an alle Benutzer."""
+    w = ((status_host if status_host is not None else host.host_status()) or {}).get("wartung") or {}
+    if not isinstance(w, dict):
+        return
+    for lauf in reversed(w.get("laeufe") or []):
+        kennung = lauf.get("id") if isinstance(lauf, dict) else None
+        ergebnis = lauf.get("ergebnis") if isinstance(lauf, dict) else None
+        if ergebnis not in WARTUNG_ERGEBNISSE or not isinstance(kennung, str) or not kennung.isalnum() or len(kennung) > 32:
+            continue
+        if SystemEreignis.objects.filter(art=SystemEreignis.Art.SYSTEM, details__ereignis="wartung",
+                                         details__kennung=kennung).exists():
+            continue
+        pakete = [f"{p.get('name')} {p.get('von') or 'neu'} → {p.get('nach')}" for p in (lauf.get("pakete") or [])[:200]
+                  if isinstance(p, dict)]
+        protokolliere(SystemEreignis.Art.SYSTEM, benutzername="systemagent", objekt="Automatische Wartung",
+                      ereignis="wartung", kennung=kennung, ergebnis=ergebnis, text=str(lauf.get("text") or "")[:500],
+                      beginn=str(lauf.get("beginn") or "")[:40], ende=str(lauf.get("ende") or "")[:40],
+                      neustart=bool(lauf.get("neustart")), anzahl=len(lauf.get("pakete") or []), pakete=pakete,
+                      sicherung=str(lauf.get("sicherung") or "")[:40], art_lauf=str(lauf.get("art") or "")[:20],
+                      probelauf=bool(lauf.get("probelauf")))
+        if ergebnis in ("zurueckgesetzt", "fehler") and not lauf.get("probelauf"):
+            _hinweis_vom_server(
+                f"Automatische Wartung des Servers {WARTUNG_ERGEBNISSE[ergebnis]}: {str(lauf.get('text') or '')[:250]} "
+                "Administration: System › Wartung › Automatische Wartung und System › Protokolle (Automatische Wartung).",
+                stunden=24)
+
+
 def bestaetigung_pruefen(request, was: str):
     """Admin-Passwort und zweiter Faktor (Authenticator, Notfall-Code oder Passkey), wie beim Wiederherstellen (F63). Ohne
     eingerichteten zweiten Faktor geht es nicht (Festlegung 03.10.2026).
@@ -262,6 +298,7 @@ class UebersichtView(APIView):
         zugang_ereignisse_uebernehmen(status_host)
         heilung_ereignisse_uebernehmen(status_host)
         paket_schluessel_uebernehmen(status_host)
+        wartung_ereignisse_uebernehmen(status_host)
         return Response({
             "host": status_host,
             "container": host.container_messung(),
@@ -546,6 +583,7 @@ class HinweisView(APIView):
             status_host = host.host_status()
             heilung_ereignisse_uebernehmen(status_host)
             paket_schluessel_uebernehmen(status_host)
+            wartung_ereignisse_uebernehmen(status_host)
         except Exception:  # noqa: BLE001 – der Banner darf daran nie scheitern
             pass
         return Response({"hinweis": hinweis_daten(Systemhinweis.aktiv())})

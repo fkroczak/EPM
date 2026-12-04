@@ -40,6 +40,9 @@ test("System: Standard nur Admin, Vertretung je Gruppe freischaltbar und wieder 
   await expect(p.getByRole("heading", { name: "System", level: 1 })).toBeVisible();
   await p.getByTestId("system-reiter").getByRole("tab", { name: "Wartung" }).click();
   await expect(p.getByTestId("taetigkeiten")).toBeVisible();
+  // Automatische Wartung (04.12.2026): Standard täglich 03:30 mit Neustart, Einstellungen und „Jetzt ausführen“
+  await expect(p.getByTestId("auto-wartung-karte")).toContainText("täglich um 03:30 Uhr, mit Neustart");
+  await expect(p.getByTestId("auto-wartung-karte").getByRole("button", { name: "Jetzt ausführen" })).toBeEnabled();
   await mediziner.uncheck();
   await rechte.getByRole("button", { name: "Speichern (1)" }).click();
   await expect(rechte.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();

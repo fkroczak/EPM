@@ -171,6 +171,10 @@ urlpatterns = [
     # Selbstheilung (13.10.2026)
     path("api/system/heilung/bestaetigen/", verwaltung.HeilungBestaetigenView.as_view()),
     path("api/system/heilung/schalten/", verwaltung.HeilungSchaltenView.as_view()),
+    # Automatische Wartung (04.12.2026)
+    path("api/system/wartung/", verwaltung.WartungView.as_view()),
+    path("api/system/wartung/jetzt/", verwaltung.WartungJetztView.as_view()),
+    path("api/system/wartung/freigeben/", verwaltung.WartungFreigebenView.as_view()),
     # Administration › Import: Übernahme der Altdaten (nur Admin)
     path("api/altimport/", altimport.StandView.as_view()),
     path("api/altimport/dump/", altimport.DumpView.as_view()),
