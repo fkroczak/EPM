@@ -233,7 +233,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Lockfile erzeugen bzw. bei neuen Paketen ergänzen
         id: npm
@@ -276,7 +276,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
 
       # während die Images gebaut werden: Abhängigkeiten, Browser, Programme für Sicherung und Übertragung
       - name: Vorbereitungen (im Hintergrund)
@@ -300,12 +300,12 @@ jobs:
           sudo systemctl restart docker
           docker info -f '{{.DriverStatus}}'
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
         with:
           driver: docker
 
       - name: Images bauen (Zwischenspeicher)
-        uses: docker/bake-action@v6
+        uses: docker/bake-action@v7
         with:
           source: .
           files: werkzeuge/ci-bilder.hcl

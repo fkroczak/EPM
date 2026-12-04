@@ -1,0 +1,45 @@
+# Dependabot (04.12.2026): Sicherheitsupdates kommen sofort als Pull Request (Einstellung „Dependabot security
+# updates“ im Repository), unabhängig vom Zeitplan hier. Der Zeitplan gilt nur für gewöhnliche Versionssprünge: einmal
+# im Monat, je Bereich in einem einzigen Pull Request – das schont die Actions-Minuten. Jeder Pull Request durchläuft die
+# CI; erst danach übernehmen und mit „sudo epm-update“ ausrollen (die Selbstheilung schaltet bei Problemen auf die gute
+# Version zurück).
+#
+# Hauptversionen bleiben bewusst stehen, sie brauchen eine eigene Prüfung: Django 5.2 ist die LTS-Fassung (bis 04/2028),
+# PostgreSQL bleibt auf 18 (Daten müssten für 19 umgezogen werden), Python 3.13, Node 24 LTS.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: django
+        update-types: ["version-update:semver-minor"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      frontend:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

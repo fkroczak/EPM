@@ -14,7 +14,7 @@ export type Recht =
 /** Kacheln der Startseite (S11): klinische und – mit dem jeweiligen Recht – die der Administration (S12–S14) */
 export type KartenId =
   | "termine" | "wieder" | "meine" | "gewicht" | "plaene" | "pruefen" | "aktiv"
-  | "sicherung" | "server" | "updates" | "konten" | "angemeldet" | "hinweis" | "zugriffe" | "testumgebung";
+  | "betrieb" | "verlauf" | "sicherung" | "server" | "updates" | "konten" | "angemeldet" | "hinweis" | "zugriffe" | "testumgebung";
 /** Größe im Raster: Spalten × Zeilen, je 1 oder 2 */
 export type Karte = { id: KartenId; sichtbar: boolean; breite: 1 | 2; hoehe: 1 | 2 };
 

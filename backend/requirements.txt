@@ -18,7 +18,7 @@ opencv-python-headless>=5.0,<5.1
 onnxruntime>=1.29,<1.30
 pypdfium2>=5.13,<6
 reportlab>=5.0,<5.1
-pillow>=12.3,<13
+pillow>=13.0,<14          # 13.0 schließt 42 Lücken (Pufferüberläufe, Use-after-free; Sicherheitsprüfung 04.12.2026)
 pillow-heif>=1.0,<2          # HEIC/HEIF (Fotos vom iPhone)
 ocrmypdf>=16,<18             # „Text erkennen“ an Dokumenten der Akte (F170): Textebene über das Original, PDF/A
 pywhispercpp>=1.5.1,<1.6     # Diktate (23.10.2026): whisper.cpp, nur CPU, offline; Modell in scans/modelle/modelle.json
@@ -27,3 +27,5 @@ av>=19,<20                   # Diktate: Aufnahme des Browsers (WebM/Opus, MP4/AA
 pyhanko>=0.38,<0.39
 python-docx>=1.2,<1.3
 tblib>=3.1,<4                # Tests parallel: Fehler der Testprozesse mit Traceback statt Abbruch des ganzen Laufs
+# Untergeordnete Abhängigkeiten mit Sicherheitskorrekturen (Sicherheitsprüfung 04.12.2026): Mindeststand erzwingen
+msgpack>=1.2.3               # CVE-2026-114613, GHSA-6v7p-g79w-8964
