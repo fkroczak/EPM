@@ -44,7 +44,10 @@ for (const [firma, kurz, leiste] of [["dskm", "DSKM", "rgb(255, 255, 255)"], ["r
 
     const fehler: string[] = [];
     let seite = "";
-    page.on("console", (m) => { if (m.type() === "error") fehler.push(`${seite}: ${m.text()}`); });
+    // Service Worker (PWA) meldet der Browser beim selbst signierten Zertifikat des Teststands als Fehler – im Betrieb
+    // mit dem Zertifikat der eigenen CA nicht; kein Fehler von EPM
+    const teststand = /^An SSL certificate error occurred when fetching the script\.$/;
+    page.on("console", (m) => { if (m.type() === "error" && !teststand.test(m.text())) fehler.push(`${seite}: ${m.text()}`); });
     page.on("pageerror", (e) => fehler.push(`${seite}: ${e.message}`));
     page.on("response", (r) => { if (r.status() >= 400) fehler.push(`${seite}: ${r.status()} ${r.url()}`); });
 

@@ -36,6 +36,8 @@ const KontenKachel = lazy(() => adminKacheln().then((m) => ({ default: m.KontenK
 const AngemeldetKachel = lazy(() => adminKacheln().then((m) => ({ default: m.AngemeldetKachel })));
 const HinweisKachel = lazy(() => adminKacheln().then((m) => ({ default: m.HinweisKachel })));
 const ZugriffeKachel = lazy(() => adminKacheln().then((m) => ({ default: m.ZugriffeKachel })));
+const BetriebKachel = lazy(() => adminKacheln().then((m) => ({ default: m.BetriebKachel })));
+const VerlaufKachel = lazy(() => adminKacheln().then((m) => ({ default: m.VerlaufKachel })));
 const TestKachel = lazy(() => adminKacheln().then((m) => ({ default: m.TestKachel })));
 
 /** Titel und nötiges Recht je Kachel (ohne Recht erscheint sie weder auf der Seite noch unter „Ausgeblendet“) */
@@ -47,6 +49,8 @@ const KACHELN: Record<KartenId, { titel: string; recht: Recht }> = {
   plaene: { titel: "Infusionspläne", recht: "akten_lesen" },
   pruefen: { titel: "Nach und nach prüfen", recht: "akten_lesen" },
   aktiv: { titel: "Zuletzt eingetragen", recht: "akten_lesen" },
+  betrieb: { titel: "Betrieb und Sicherheit", recht: "system_verwalten" },
+  verlauf: { titel: "Administration · zuletzt", recht: "audit_lesen" },
   sicherung: { titel: "Datensicherung", recht: "backup_verwalten" },
   server: { titel: "Server", recht: "system_verwalten" },
   updates: { titel: "Ubuntu-Updates", recht: "system_verwalten" },
@@ -357,10 +361,11 @@ export function Start() {
   const oeffne = (art: "kontakt" | "gewicht" | "termin", v: Vorgabe | null = null) => { setVorgabe(v); setDialog(art); };
   const inhalt = (k: Karte): ReactNode => {
     const breit = Math.min(k.breite, spalten) === 2;
-    if (["sicherung", "server", "updates", "konten", "angemeldet", "hinweis", "zugriffe", "testumgebung"].includes(k.id)) {
+    if (["betrieb", "verlauf", "sicherung", "server", "updates", "konten", "angemeldet", "hinweis", "zugriffe", "testumgebung"].includes(k.id)) {
       return <Suspense fallback={<Laden />}>{k.id === "sicherung" ? <SicherungKachel /> : k.id === "server" ? <ServerKachel /> : k.id === "updates" ? <UpdatesKachel />
         : k.id === "konten" ? <KontenKachel /> : k.id === "angemeldet" ? <AngemeldetKachel /> : k.id === "hinweis" ? <HinweisKachel />
-        : k.id === "zugriffe" ? <ZugriffeKachel /> : <TestKachel />}</Suspense>;
+        : k.id === "zugriffe" ? <ZugriffeKachel /> : k.id === "betrieb" ? <BetriebKachel />
+        : k.id === "verlauf" ? <VerlaufKachel /> : <TestKachel />}</Suspense>;
     }
     if (k.id === "meine") return <MeineKachel />;
     if (!d) return daten.error ? <div className="p-5"><Fehleranzeige fehler={daten.error} /></div> : <Laden />;

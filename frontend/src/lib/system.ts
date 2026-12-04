@@ -50,7 +50,8 @@ export type HostStatus = {
 };
 export type WartungLauf = { id: string; beginn: string; ende: string | null; art: "nachts" | "von_hand";
   ergebnis: "laeuft" | "ok" | "nichts" | "zurueckgesetzt" | "fehler"; text: string; pakete: { name: string; von: string; nach: string }[];
-  neustart: boolean; probelauf: boolean; sicherung?: string | null; vorher?: string; nachher?: string };
+  neustart: boolean; probelauf: boolean; sicherung?: string | null; vorher?: string; nachher?: string;
+  images?: { image: string; alt: string; neu: string }[] };
 export type WartungStand = { an: boolean; uhrzeit: string; tage: "taeglich" | "werktags"; neustart: boolean; naechster: string | null;
   phase: "laeuft" | "neustart" | null; laeufe: WartungLauf[]; gesperrt: { name: string; version: string; neu: string; zeit: string }[];
   repack?: boolean; fehler?: string };

@@ -149,6 +149,8 @@ function Seitenleiste({ schublade }: { schublade?: boolean }) {
         {darf("datenpflege_freigeben") || darf("plaene_freigeben") || darf("ki_ansehen")
           ? <NavEintrag zu="/freigaben" icon="haken" text="Freigaben" zahl={freigabenOffen} testid="nav-freigaben" /> : null}
         {darf("akten_lesen") ? <NavEintrag zu="/infusionsplaene" icon="tropfen" text="Infusionspläne" /> : null}
+        {/* Statistik (F197): direkt nach Infusionspläne, nur mit „Statistik ansehen“ */}
+        {darf("statistik_ansehen") ? <NavEintrag zu="/statistik" icon="statistik" text="Statistik" testid="nav-statistik" /> : null}
         {/* Rolle „Keine Berechtigung“: keine gemeinsamen Listen */}
         {ich.rolle !== "keine" ? <NavEintrag zu="/versorger" icon="versorger" text="Versorger" /> : null}
         {ich.rolle !== "keine" ? <NavEintrag zu="/aerzte" icon="arzt" text="Ärzte" /> : null}

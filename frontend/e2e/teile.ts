@@ -19,9 +19,9 @@ export const TEILE: Record<string, string[]> = {
   "3": ["audit-firmen.spec.ts"],
   "4": ["scans.spec.ts"],
   "12": ["scans-verbessern.spec.ts"],
-  "5": ["admin.spec.ts", "konto.spec.ts", "passkey.spec.ts"],
-  "6": ["akte.spec.ts", "start.spec.ts"],
-  "7": ["datenschutz.spec.ts", "oberflaeche.spec.ts"],
+  "5": ["admin.spec.ts", "konto.spec.ts", "passkey.spec.ts", "pwa.spec.ts"],
+  "6": ["akte.spec.ts", "katheter.spec.ts", "start.spec.ts"],
+  "7": ["datenschutz.spec.ts", "oberflaeche.spec.ts", "statistik.spec.ts"],
   // dokumentvorlagen nach aa-import: Fassungen zählen erst nach dem Import weiter
   "8": ["aa-import.spec.ts", "patienten.spec.ts", "dokumentvorlagen.spec.ts"],
   "9": ["plaene.spec.ts", "dokumente.spec.ts", "dokumente-falsch.spec.ts", "kalender.spec.ts"],

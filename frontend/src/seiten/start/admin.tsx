@@ -306,6 +306,82 @@ export function HinweisKachel() {
   );
 }
 
+// ---------------------------------------------------------------- Betrieb und Sicherheit (04.12.2026)
+/** Auf einen Blick: Läuft alles, und hat die automatische Wartung bzw. die Selbstheilung etwas gemeldet? Fehler
+ *  erscheinen hier, bis sie behoben sind (die Hinweise an alle Benutzer laufen nach einer Weile aus). */
+export function BetriebKachel() {
+  const daten = useSystem(true);
+  const d = daten.data;
+  const h = d?.host && d.host.aktuell ? d.host : null;
+  const w = h?.wartung;
+  const letzter = w?.laeufe?.[0];
+  const probleme: { art: "fehler" | "warn"; text: ReactNode }[] = [];
+  if (d && !h) probleme.push({ art: "fehler", text: "Der Systemagent meldet sich nicht – Wartung und Selbstheilung laufen nicht. Bitte prüfen." });
+  if (letzter?.ergebnis === "fehler") probleme.push({ art: "fehler", text: `Wartung ${relativ(letzter.beginn, true)} fehlgeschlagen: ${letzter.text}` });
+  if (letzter?.ergebnis === "zurueckgesetzt") probleme.push({ art: "warn", text: `Wartung ${relativ(letzter.beginn, true)}: ${letzter.text}` });
+  if (h?.heilung?.rueckfall) probleme.push({ art: "fehler", text: `Selbstheilung hat auf Version ${h.heilung.rueckfall.nach || "?"} zurückgeschaltet – EPM läuft, die neue Version ${h.heilung.rueckfall.von} startete nicht.` });
+  if (w?.gesperrt?.length) probleme.push({ art: "warn", text: `Zurückgehalten: ${w.gesperrt.map((g) => g.name.replace(/^image:/, "")).join(", ")} – bleibt auf dem laufenden Stand.` });
+  if (h?.heilung && !h.heilung.an) probleme.push({ art: "warn", text: "Selbstheilung ist ausgeschaltet." });
+  if (w && !w.an) probleme.push({ art: "warn", text: "Automatische Wartung ist ausgeschaltet – Sicherheitsupdates kommen nicht von selbst." });
+  const stand = !d ? null : probleme.some((p) => p.art === "fehler") ? "fehler" : probleme.length ? "warn" : "ok";
+  return (
+    <>
+      <KachelKopf id="betrieb" titel="Betrieb und Sicherheit" rechts={stand ? (
+        <Chip art={stand} data-testid="betrieb-stand"><Icon name={stand === "ok" ? "haken" : "warnung"} groesse={12} />
+          {stand === "ok" ? "alles in Ordnung" : stand === "fehler" ? "bitte prüfen" : "Hinweis"}</Chip>) : null} />
+      <KachelInhalt className="flex flex-col gap-2" testid="kachel-betrieb">
+        {!d ? (daten.error ? <Fehleranzeige fehler={daten.error} /> : <Laden />) : (
+          <>
+            {probleme.map((p, i) => <Meldung key={i} art={p.art}>{p.text}</Meldung>)}
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[0.8125rem]">
+              <dt className="gedaempft">Letzte Wartung</dt>
+              <dd className="m-0">{letzter ? `${relativ(letzter.ende ?? letzter.beginn, true)} · ${WARTUNG_KURZ[letzter.ergebnis] ?? letzter.ergebnis}` : "—"}</dd>
+              <dt className="gedaempft">Nächste Wartung</dt>
+              <dd className="m-0">{w?.naechster ? zeitpunkt(w.naechster) : w && !w.an ? "ausgeschaltet" : "—"}</dd>
+              <dt className="gedaempft">Selbstheilung</dt>
+              <dd className="m-0">{!h?.heilung ? "—" : h.heilung.an ? `an${h.heilung.gut ? ` · gute Version ${h.heilung.gut}` : ""}` : "aus"}</dd>
+              <dt className="gedaempft">Offene Updates</dt>
+              <dd className="m-0">{h?.updates?.verfuegbar ? `${zahl(h.updates.anzahl ?? 0)}${h.updates.sicherheit ? `, davon ${h.updates.sicherheit} Sicherheit` : ""}${w?.an ? " · kommen mit der nächsten Wartung" : ""}` : "—"}</dd>
+            </dl>
+          </>
+        )}
+      </KachelInhalt>
+      <KachelFuss zu="/admin/system?reiter=wartung">Zur Wartung</KachelFuss>
+    </>
+  );
+}
+
+const WARTUNG_KURZ: Record<string, string> = { ok: "erfolgreich", nichts: "nichts zu tun", zurueckgesetzt: "zurückgesetzt, läuft",
+  fehler: "fehlgeschlagen", laeuft: "läuft gerade" };
+
+// ---------------------------------------------------------------- Administration · zuletzt (04.12.2026)
+type Verlauf = { results: { id: number; zeitpunkt: string; person: string; gruppe_name: string; beschreibung: string; stufe: "" | "warn" | "fehler" }[] };
+
+/** Was in der Administration zuletzt geschehen ist – von Hand und automatisch (Wartung, Selbstheilung, Sicherung,
+ *  Benutzer, Vorlagen); Fehler rot, Eingriffe der Automatik gelb. */
+export function VerlaufKachel() {
+  const daten = useQuery({ queryKey: ["protokoll", "verlauf"], refetchInterval: 60_000,
+    queryFn: () => api<Verlauf>("protokoll/?gruppe=system,backup,benutzer,vorlage,datenschutz&ohne_anforderungen=true&seitengroesse=15", { hintergrund: true }) });
+  return (
+    <>
+      <KachelKopf id="verlauf" titel="Administration · zuletzt" />
+      <KachelInhalt className="flex flex-col text-[0.8125rem]" testid="kachel-verlauf">
+        {!daten.data ? (daten.error ? <Fehleranzeige fehler={daten.error} /> : <Laden />) : !daten.data.results.length ? <Leer>Noch nichts geschehen.</Leer>
+          : daten.data.results.map((e) => (
+            <div key={e.id} className="flex flex-col gap-0.5 py-1.5 border-b border-rand last:border-b-0" data-stufe={e.stufe || undefined}>
+              <span className="flex items-center gap-2 gedaempft text-[0.75rem]">
+                {e.stufe ? <Chip art={e.stufe}>{e.stufe === "fehler" ? "Fehler" : "Hinweis"}</Chip> : null}
+                <span className="num">{relativ(e.zeitpunkt, true)}</span><span className="truncate">· {e.person} · {e.gruppe_name}</span>
+              </span>
+              <span className={cx("leading-snug", e.stufe === "fehler" && "text-fehler")}>{e.beschreibung}</span>
+            </div>
+          ))}
+      </KachelInhalt>
+      <KachelFuss zu="/admin/audit-log?gruppe=system">Zum Audit-Log</KachelFuss>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- Zugriffe aus dem Audit-Log (S12)
 type Zusammenfassung = { tage: number; von: string; zeilen: { schluessel: string; text: string; gruppe: string; anzahl: number }[] };
 
