@@ -16,10 +16,13 @@ import { Auswahl, Chip, Eingabe, Fehleranzeige, Knopf, KnopfLink, Laden, Leer, M
 import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
-import { AusfuehrenDialog, anteil, dauer, stufe } from "@/seiten/admin/System";
-import type { Sitzung, Uebersicht, Wahl } from "@/seiten/admin/System";
-import { Rueckfrage, systemdZeit } from "@/seiten/admin/Backup";
-import type { Daten as BackupDaten } from "@/seiten/admin/Backup";
+import { anteil, dauer, stufe } from "@/lib/system";
+import type { Sitzung, Uebersicht } from "@/lib/system";
+import { systemdZeit } from "@/lib/backup";
+import type { Daten as BackupDaten } from "@/lib/backup";
+import { AusfuehrenDialog } from "@/components/system/AusfuehrenDialog";
+import type { Wahl } from "@/components/system/AusfuehrenDialog";
+import { Rueckfrage } from "@/components/system/Rueckfrage";
 import { KachelFuss, KachelInhalt, KachelKopf } from "./kacheln";
 import { useKonten } from "./konten";
 import type { Konto } from "./konten";

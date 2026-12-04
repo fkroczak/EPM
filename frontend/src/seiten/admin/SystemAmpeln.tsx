@@ -10,9 +10,9 @@ import { containerBewertung } from "@/lib/container";
 import { dateigroesse, relativ, zahl } from "@/lib/format";
 import { Meldung, cx } from "@/components/ui/basis";
 import { Icon } from "@/components/ui/icon";
-import { anteil } from "./System";
-import type { Auftrag, Uebersicht } from "./System";
-import type { Daten as BackupDaten } from "./Backup";
+import { anteil } from "@/lib/system";
+import type { Auftrag, Uebersicht } from "@/lib/system";
+import type { Daten as BackupDaten } from "@/lib/backup";
 
 type Stand = "ok" | "warn" | "fehler" | "unbekannt";
 type Ampel = { id: string; titel: string; stand: Stand; wert: ReactNode; text: ReactNode; zu: string };

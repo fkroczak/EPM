@@ -9,7 +9,7 @@ import { useIch } from "@/lib/auth";
 import { Auswahl, Chip, Eingabe, Feld, Karte, KartenKopf, Knopf, Leer, Meldung } from "@/components/ui/basis";
 import { zeitpunkt } from "@/lib/format";
 import { AuftragDialog } from "./SystemWartung";
-import type { Uebersicht } from "./System";
+import type { Uebersicht } from "@/lib/system";
 
 type Netz = { netz: string; bezeichnung: string; seit?: string | null; von?: string; befristet?: boolean };
 type Regel = { ziel: string; port: string; proto: string; aktion: string; von: string; schnittstelle: string; v6: boolean;
