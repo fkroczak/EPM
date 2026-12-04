@@ -179,7 +179,10 @@ test("Scan verlängern, Seite anpassen und löschen; Einstellungen unter Vorlage
   await dialog.getByRole("button", { name: "Schwarz-Weiß" }).click();
   await expect(dialog.getByTestId("seite-vorschau").getByRole("img")).toBeVisible();
   await dialog.getByTestId("seite-uebernehmen").click();
-  await expect(detail.getByTestId("scan-status")).toHaveText(/wartet|wird erkannt|erkannt/);
+  // Erst wenn der Server die neue Erkennung angenommen hat, gilt der Status – vorher zeigt die Seite noch das alte
+  // „erkannt“, und das Löschen träfe die laufende Erkennung („Der Scan wird gerade erkannt“).
+  await expect(page.getByText(/Seite \d+ wird neu aufbereitet und erkannt\./)).toBeVisible();
+  await expect(dialog).toBeHidden();
   await expect(detail.getByTestId("scan-status")).toHaveText("erkannt", { timeout: 180_000 });
   await expect(detail.getByTestId("scan-text")).toContainText("Kalium");
   // löschen
