@@ -14,15 +14,20 @@ FROM nginxinc/nginx-unprivileged:stable-alpine
 ARG EPM_STAND=0
 USER root
 # nginx selbst kommt aus dem Paketarchiv von nginx.org (wie im offiziellen Image) – dessen Korrekturen erscheinen oft Wochen vor
-# einem neuen Basis-Image (nginx 1.30.7, „nginx2root“, 18.11.2026). Ist nginx.org nicht erreichbar, bleibt es beim Stand
-# des Images; die Sicherheitsprüfung meldet das. Danach die Rechte wie im Image (läuft ohne root, Benutzer 101).
+# einem neuen Basis-Image (nginx 1.30.7, „nginx2root“, 18.11.2026). Das Image legt nginx und seine Module auf die genaue
+# Version fest (/etc/apk/world); für die Aktualisierung gilt stattdessen „neueste von nginx.org“ (Kennung @nginx, damit
+# nicht das anders aufgebaute nginx von Alpine kommt). Klappt das nicht, bleibt alles beim Stand des Images – die
+# Sicherheitsprüfung meldet das. Danach die Rechte wie im Image (läuft ohne root, Benutzer 101).
 RUN echo "Stand $EPM_STAND" \
  && apk upgrade --no-cache \
- && if wget -q -O /etc/apk/keys/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub; then \
-      echo "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" >> /etc/apk/repositories \
-      && apk upgrade --no-cache || echo "WARNUNG: nginx.org nicht erreichbar – nginx wie im Basis-Image"; \
-    else echo "WARNUNG: nginx.org nicht erreichbar – nginx wie im Basis-Image"; fi \
- && sed -i '/nginx.org\/packages/d' /etc/apk/repositories && rm -f /etc/apk/keys/nginx_signing.rsa.pub \
+ && cp /etc/apk/world /tmp/world \
+ && if wget -q -O /etc/apk/keys/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub \
+      && echo "@nginx https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" >> /etc/apk/repositories \
+      && sed -i -E 's/^(nginx(-module-[a-z0-9-]+)?)=.*$/\1@nginx/' /etc/apk/world \
+      && apk upgrade --no-cache; then \
+      sed -i 's/@nginx$//' /etc/apk/world; \
+    else cp /tmp/world /etc/apk/world; echo "WARNUNG: nginx.org nicht erreichbar – nginx wie im Basis-Image"; fi \
+ && rm -f /tmp/world /etc/apk/keys/nginx_signing.rsa.pub && sed -i '/nginx.org\/packages/d' /etc/apk/repositories \
  && chown -R 101:0 /var/cache/nginx && chmod -R g+w /var/cache/nginx \
  && nginx -v
 USER 101
