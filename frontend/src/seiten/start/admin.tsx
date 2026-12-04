@@ -393,7 +393,7 @@ export function ZugriffeKachel() {
           <Link key={z.schluessel} to={`/admin/audit-log?gruppe=${z.gruppe}&tage=${daten.data!.tage}`}
             className="flex justify-between gap-3 py-1 no-underline text-tinte hover:text-akzent-text">
             <span>{z.text}</span><span className={cx("num", z.schluessel === "fehlversuche" && z.anzahl ? "text-fehler" : "text-akzent-text")}
-              data-testid={`zugriffe-${z.schluessel}`}>{z.anzahl}</span>
+              data-testid={`zugriffe-${z.schluessel}`}>{zahl(z.anzahl)}</span>
           </Link>
         ))}
       </KachelInhalt>

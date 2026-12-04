@@ -9,11 +9,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
-import { dateigroesse, zeitpunkt } from "@/lib/format";
+import { dateigroesse, zahl, zeitpunkt } from "@/lib/format";
 import { Chip, Eingabe, Feld, Fehleranzeige, Karte, KartenKopf, Knopf, Laden, Leer, Meldung } from "@/components/ui/basis";
 import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
+import { ZweiFaktorFehlt } from "@/components/ZweiFaktorFehlt";
+import { useZweiterFaktor } from "@/components/ZweiterFaktor";
+import type { ZweiterFaktorWert } from "@/components/ZweiterFaktor";
 
 type Variante = {
   schluessel: string; name: string; repo: string; quant: string; groesse_gb: number; ki_speicher: string; server_ram_gb: number;
@@ -37,18 +40,22 @@ const TEIL = 4 * 1024 * 1024;
 const warten = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const GB = 1024 ** 3;
 
-/** Bestätigung mit Passwort und zweitem Faktor (für Aufträge mit „2fa“) */
-function Bestaetigung({ titel, text, onZu, onLos, laedt, fehler }: { titel: string; text: string; onZu: () => void;
-  onLos: (kennwort: string, code: string) => void; laedt: boolean; fehler: unknown }) {
+/** Passwort und zweiter Faktor als Teil des Anfragekörpers: ``{kennwort, code}`` oder ``{kennwort, passkey}`` */
+export type Bestaetigt = { kennwort: string } & ZweiterFaktorWert["body"];
+
+/** Bestätigung mit Passwort und zweitem Faktor – Code oder Passkey (für Aufträge mit „2fa“) */
+export function Bestaetigung({ titel, text, onZu, onLos, laedt, fehler }: { titel: string; text: string; onZu: () => void;
+  onLos: (b: Bestaetigt) => void; laedt: boolean; fehler: unknown }) {
   const [kennwort, setKennwort] = useState("");
-  const [code, setCode] = useState("");
+  const zf = useZweiterFaktor();
   const f = fehler instanceof ApiFehler ? fehler.felder : {};
   return (
     <Dialog offen onOffen={(o) => { if (!o) onZu(); }} titel={titel} beschreibung={text}
       fuss={<><Knopf onClick={onZu}>Abbrechen</Knopf>
-        <Knopf variante="pri" laedt={laedt} disabled={!kennwort || !code} onClick={() => onLos(kennwort, code)}>Bestätigen</Knopf></>}>
+        <Knopf variante="pri" laedt={laedt} disabled={!kennwort || !zf.bereit} onClick={() => onLos({ kennwort, ...zf.body })}>Bestätigen</Knopf></>}>
+      <ZweiFaktorFehlt />
       <Feld label="Ihr Passwort" fehler={f.kennwort}>{(p) => <Eingabe {...p} type="password" autoComplete="current-password" value={kennwort} onChange={(e) => setKennwort(e.target.value)} />}</Feld>
-      <Feld label="Code aus der Authenticator-App" fehler={f.code}>{(p) => <Eingabe {...p} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />}</Feld>
+      {zf.feld(f.code)}
       {!f.kennwort && !f.code ? <Fehleranzeige fehler={fehler} /> : null}
     </Dialog>
   );
@@ -65,9 +72,9 @@ export function KiEinrichtung() {
   });
   const bench = useQuery({ queryKey: ["ki", "benchmarks"], queryFn: () => api<Benchmark[]>("ki/benchmarks/") });
   const [vorhaben, setVorhaben] = useState<Vorhaben | null>(null);
+  const [alleModelle, setAlleModelle] = useState(false);
   const auftrag = useMutation({
-    mutationFn: ({ v, kennwort, code }: { v: Vorhaben; kennwort?: string; code?: string }) =>
-      api(v.pfad, { body: { ...v.body, kennwort, code } }),
+    mutationFn: ({ v, b }: { v: Vorhaben; b?: Bestaetigt }) => api(v.pfad, { body: { ...v.body, ...b } }),
     onSuccess: () => { setVorhaben(null); void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Auftrag an den Server übergeben – Fortschritt unten unter „Aufträge“."); },
   });
   const d = q.data;
@@ -81,12 +88,34 @@ export function KiEinrichtung() {
   const schritte: { text: string; ok: boolean | undefined; info: string }[] = [
     { text: "Systemagent erreichbar", ok: d.agent.aktuell, info: d.agent.aktuell ? "meldet sich jede Minute" : "meldet sich nicht – Administration › System prüfen" },
     { text: "Server groß genug", ok: ramGb >= 11.5 && (d.hardware.kerne ?? 0) >= 4,
-      info: `${ramGb ? ramGb.toFixed(1) : "?"} GB RAM, ${d.hardware.kerne ?? "?"} Kerne (nötig: 12 GB, 4 Kerne)` },
+      info: `${ramGb ? zahl(ramGb, 1) : "?"} GB RAM, ${d.hardware.kerne ?? "?"} Kerne (nötig: 12 GB, 4 Kerne)` },
     { text: "CPU mit AVX2", ok: d.hardware.avx2, info: d.hardware.avx2 ? "ja" : "nein – im Hypervisor den CPU-Typ „host“ wählen" },
     { text: "Werkzeug epm-ki auf dem Server", ok: s.werkzeug, info: s.werkzeug ? "vorhanden" : "kommt mit „EPM aktualisieren“" },
     { text: "Modell auf dem Server", ok: (s.modelle ?? []).length > 0, info: `${(s.modelle ?? []).length} Datei(en)` },
     { text: "KI eingerichtet", ok: s.eingerichtet, info: s.eingerichtet ? "Container laufen mit (compose.ki.yaml)" : "noch nicht – „KI einrichten“" },
   ];
+  const fertig = schritte.every((x) => x.ok);
+  const liste = (
+    <ul className="m-0 p-0 list-none grid gap-1.5 sm:grid-cols-2 text-sm">
+      {schritte.map((x) => (
+        <li key={x.text} className="flex items-start gap-2">
+          <span className={x.ok ? "text-ok" : "text-warn"}><Icon name={x.ok ? "haken" : "warnung"} /></span>
+          <span><strong className="font-medium">{x.text}</strong><span className="gedaempft"> – {x.info}</span></span>
+        </li>))}
+    </ul>
+  );
+  // zu große Modelle nur auf Wunsch (eingespielte immer)
+  const zuGross = d.katalog.filter((k) => !k.passt && !k.eingespielt).length;
+  const katalog = alleModelle ? d.katalog : d.katalog.filter((k) => k.passt || k.eingespielt);
+  // Aufträge: laufende und fehlgeschlagene immer, erledigte je Aktion nur der neueste (ältere aufklappbar)
+  const gesehen = new Set<string>();
+  const aeltere: Auftrag[] = [];
+  const auftraege = d.auftraege.filter((a) => {
+    if (a.status !== "erledigt") return true;
+    if (gesehen.has(a.aktion)) { aeltere.push(a); return false; }
+    gesehen.add(a.aktion);
+    return true;
+  });
   return (
     <div className="flex flex-col gap-4" data-testid="ki-einrichtung">
       {s.fehler ? <Meldung art="warn">Stand vom Server unvollständig: {s.fehler}</Meldung> : null}
@@ -100,13 +129,12 @@ export function KiEinrichtung() {
               text: "Die KI-Container werden gestoppt und aus der Konfiguration genommen. Prüf-Queue, Hinweise, Modelle und Einstellungen bleiben.",
               pfad: "ki/einrichtung/", body: { aktion: "aus" } })}>Ausschalten</Knopf> : null}
           </>} />
-        <ul className="m-0 p-0 list-none grid gap-1.5 sm:grid-cols-2 text-sm">
-          {schritte.map((x) => (
-            <li key={x.text} className="flex items-start gap-2">
-              <span className={x.ok ? "text-ok" : "text-warn"}><Icon name={x.ok ? "haken" : "warnung"} /></span>
-              <span><strong className="font-medium">{x.text}</strong><span className="gedaempft"> – {x.info}</span></span>
-            </li>))}
-        </ul>
+        {fertig ? (
+          <details className="text-sm">
+            <summary className="cursor-pointer"><span className="text-ok align-middle"><Icon name="haken" /></span> <strong className="font-medium">Eingerichtet</strong>
+              <span className="gedaempft"> – alle Punkte erfüllt</span></summary>
+            <div className="mt-2">{liste}</div>
+          </details>) : liste}
       </Karte>
 
       <Karte className="flex flex-col gap-3 overflow-x-auto">
@@ -114,7 +142,7 @@ export function KiEinrichtung() {
         <table className="tabelle text-sm" data-testid="ki-katalog">
           <thead><tr><th className="th">Modell</th><th className="th">Größe</th><th className="th">Speicher KI</th><th className="th">Server ab</th>
             <th className="th">Tempo</th><th className="th" /></tr></thead>
-          <tbody>{d.katalog.map((k) => (
+          <tbody>{katalog.map((k) => (
             <tr key={k.schluessel}>
               <td className="td"><div className="font-medium flex items-center gap-1.5 flex-wrap">{k.name}
                 {k.empfohlen ? <Chip art="ok">Empfehlung</Chip> : null}
@@ -127,13 +155,17 @@ export function KiEinrichtung() {
               <td className="td">{k.tempo}</td>
               <td className="td whitespace-nowrap">
                 {s.download_erlaubt ? (
-                  <Knopf klein disabled={offen || k.eingespielt} onClick={() => mit2fa({ titel: `${k.name} laden`,
+                  <Knopf klein disabled={offen || k.eingespielt || !k.passt}
+                    title={!k.passt ? `Zu groß für diesen Server: braucht ab ${k.server_ram_gb} GB RAM` : undefined} onClick={() => mit2fa({ titel: `${k.name} laden`,
                     text: `Der Server lädt ${k.repo} (${k.quant}) mit dem Vision-Projektor, prüft die Prüfsummen und spielt es ein (${k.groesse_gb} GB, je nach Leitung 5–30 Minuten). Geladen wird vom Systemagenten – die KI-Container selbst bleiben ohne Internet. Lizenz bitte an der Modellkarte prüfen.`,
                     pfad: "ki/einrichtung/", body: { aktion: "laden", variante: k.schluessel } })}>Auf den Server laden</Knopf>
                 ) : <span className="text-[0.75rem] gedaempft">als Paket hochladen</span>}
               </td>
             </tr>))}</tbody>
         </table>
+        {zuGross ? (
+          <label className="text-[0.8125rem] flex items-center gap-1.5">
+            <input type="checkbox" checked={alleModelle} onChange={(e) => setAlleModelle(e.target.checked)} />Auch zu große zeigen ({zuGross})</label>) : null}
         {!s.download_erlaubt ? (
           <Meldung className="text-[0.8125rem]">Dieser Server lädt nichts aus dem Internet. Auf einem PC mit Internet vorbereiten, z. B.
             <code className="mx-1">werkzeuge/ki.sh vorbereiten Q4_K_M --repo bartowski/Qwen_Qwen3.5-4B-GGUF --mit-image</code>
@@ -180,7 +212,7 @@ export function KiEinrichtung() {
                 <th className="th">s/Seite Foto</th><th className="th">CER Scan</th><th className="th">Labor-F1</th></tr></thead>
               <tbody>{b.varianten.map((v) => (
                 <tr key={v.variante}><td className="td">{v.variante}</td><td className="td num">{v.laden_s ?? "—"} s</td>
-                  <td className="td num">{v.ram_max_gb ?? "—"} GB</td><td className="td num">{v.je_kategorie.tabelle?.sekunden_je_seite ?? "—"}</td>
+                  <td className="td num">{v.ram_max_gb != null ? dateigroesse(v.ram_max_gb * GB) : "—"}</td><td className="td num">{v.je_kategorie.tabelle?.sekunden_je_seite ?? "—"}</td>
                   <td className="td num">{v.je_kategorie.foto?.sekunden_je_seite ?? "—"}</td><td className="td num">{v.je_kategorie.tabelle?.cer ?? "—"}</td>
                   <td className="td num">{v.je_kategorie.tabelle?.laborwerte_f1 ?? "—"}</td></tr>))}</tbody>
             </table>
@@ -190,26 +222,35 @@ export function KiEinrichtung() {
 
       <Karte className="flex flex-col gap-2">
         <KartenKopf titel="Aufträge" unter="Einrichtung, Modelle, Grenzen, Benchmark – mit Ausgabe des Servers" />
-        {d.auftraege.length ? (
-          <ul className="m-0 p-0 list-none flex flex-col divide-y divide-rand text-sm">
-            {d.auftraege.map((a) => (
-              <li key={a.id} className="py-2 flex flex-col gap-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium">{a.name}</span>
-                  <Chip art={a.status === "erledigt" ? "ok" : a.status === "fehler" ? "fehler" : a.offen ? "akzent" : undefined}>{a.status_name}</Chip>
-                  <span className="gedaempft text-[0.8125rem]">{zeitpunkt(a.angefordert_am)} · {a.angefordert_von_name}</span>
-                </div>
-                {a.ergebnis ? <div className="text-[0.8125rem]">{a.ergebnis}</div> : null}
-                {a.ausgabe ? <details className="text-[0.75rem]"><summary>Ausgabe</summary>
-                  <pre className="m-0 mt-1 whitespace-pre-wrap font-mono bg-fein rounded p-2 max-h-72 overflow-auto">{a.ausgabe}</pre></details> : null}
-              </li>))}
-          </ul>) : <Leer>Noch keine Aufträge.</Leer>}
+        {d.auftraege.length ? <>
+          <AuftragListe auftraege={auftraege} />
+          {aeltere.length ? <details className="text-sm"><summary className="cursor-pointer gedaempft">ältere erledigte Aufträge ({aeltere.length})</summary>
+            <AuftragListe auftraege={aeltere} /></details> : null}
+        </> : <Leer>Noch keine Aufträge.</Leer>}
       </Karte>
 
       {vorhaben ? <Bestaetigung titel={vorhaben.titel} text={vorhaben.text} laedt={auftrag.isPending} fehler={auftrag.error}
-        onZu={() => setVorhaben(null)} onLos={(kennwort, code) => auftrag.mutate({ v: vorhaben, kennwort, code })} /> : null}
+        onZu={() => setVorhaben(null)} onLos={(b) => auftrag.mutate({ v: vorhaben, b })} /> : null}
       {!vorhaben ? <Fehleranzeige fehler={auftrag.error} /> : null}
     </div>
+  );
+}
+
+function AuftragListe({ auftraege }: { auftraege: Auftrag[] }) {
+  return (
+    <ul className="m-0 p-0 list-none flex flex-col divide-y divide-rand text-sm">
+      {auftraege.map((a) => (
+        <li key={a.id} className="py-2 flex flex-col gap-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-medium">{a.name}</span>
+            <Chip art={a.status === "erledigt" ? "ok" : a.status === "fehler" ? "fehler" : a.offen ? "akzent" : undefined}>{a.status_name}</Chip>
+            <span className="gedaempft text-[0.8125rem]">{zeitpunkt(a.angefordert_am)} · {a.angefordert_von_name}</span>
+          </div>
+          {a.ergebnis ? <div className="text-[0.8125rem]">{a.ergebnis}</div> : null}
+          {a.ausgabe ? <details className="text-[0.75rem]"><summary>Ausgabe</summary>
+            <pre className="m-0 mt-1 whitespace-pre-wrap font-mono bg-fein rounded p-2 max-h-72 overflow-auto">{a.ausgabe}</pre></details> : null}
+        </li>))}
+    </ul>
   );
 }
 

@@ -6,17 +6,20 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { zahl, zeitpunkt } from "@/lib/format";
+import { dateigroesse, zahl, zeitpunkt } from "@/lib/format";
 import { MODUS_TEXT, STATUS_TEXT, prozentText } from "@/lib/ki";
 import type { KiEinstellungen, KiStand, KiStatus } from "@/lib/ki";
 import { Anzeige, Chip, Eingabe, Feld, Fehleranzeige, Karte, KartenKopf, Knopf, Laden, Leer, Meldung, Seitenkopf, Textfeld,
 } from "@/components/ui/basis";
+import { ZweiFaktorFehlt } from "@/components/ZweiFaktorFehlt";
+import { useZweiterFaktor } from "@/components/ZweiterFaktor";
 import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Reiter, ReiterInhalt, useReiter } from "@/components/ui/reiter";
 import { Seite } from "@/components/layout/Shell";
 import { KiStandKarte } from "../ki/KiQueue";
-import { KiEinrichtung } from "./KiEinrichtung";
+import { Bestaetigung, KiEinrichtung } from "./KiEinrichtung";
+import type { Bestaetigt } from "./KiEinrichtung";
 import { KiPriorisierung } from "./KiPriorisierung";
 import { KiNachtaufgaben } from "./KiNachtaufgaben";
 
@@ -33,9 +36,12 @@ type Evaluation = {
   laeufe: { id: number; modell: string; gestartet_am: string; fertig_am: string | null; faelle: number; fehler: string }[];
 };
 
+const REITER = ["einrichtung", "stand", "einstellungen", "priorisierung", "nachtaufgaben", "modelle", "training"] as const;
+
 export function KiVerwaltung() {
-  const [reiter, setReiter] = useReiter(["einrichtung", "stand", "einstellungen", "priorisierung", "nachtaufgaben", "modelle", "training"] as const);
   const stand = useQuery({ queryKey: ["ki", "stand"], queryFn: () => api<KiStand>("ki/stand/", { hintergrund: true }), refetchInterval: 15_000 });
+  // Standard-Reiter: „Stand“, sobald die KI eingerichtet ist (der erste Wert gilt ohne ?reiter=)
+  const [reiter, setReiter] = useReiter(stand.data?.dienst ? ["stand", ...REITER.filter((r) => r !== "stand")] : REITER);
   return (
     <Seite pfad={[{ text: "Administration" }, { text: "KI (Experimentell)" }]}>
       <Seitenkopf titel="KI (Experimentell)" unter="Lokale Modelle, ohne Internet – Zeitfenster, Auslastung, Modelle, Qualität" />
@@ -45,7 +51,7 @@ export function KiVerwaltung() {
         { wert: "einstellungen", text: "Zeitfenster und Grenzen" },
         { wert: "priorisierung", text: "Priorisierung" }, { wert: "nachtaufgaben", text: "Nachtaufgaben" },
         { wert: "modelle", text: "Modelle" }, { wert: "training", text: "Evaluation und Training" }]} />
-      <ReiterInhalt>
+      <ReiterInhalt>{!stand.data && !stand.isError ? <Laden /> : <>
         {reiter === "einrichtung" ? <KiEinrichtung /> : null}
         {reiter === "stand" ? <Stand stand={stand.data} /> : null}
         {reiter === "einstellungen" ? <EinstellungenForm /> : null}
@@ -53,7 +59,7 @@ export function KiVerwaltung() {
         {reiter === "nachtaufgaben" ? <KiNachtaufgaben /> : null}
         {reiter === "modelle" ? <Modelle /> : null}
         {reiter === "training" ? <Training /> : null}
-      </ReiterInhalt>
+      </>}</ReiterInhalt>
     </Seite>
   );
 }
@@ -71,19 +77,19 @@ function Stand({ stand }: { stand?: KiStand }) {
         <Anzeige label="Parallele Aufträge erlaubt">{d ? d.entscheidung.parallel : null}</Anzeige>
         <Anzeige label="Modell">{stand.modell?.name ?? "keins aktiviert"}{d ? ` · ${d.modell.bereit ? "bereit" : "nicht bereit / schläft"}` : ""}</Anzeige>
         <Anzeige label="Erste Texterkennung">{d ? (d.pp_ocr ? "Tesseract + PP-OCR" : "nur Tesseract") : null}</Anzeige>
-        <Anzeige label="Verarbeitet seit dem Start">{d?.bearbeitet}</Anzeige>
+        <Anzeige label="Verarbeitet seit dem Start">{d ? zahl(d.bearbeitet) : null}</Anzeige>
       </Karte>
       <Karte className="flex flex-col gap-2">
         <KartenKopf titel="Auslastung des Servers" unter="Grundlage der Steuerung – EPM und Datenbank haben Vorrang" />
         <Anzeige label="CPU">{l?.cpu_prozent != null ? `${Math.round(l.cpu_prozent)} %` : null}</Anzeige>
-        <Anzeige label="Freier Speicher">{l?.ram_frei_mb != null ? `${zahl(l.ram_frei_mb)} MB von ${zahl(l.ram_gesamt_mb ?? 0)} MB` : null}</Anzeige>
+        <Anzeige label="Freier Speicher">{l?.ram_frei_mb != null ? `${dateigroesse(l.ram_frei_mb * 1024 ** 2)} von ${dateigroesse((l.ram_gesamt_mb ?? 0) * 1024 ** 2)}` : null}</Anzeige>
         <Anzeige label="Systemlast (1 min)">{l?.last1 != null ? `${l.last1} bei ${l.kerne} Kernen` : null}</Anzeige>
       </Karte>
       {stand.queue ? (
         <Karte className="flex flex-col gap-2 lg:col-span-2">
           <KartenKopf titel="Bestand" unter={`${zahl(stand.queue.gesamt)} Dokumente insgesamt, davon ${zahl(stand.queue.noch_nicht_vorgemerkt)} noch nicht vorgemerkt`} />
           <div className="flex gap-2 flex-wrap text-sm">
-            {Object.entries(stand.queue.je_status).map(([s, n]) => <Chip key={s}>{STATUS_TEXT[s as KiStatus] ?? s}: {n}</Chip>)}
+            {Object.entries(stand.queue.je_status).map(([s, n]) => <Chip key={s}>{STATUS_TEXT[s as KiStatus] ?? s}: {zahl(n)}</Chip>)}
           </div>
         </Karte>) : null}
     </div>
@@ -150,24 +156,6 @@ function EinstellungenForm() {
   );
 }
 
-function BestaetigenDialog({ offen, onOffen, titel, text, onBestaetigt, laedt, fehler }: {
-  offen: boolean; onOffen: (o: boolean) => void; titel: string; text: string; laedt: boolean; fehler: unknown;
-  onBestaetigt: (kennwort: string, code: string) => void;
-}) {
-  const [kennwort, setKennwort] = useState("");
-  const [code, setCode] = useState("");
-  const f = fehler instanceof ApiFehler ? fehler.felder : {};
-  return (
-    <Dialog offen={offen} onOffen={onOffen} titel={titel} beschreibung={text}
-      fuss={<><Knopf onClick={() => onOffen(false)}>Abbrechen</Knopf>
-        <Knopf variante="pri" laedt={laedt} disabled={!kennwort || !code} onClick={() => onBestaetigt(kennwort, code)}>Bestätigen</Knopf></>}>
-      <Feld label="Ihr Passwort" fehler={f.kennwort}>{(p) => <Eingabe {...p} type="password" autoComplete="current-password" value={kennwort} onChange={(e) => setKennwort(e.target.value)} />}</Feld>
-      <Feld label="Code aus der Authenticator-App" fehler={f.code}>{(p) => <Eingabe {...p} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />}</Feld>
-      {!f.kennwort && !f.code ? <Fehleranzeige fehler={fehler} /> : null}
-    </Dialog>
-  );
-}
-
 function Modelle() {
   const qc = useQueryClient();
   const melden = useHinweis();
@@ -175,8 +163,8 @@ function Modelle() {
   const [aktivieren, setAktivieren] = useState<Modell | null>(null);
   const [neu, setNeu] = useState(false);
   const wechseln = useMutation({
-    mutationFn: ({ m, kennwort, code }: { m: Modell; kennwort: string; code: string }) =>
-      api(`ki/modelle/${m.id}/aktivieren/`, { body: { kennwort, code, ohne_evaluation: m.status === "eingespielt" } }),
+    mutationFn: ({ m, b }: { m: Modell; b: Bestaetigt }) =>
+      api(`ki/modelle/${m.id}/aktivieren/`, { body: { ...b, ohne_evaluation: m.status === "eingespielt" } }),
     onSuccess: () => { setAktivieren(null); void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Aktiviert – der Modell-Container lädt es neu (ein bis zwei Minuten)."); },
   });
   const evaluieren = useMutation({
@@ -199,7 +187,7 @@ function Modelle() {
           <tbody>{(q.data ?? []).map((m) => (
             <tr key={m.id}>
               <td className="td"><div className="font-medium">{m.name}</div>
-                <div className="text-[0.75rem] gedaempft">{m.datei} · {m.sha256.slice(0, 12)}{m.groesse ? ` · ${(m.groesse / 1e9).toFixed(1)} GB` : ""}</div></td>
+                <div className="text-[0.75rem] gedaempft">{m.datei} · {m.sha256.slice(0, 12)}{m.groesse ? ` · ${dateigroesse(m.groesse)}` : ""}</div></td>
               <td className="td"><Chip art={m.status === "aktiv" ? "ok" : m.status === "gesperrt" ? "fehler" : m.status === "vorherig" ? "akzent" : undefined}>{m.status_name}</Chip>
                 {m.aktiviert_am ? <div className="text-[0.75rem] gedaempft">{zeitpunkt(m.aktiviert_am)} {m.aktiviert_von_name}</div> : null}</td>
               <td className="td num">{prozentText(m.evaluation.dokumenttyp_genauigkeit)}</td>
@@ -218,11 +206,11 @@ function Modelle() {
       {q.data && !q.data.length ? <Leer>Noch kein Modell registriert (sudo epm-ki einspielen … und einrichten).</Leer> : null}
       <Fehleranzeige fehler={q.error ?? evaluieren.error ?? sperren.error} />
       {aktivieren ? (
-        <BestaetigenDialog offen onOffen={(o) => { if (!o) setAktivieren(null); }} laedt={wechseln.isPending} fehler={wechseln.error}
+        <Bestaetigung onZu={() => setAktivieren(null)} laedt={wechseln.isPending} fehler={wechseln.error}
           titel={`${aktivieren.name} aktivieren`}
           text={`${aktiv ? `Bisher aktiv: ${aktiv.name} – bleibt als vorherige Version. ` : ""}${aktivieren.status === "eingespielt"
             ? "Achtung: noch nicht evaluiert. " : ""}Bestätigung mit Passwort und zweitem Faktor; steht im Audit-Log.`}
-          onBestaetigt={(kennwort, code) => wechseln.mutate({ m: aktivieren, kennwort, code })} />) : null}
+          onLos={(b) => wechseln.mutate({ m: aktivieren, b })} />) : null}
       {neu ? <ModellNeu onZu={() => setNeu(false)} /> : null}
     </Karte>
   );
@@ -270,7 +258,7 @@ function Training() {
     onSuccess: (r) => { setWahl([]); void qc.invalidateQueries({ queryKey: ["ki", "evaluation"] }); melden(`${r.freigegeben} Beispiele für das Training freigegeben.`); },
   });
   const rechtsgrundlage = useMutation({
-    mutationFn: ({ kennwort, code }: { kennwort: string; code: string }) => api("ki/rechtsgrundlage/", { body: { rechtsgrundlage: text, kennwort, code } }),
+    mutationFn: (b: Bestaetigt) => api("ki/rechtsgrundlage/", { body: { rechtsgrundlage: text, ...b } }),
     onSuccess: () => { setRg(false); void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Rechtsgrundlage dokumentiert."); },
   });
   const d = ev.data;
@@ -291,7 +279,7 @@ function Training() {
           : <Meldung art="warn">Noch nicht dokumentiert – Training und Trainingsfreigabe sind gesperrt.</Meldung>}
       </Karte>
       <Karte className="flex flex-col gap-3 overflow-x-auto">
-        <KartenKopf titel="Evaluationsfälle" unter={d ? `${d.faelle} Fälle, davon ${d.training_freigegeben} für das Training freigegeben` : undefined}
+        <KartenKopf titel="Evaluationsfälle" unter={d ? `${zahl(d.faelle)} Fälle, davon ${zahl(d.training_freigegeben)} für das Training freigegeben` : undefined}
           rechts={<>
             {darf("ki_verwalten") ? <Knopf klein laedt={erzeugen.isPending} onClick={() => erzeugen.mutate()}>Aus geprüften Dokumenten erzeugen</Knopf> : null}
             {darf("ki_training_freigeben") ? <Knopf klein variante="pri" disabled={!wahl.length || !geprueft} laedt={freigeben.isPending}
@@ -324,21 +312,22 @@ function Training() {
           fuss={null}>
           <Feld label="Dokumentation">{(p) => <Textfeld {...p} rows={8} value={text} onChange={(e) => setText(e.target.value)} />}</Feld>
           <BestaetigenInline laedt={rechtsgrundlage.isPending} fehler={rechtsgrundlage.error}
-            onBestaetigt={(kennwort, code) => rechtsgrundlage.mutate({ kennwort, code })} />
+            onBestaetigt={(b) => rechtsgrundlage.mutate(b)} />
         </Dialog>) : null}
     </div>
   );
 }
 
-function BestaetigenInline({ laedt, fehler, onBestaetigt }: { laedt: boolean; fehler: unknown; onBestaetigt: (k: string, c: string) => void }) {
+function BestaetigenInline({ laedt, fehler, onBestaetigt }: { laedt: boolean; fehler: unknown; onBestaetigt: (b: Bestaetigt) => void }) {
   const [kennwort, setKennwort] = useState("");
-  const [code, setCode] = useState("");
+  const zf = useZweiterFaktor();
   const f = fehler instanceof ApiFehler ? fehler.felder : {};
   return (
     <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
-      <Feld label="Ihr Passwort" fehler={f.kennwort}>{(p) => <Eingabe {...p} type="password" value={kennwort} onChange={(e) => setKennwort(e.target.value)} />}</Feld>
-      <Feld label="Code (Authenticator)" fehler={f.code}>{(p) => <Eingabe {...p} inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} />}</Feld>
-      <Knopf variante="pri" laedt={laedt} disabled={!kennwort || !code} onClick={() => onBestaetigt(kennwort, code)}>Bestätigen</Knopf>
+      <div className="sm:col-span-3 empty:hidden"><ZweiFaktorFehlt /></div>
+      <Feld label="Ihr Passwort" fehler={f.kennwort}>{(p) => <Eingabe {...p} type="password" autoComplete="current-password" value={kennwort} onChange={(e) => setKennwort(e.target.value)} />}</Feld>
+      {zf.feld(f.code)}
+      <Knopf variante="pri" laedt={laedt} disabled={!kennwort || !zf.bereit} onClick={() => onBestaetigt({ kennwort, ...zf.body })}>Bestätigen</Knopf>
       {!f.kennwort && !f.code ? <div className="sm:col-span-3"><Fehleranzeige fehler={fehler} /></div> : null}
     </div>
   );

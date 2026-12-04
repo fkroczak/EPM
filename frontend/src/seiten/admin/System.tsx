@@ -680,7 +680,7 @@ function TexterkennungKarte({ t }: { t: NonNullable<Uebersicht["epm"]["texterken
       <KartenKopf titel="Texterkennung (Scans)" unter="lokal im Container „ocr“, ohne Netz nach außen" />
       <dl className="m-0">
         <Zeile label="OCR-Dienst">{t.dienst ? (t.dienst.laeuft
-          ? <><Chip art="ok">läuft</Chip> <span className="gedaempft">seit {zeitpunkt(t.dienst.gestartet)} · {t.dienst.bearbeitet} Scans erkannt · {t.dienst.threads} Threads</span></>
+          ? <><Chip art="ok">läuft</Chip> <span className="gedaempft">seit {zeitpunkt(t.dienst.gestartet)} · {zahl(t.dienst.bearbeitet)} Scans erkannt · {t.dienst.threads} Threads</span></>
           : <><Chip art="fehler">kein Lebenszeichen</Chip> <span className="gedaempft">zuletzt {relativ(t.dienst.lebenszeichen, true)}</span></>)
           : <Chip art="warn">noch nie gestartet</Chip>}</Zeile>
         <Zeile label="Tesseract">{v?.tesseract ? <><Chip art={v.tesseract.bereit ? "ok" : "fehler"}>{v.tesseract.bereit ? "bereit" : "fehlt"}</Chip> <span className="gedaempft">{v.tesseract.text}</span></> : "—"}</Zeile>
@@ -689,7 +689,7 @@ function TexterkennungKarte({ t }: { t: NonNullable<Uebersicht["epm"]["texterken
         <Zeile label="PP-OCRv5">{v?.paddle ? <><Chip art={v.paddle.bereit ? "ok" : "warn"}>{v.paddle.bereit ? "bereit" : "fehlt"}</Chip>{" "}
           <span className="gedaempft">{v.paddle.bereit ? `${v.paddle.text}${v.paddle.glaetten ? " · Glätten (UVDoc)" : ""}` : "Erkennung nur mit Tesseract – Modelle beim Bau des Images laden (Zugang zu huggingface.co)"}</span></> : "—"}</Zeile>
         <Zeile label="Warteschlange">{s.laufend
-          ? [s.in_arbeit ? `${s.in_arbeit} in Arbeit` : "", s.wartend ? `${s.wartend} wartend` : ""].filter(Boolean).join(" · ")
+          ? [s.in_arbeit ? `${zahl(s.in_arbeit)} in Arbeit` : "", s.wartend ? `${zahl(s.wartend)} wartend` : ""].filter(Boolean).join(" · ")
           : "leer"}{s.fehler ? <> · <Chip art="fehler">{s.fehler} mit Fehler</Chip></> : null}</Zeile>
         {sp ? <Zeile label="Arbeitsspeicher des Dienstes">
           <span className={nahGrenze ? "text-warn font-medium" : undefined}>{dateigroesse(sp.belegt)}
@@ -700,7 +700,7 @@ function TexterkennungKarte({ t }: { t: NonNullable<Uebersicht["epm"]["texterken
           <span className="gedaempft">Der Dienst wurde während der Erkennung beendet (meist an der Speichergrenze); diese Seiten werden sparsamer erkannt.</span></Zeile> : null}
         <Zeile label="Scans">{zahl(s.anzahl_alle)} von höchstens {zahl(s.anzahl_grenze)} · {zahl(s.offen)} warten auf Zuordnung
           {s.laeuft_bald_ab ? ` · ${s.laeuft_bald_ab} laufen in 24 Std. ab` : ""}</Zeile>
-        <Zeile label="Ablage für Scans"><span className={s.prozent >= 80 ? "text-warn font-medium" : undefined}>{dateigroesse(s.belegt)} von {dateigroesse(s.grenze)} ({String(s.prozent).replace(".", ",")} %)</span></Zeile>
+        <Zeile label="Ablage für Scans"><span className={s.prozent >= 80 ? "text-warn font-medium" : undefined}>{dateigroesse(s.belegt)} von {dateigroesse(s.grenze)} ({zahl(s.prozent, 1)} %)</span></Zeile>
       </dl>
       {v?.fehler ? <Meldung art="fehler">{v.fehler}</Meldung> : null}
     </Karte>
@@ -824,7 +824,7 @@ export function System() {
               Paketlisten {relativ(updates.listen_am, true)}{h?.wartung?.naechster ? <> · automatisch {relativ(h.wartung.naechster, true)}</> : null}</>
               : h ? updates?.hinweis || "nicht ermittelt" : "kommt vom Systemagenten"} />
           <Kennzahl titel="Letzte Sicherung" wert={sicherung?.letzte_am ? relativ(sicherung.letzte_am, true) : "—"}
-            unter={sicherung?.letzte_am ? <>{dateigroesse(sicherung.letzte_groesse ?? 0)} · {sicherung.anzahl} Sicherungen
+            unter={sicherung?.letzte_am ? <>{dateigroesse(sicherung.letzte_groesse ?? 0)} · {zahl(sicherung.anzahl)} Sicherungen
               {letzteSicherungAlt ? <span className="text-warn"> · älter als 36 h</span> : null}</> : h ? "keine Sicherung gefunden" : "kommt vom Systemagenten"} />
         </div>
 
@@ -867,7 +867,7 @@ export function System() {
                 <>
                   <button type="button" className="mt-2 self-start text-sm bg-transparent border-0 p-0 cursor-pointer font-semibold flex items-center gap-1.5"
                     aria-expanded={pakete} onClick={() => setPakete(!pakete)}>
-                    <Icon name={pakete ? "runter" : "pfeilRechts"} groesse={14} />Ausstehende Pakete ({updates.anzahl})
+                    <Icon name={pakete ? "runter" : "pfeilRechts"} groesse={14} />Ausstehende Pakete ({zahl(updates.anzahl)})
                   </button>
                   {pakete ? (
                     <table className="tabelle" data-testid="paketliste">
@@ -893,7 +893,7 @@ export function System() {
                 <Zeile label="Migrationen">{d.epm.migrationen_offen ? <Chip art="fehler">{d.epm.migrationen_offen} fehlen</Chip> : <Chip art="ok">vollständig</Chip>}</Zeile>
                 <Zeile label="Unveränderlichkeit">{d.epm.schutz.fehlend.length ? <Chip art="fehler">{d.epm.schutz.fehlend.length} Tabellen ungeschützt</Chip>
                   : <Chip art="ok">{d.epm.schutz.vorhanden} von {d.epm.schutz.erwartet} Tabellen geschützt</Chip>}</Zeile>
-                <Zeile label="Patienten">{d.epm.patienten.in_betreuung} in Betreuung · {d.epm.patienten.abgeschlossen} abgeschlossen · {d.epm.patienten.testpatienten} Testpatienten</Zeile>
+                <Zeile label="Patienten">{zahl(d.epm.patienten.in_betreuung)} in Betreuung · {zahl(d.epm.patienten.abgeschlossen)} abgeschlossen · {zahl(d.epm.patienten.testpatienten)} Testpatienten</Zeile>
                 <Zeile label="Dokumente">{zahl(d.epm.dokumente.anzahl)} Dateien · {dateigroesse(d.epm.dokumente.groesse)}
                   {d.epm.dokumente.ungeprueft ? <span className="gedaempft"> · {zahl(d.epm.dokumente.ungeprueft)} Altdokumente ungeprüft</span> : null}
                   {d.epm.dokumente.platz ? <span className="gedaempft"> · {dateigroesse(d.epm.dokumente.platz.frei)} frei</span> : null}</Zeile>

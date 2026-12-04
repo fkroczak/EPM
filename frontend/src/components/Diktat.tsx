@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { datum, uhrzeit } from "@/lib/format";
+import { dateigroesse, datum, uhrzeit } from "@/lib/format";
 import { useDiktatStand } from "@/lib/diktate";
 import type { Diktat, DiktatWort } from "@/lib/typen";
 import { Chip, Fehleranzeige, Knopf, Meldung, Segmente, Textfeld, cx } from "@/components/ui/basis";
@@ -328,8 +328,7 @@ export function DiktatAufnahme({ patientId, zweck = "bericht", berichtId, vorHoc
   return (
     <div className="rounded-lg border border-rand bg-grund px-3.5 py-3 flex flex-col gap-3" data-testid="diktat-senden">
       <span className="text-sm"><span className="font-medium">Aufnahme {dauerText(aufnahme!.dauer)}</span>
-        <span className="gedaempft"> · {aufnahme!.blob.size < 1024 * 1024 ? `${Math.max(1, Math.round(aufnahme!.blob.size / 1024))} KB`
-          : `${(aufnahme!.blob.size / 1024 / 1024).toFixed(1)} MB`}</span></span>
+        <span className="gedaempft"> · {dateigroesse(aufnahme!.blob.size)}</span></span>
       <div className="flex gap-x-5 gap-y-3 flex-wrap">
         <div className="flex flex-col gap-1">
           <span className="text-[0.75rem] gedaempft">Abschreiben</span>

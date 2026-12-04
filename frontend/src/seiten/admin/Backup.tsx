@@ -1167,7 +1167,8 @@ export function Backup() {
                 : u.laeuft ? "läuft gerade" : z.von === z.bis ? "Zeitfenster ganztägig" : `Zeitfenster ${z.von}–${z.bis}${u.im_zeitfenster ? " (offen)" : ""}`}</span>
               {u.letzter_fehler ? <span className="text-[0.8125rem] text-fehler">{u.letzter_fehler}</span> : null}
             </Kennzahl>
-            <Kennzahl titel="Speicher" testid="speicher" wert={sp.belegt != null && sp.gesamt ? `${dateigroesse(sp.belegt)} von ${dateigroesse(sp.gesamt)}` : "—"}>
+            <Kennzahl titel="Speicher" testid="speicher" wert={sp.belegt != null && sp.gesamt
+              ? <>{dateigroesse(sp.belegt)} <span className="text-sm font-normal gedaempft">belegt von</span> {dateigroesse(sp.gesamt)}</> : "—"}>
               {belegtProzent != null ? (
                 <div className="h-1.5 rounded-full bg-fein overflow-hidden" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={belegtProzent}
                   aria-label={`Speicher belegt: ${belegtProzent} %`}>

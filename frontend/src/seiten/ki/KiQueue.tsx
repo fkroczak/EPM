@@ -218,30 +218,30 @@ function Qualitaet() {
         <table className="tabelle text-sm">
           <thead><tr><th className="th">Bereich</th><th className="th">entschieden</th><th className="th">korrigiert</th><th className="th">verworfen</th><th className="th">Genauigkeit</th></tr></thead>
           <tbody>{d.gruppen.map((g) => (
-            <tr key={g.gruppe}><td className="td">{g.name}</td><td className="td num">{g.entschieden}</td><td className="td num">{g.korrigiert ?? 0}</td>
-              <td className="td num">{g.verworfen ?? 0}</td><td className="td"><Balken wert={g.genauigkeit} /></td></tr>))}</tbody>
+            <tr key={g.gruppe}><td className="td">{g.name}</td><td className="td num">{zahl(g.entschieden)}</td><td className="td num">{zahl(g.korrigiert ?? 0)}</td>
+              <td className="td num">{zahl(g.verworfen ?? 0)}</td><td className="td"><Balken wert={g.genauigkeit} /></td></tr>))}</tbody>
         </table>
-        <div className="text-sm">OCR-Fehlerrate: <strong>{prozentText(d.ocr_fehlerrate)}</strong> · Korrekturen: {d.korrekturen}
-          {d.sekunden_je_seite ? ` · ${d.sekunden_je_seite} s je Seite` : ""}</div>
+        <div className="text-sm">OCR-Fehlerrate: <strong>{prozentText(d.ocr_fehlerrate)}</strong> · Korrekturen: {zahl(d.korrekturen)}
+          {d.sekunden_je_seite ? ` · ${zahl(d.sekunden_je_seite)} s je Seite` : ""}</div>
       </Karte>
       <Karte className="flex flex-col gap-3">
         <KartenKopf titel="Häufigste Fehlerarten" />
-        {d.fehlerarten.length ? <ul className="m-0 pl-4 text-sm">{d.fehlerarten.map((f) => <li key={f.fehlerart}>{f.name}: {f.anzahl}</li>)}</ul>
+        {d.fehlerarten.length ? <ul className="m-0 pl-4 text-sm">{d.fehlerarten.map((f) => <li key={f.fehlerart}>{f.name}: {zahl(f.anzahl)}</li>)}</ul>
           : <Leer>Noch keine Korrekturen.</Leer>}
       </Karte>
       <Karte className="flex flex-col gap-3">
         <KartenKopf titel="Verbesserung über die Zeit" unter="Korrekturen je entschiedenem Vorschlag, je Monat (kleiner ist besser)" />
         {d.verlauf.length ? (
           <table className="tabelle text-sm"><thead><tr><th className="th">Monat</th><th className="th">Korrekturen</th><th className="th">entschieden</th><th className="th">Quote</th></tr></thead>
-            <tbody>{d.verlauf.map((m) => <tr key={m.monat}><td className="td num">{m.monat}</td><td className="td num">{m.korrekturen}</td>
-              <td className="td num">{m.entschieden}</td><td className="td"><Balken wert={m.quote} /></td></tr>)}</tbody></table>
+            <tbody>{d.verlauf.map((m) => <tr key={m.monat}><td className="td num">{m.monat}</td><td className="td num">{zahl(m.korrekturen)}</td>
+              <td className="td num">{zahl(m.entschieden)}</td><td className="td"><Balken wert={m.quote} /></td></tr>)}</tbody></table>
         ) : <Leer>Noch kein Verlauf.</Leer>}
       </Karte>
       <Karte className="flex flex-col gap-3">
         <KartenKopf titel="Je Modell und Prompt-Fassung" />
         {d.modelle.length ? (
           <table className="tabelle text-sm"><thead><tr><th className="th">Modell · Prompt</th><th className="th">entschieden</th><th className="th">Genauigkeit</th></tr></thead>
-            <tbody>{d.modelle.map((m) => <tr key={m.modell}><td className="td">{m.modell}</td><td className="td num">{m.entschieden}</td>
+            <tbody>{d.modelle.map((m) => <tr key={m.modell}><td className="td">{m.modell}</td><td className="td num">{zahl(m.entschieden)}</td>
               <td className="td"><Balken wert={m.genauigkeit} /></td></tr>)}</tbody></table>
         ) : <Leer>Noch nichts entschieden.</Leer>}
         {darf("ki_verwalten") ? <Link to="/admin/ki?reiter=modelle" className="text-sm">Modelle vergleichen und wechseln</Link> : null}

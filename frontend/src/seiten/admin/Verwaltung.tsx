@@ -11,7 +11,7 @@ import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { relativ, zahl } from "@/lib/format";
+import { dateigroesse, relativ, zahl } from "@/lib/format";
 import { Seite } from "@/components/layout/Shell";
 import { Fehleranzeige, Karte, KartenKopf, Knopf, KnopfLink, Laden, Meldung, Seitenkopf, cx } from "@/components/ui/basis";
 import { Icon } from "@/components/ui/icon";
@@ -52,7 +52,7 @@ export function ampeln(sys: Uebersicht | undefined, backup: BackupDaten | undefi
   const liste: Ampel[] = [];
   const h = sys?.host && sys.host.aktuell ? sys.host : null;
   if (sys) {
-    liste.push({ id: "agent", titel: "Systemagent", zu: "/admin/system", stand: sys.agent.erreichbar ? "ok" : sys.agent.verzeichnis ? "fehler" : "fehler",
+    liste.push({ id: "agent", titel: "Systemagent", zu: "/admin/system", stand: sys.agent.erreichbar ? "ok" : "fehler",
       wert: sys.agent.erreichbar ? "meldet sich" : "meldet sich nicht",
       text: sys.agent.erreichbar ? `zuletzt gemessen ${relativ(sys.host?.zeit, true)}${h?.trocken ? " · Probelauf" : ""}` : "Aufträge an den Server warten, bis er wieder läuft" });
     const c = h?.container;
@@ -66,7 +66,7 @@ export function ampeln(sys: Uebersicht | undefined, backup: BackupDaten | undefi
     const belegt = p ? anteil(p.gesamt - p.frei, p.gesamt) : null;
     liste.push({ id: "platte", titel: "Speicherplatz", zu: "/admin/system?reiter=wartung",
       stand: belegt == null ? "unbekannt" : belegt >= 90 ? "fehler" : belegt >= 80 ? "warn" : "ok",
-      wert: belegt == null ? "—" : `${belegt} % belegt`, text: p ? `${p.bezeichnung}: ${Math.round(p.frei / 1024 ** 3)} GB frei` : "" });
+      wert: belegt == null ? "—" : `${belegt} % belegt`, text: p ? `${p.bezeichnung}: ${dateigroesse(p.frei)} frei` : "" });
     const u = h?.updates;
     liste.push({ id: "updates", titel: "Ubuntu-Updates", zu: "/admin/system?reiter=wartung",
       stand: !u?.verfuegbar ? "unbekannt" : u.sicherheit || h?.neustart_noetig ? "warn" : "ok",
@@ -183,7 +183,7 @@ export function Verwaltung() {
               ) : null}
               {system ? (
                 <>
-                  <Aufgabe icon="neustart" titel="Updates" text={`Ubuntu: ${h?.updates?.verfuegbar ? `${h.updates.anzahl ?? 0} ausstehend` : "—"} · EPM: Version ${d?.epm.version ?? "—"}`}>
+                  <Aufgabe icon="neustart" titel="Updates" text={`Ubuntu: ${h?.updates?.verfuegbar ? `${zahl(h.updates.anzahl ?? 0)} ausstehend` : "—"} · EPM: Version ${d?.epm.version ?? "—"}`}>
                     {knopf("updates_installieren", "Ubuntu-Updates")}{knopf("epm_update", "EPM aktualisieren")}
                   </Aufgabe>
                   <Aufgabe icon="server" titel="Server und Dienste" text="Server oder einzelne Dienste neu starten, aufräumen.">
