@@ -64,6 +64,7 @@ const PFADE: Record<string, ReactNode> = {
   stopp: (<><rect x="6" y="6" width="12" height="12" rx="1.5" /></>),
   abspielen: (<><path d="M7 4l13 8-13 8z" /></>),
   pause: (<><path d="M8 5v14" /><path d="M16 5v14" /></>),
+  statistik: (<><path d="M3 3v18h18" /><path d="M7 16v-4" /><path d="M12 16V8" /><path d="M17 16v-6" /></>),
   buch: (<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>),
 };
 
