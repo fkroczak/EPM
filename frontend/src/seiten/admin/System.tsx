@@ -690,16 +690,16 @@ function TexterkennungKarte({ t }: { t: NonNullable<Uebersicht["epm"]["texterken
         <Zeile label="Warteschlange">{s.laufend
           ? [s.in_arbeit ? `${s.in_arbeit} in Arbeit` : "", s.wartend ? `${s.wartend} wartend` : ""].filter(Boolean).join(" · ")
           : "leer"}{s.fehler ? <> · <Chip art="fehler">{s.fehler} mit Fehler</Chip></> : null}</Zeile>
-        {sp ? <Zeile label="Speicher des Dienstes">
+        {sp ? <Zeile label="Arbeitsspeicher des Dienstes">
           <span className={nahGrenze ? "text-warn font-medium" : undefined}>{dateigroesse(sp.belegt)}
             {sp.hoechst ? ` · Höchststand ${dateigroesse(sp.hoechst)}` : ""}{sp.grenze ? ` von ${dateigroesse(sp.grenze)}` : ""}</span>
           {nahGrenze ? <span className="gedaempft"> – nahe der Grenze: in /srv/epm/.env „EPM_OCR_SPEICHER“ erhöhen (z. B. 6g), dann EPM neu starten</span> : null}
         </Zeile> : null}
         {s.abbrueche ? <Zeile label="Abbrüche"><Chip art="warn">{s.abbrueche} {s.abbrueche === 1 ? "Seite" : "Seiten"}</Chip>{" "}
           <span className="gedaempft">Der Dienst wurde während der Erkennung beendet (meist an der Speichergrenze); diese Seiten werden sparsamer erkannt.</span></Zeile> : null}
-        <Zeile label="Scans">{zahl(s.anzahl_alle)} von höchstens {zahl(s.anzahl_grenze)} · {s.offen} warten auf Zuordnung
+        <Zeile label="Scans">{zahl(s.anzahl_alle)} von höchstens {zahl(s.anzahl_grenze)} · {zahl(s.offen)} warten auf Zuordnung
           {s.laeuft_bald_ab ? ` · ${s.laeuft_bald_ab} laufen in 24 Std. ab` : ""}</Zeile>
-        <Zeile label="Speicher"><span className={s.prozent >= 80 ? "text-warn font-medium" : undefined}>{dateigroesse(s.belegt)} von {dateigroesse(s.grenze)} ({String(s.prozent).replace(".", ",")} %)</span></Zeile>
+        <Zeile label="Ablage für Scans"><span className={s.prozent >= 80 ? "text-warn font-medium" : undefined}>{dateigroesse(s.belegt)} von {dateigroesse(s.grenze)} ({String(s.prozent).replace(".", ",")} %)</span></Zeile>
       </dl>
       {v?.fehler ? <Meldung art="fehler">{v.fehler}</Meldung> : null}
     </Karte>
@@ -843,7 +843,7 @@ export function System() {
                     <span className="gedaempft"> · {p.pfad}</span></Zeile>
                 ))}
                 {h?.groessen ? <Zeile label="Belegt durch EPM">Dokumente {dateigroesse(h.groessen.dokumente)} · Sicherungen {dateigroesse(h.groessen.sicherungen)}
-                  · Image-Dateien {dateigroesse(h.groessen.images)}</Zeile> : null}
+                  {" "}· Image-Dateien {dateigroesse(h.groessen.images)}</Zeile> : null}
                 {h?.dienste ? <Zeile label="Dienste">{Object.entries(h.dienste).map(([n, z]) => (
                   <span key={n} className="inline-flex items-center gap-1 mr-3"><Chip art={z === "active" ? "ok" : "warn"}>{z === "active" ? "aktiv" : z}</Chip>{n}</span>))}</Zeile> : null}
               </dl>
@@ -894,7 +894,7 @@ export function System() {
                   : <Chip art="ok">{d.epm.schutz.vorhanden} von {d.epm.schutz.erwartet} Tabellen geschützt</Chip>}</Zeile>
                 <Zeile label="Patienten">{d.epm.patienten.in_betreuung} in Betreuung · {d.epm.patienten.abgeschlossen} abgeschlossen · {d.epm.patienten.testpatienten} Testpatienten</Zeile>
                 <Zeile label="Dokumente">{zahl(d.epm.dokumente.anzahl)} Dateien · {dateigroesse(d.epm.dokumente.groesse)}
-                  {d.epm.dokumente.ungeprueft ? <span className="gedaempft"> · {d.epm.dokumente.ungeprueft} Altdokumente ungeprüft</span> : null}
+                  {d.epm.dokumente.ungeprueft ? <span className="gedaempft"> · {zahl(d.epm.dokumente.ungeprueft)} Altdokumente ungeprüft</span> : null}
                   {d.epm.dokumente.platz ? <span className="gedaempft"> · {dateigroesse(d.epm.dokumente.platz.frei)} frei</span> : null}</Zeile>
                 <Zeile label="Konten"><span data-testid="konten-zeile">{d.epm.konten.aktiv} aktiv · {d.epm.konten.admins} Admins
                   {d.epm.konten.gesperrt ? <> · <Chip art="fehler">{d.epm.konten.gesperrt} gesperrt</Chip>

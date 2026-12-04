@@ -28,6 +28,7 @@ from django.utils import timezone
 from audit.models import SystemEreignis, protokolliere
 
 from . import beispiele, krypto, prompts, pruefung
+from .dienst import MAX_VERSUCHE
 from .modell import Client, ModellFehler
 from .models import KiEinstellung, KiFeld, KiModellversion, KiRohergebnis, KiSeite, KiVorgang
 
@@ -369,8 +370,10 @@ def verarbeiten(vorgang: KiVorgang, rahmen: Rahmen, paddle=None) -> KiVorgang:
         alte_felder_entfernen(vorgang)
         KiFeld.objects.bulk_create(felder)
         nutzbar = any(f.schluessel != "ocr_konfidenz" for f in felder)
-        # ohne Modell und ohne verwertbare Vorschläge: liegen lassen, bis das Modell läuft
-        vorgang.status = S.NACHVERARBEITUNG if (hinweis and not nutzbar) else S.ZUR_PRUEFUNG
+        # ohne Modell und ohne verwertbare Vorschläge: liegen lassen, bis das Modell läuft – aber nicht endlos:
+        # scheitert das Modell an diesem Dokument immer wieder, nach MAX_VERSUCHE zur Prüfung (nur Regeln)
+        warten = hinweis and not nutzbar and (rahmen.client is None or vorgang.versuche < MAX_VERSUCHE)
+        vorgang.status = S.NACHVERARBEITUNG if warten else S.ZUR_PRUEFUNG
         vorgang.dokumenttyp = typ or ""
         vorgang.typ_konfidenz = next((f.konfidenz for f in felder if f.schluessel == "dokumenttyp"), None)
         vorgang.metadaten = {f.schluessel: f.wert.get("wert") for f in felder if f.gruppe == "meta"}
