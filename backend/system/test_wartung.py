@@ -30,6 +30,8 @@ PLAN = ("Inst docker-ce [5:27.3.1-1~ubuntu.24.04~noble] (5:27.4.0-1~ubuntu.24.04
         "Inst openssl [3.0.13-0ubuntu3.4] (3.0.13-0ubuntu3.5 Ubuntu:24.04/noble-updates, noble-security [amd64])\n"
         "Inst linux-image-6.8.0-50-generic (6.8.0-50.51 Ubuntu:24.04/noble-updates [amd64])\n")
 
+ALT_ID, NEU_ID, REG_ALT = "sha256:" + "a" * 64, "sha256:" + "b" * 64, "sha256:" + "c" * 64
+
 
 class FalscherServer:
     """apt-get, dpkg-repack, dpkg, apt-mark, systemctl, docker compose – mit Zustand der Container."""
@@ -43,6 +45,15 @@ class FalscherServer:
         self.repack_fehlt = []
         self.neustart_noetig = False
         self.aufrufe = []
+        # Container-Images aus der Registry: None = compose config liefert nichts (ältere Tests)
+        self.registry = None                 # {image: id nach docker pull}
+        self.ids = {}                        # image -> aktuelle ID
+        self.labels = {}                     # ID -> Label epm.basis (Stand der Registry, über den gebaut wurde)
+        self.apk = {}                        # ID -> installierte Alpine-Pakete
+        self.apk_registry = "busybox-1.37.0-r31\nlibssl3-3.5.9-r0\n"
+        self.apk_neu = "busybox-1.37.0-r32\nlibssl3-3.5.10-r0\n"     # nach apk upgrade
+        self.gebaut = 0
+        self.neues_image_gesund = True       # EPM mit dem neuen Image gesund?
 
     def __call__(self, args, cwd=None, **kw):
         args = list(args)
@@ -51,6 +62,36 @@ class FalscherServer:
             zustand = "healthy" if self.gesund else "unhealthy"
             return 0, json.dumps([{"Service": d, "Name": f"epm-{d}-1", "State": "running", "Health": zustand,
                                    "Image": f"epm-{d}:{GUT}", "Status": "Up"} for d in ("db", "backend", "ocr", "web")])
+        if args[:2] == ["docker", "compose"] and "config" in args:
+            if self.registry is None:
+                return 0, ""
+            return 0, json.dumps({"services": {"db": {"image": "postgres:18-alpine"}, "backend": {"image": f"epm-backend:{GUT}"},
+                                               "web": {"image": f"epm-web:{GUT}"}}})
+        if args[:3] == ["docker", "image", "inspect"]:
+            if args[-1] not in self.ids:
+                return 1, "No such image"
+            kennung = self.ids[args[-1]]
+            return 0, (self.labels.get(kennung, "") if "epm.basis" in args[4] else kennung) + "\n"
+        if args[:2] == ["docker", "pull"]:
+            self.ids[args[-1]] = self.registry[args[-1]]
+            self.apk.setdefault(self.registry[args[-1]], self.apk_registry)
+            return 0, ""
+        if args[:2] == ["docker", "run"] and "apk" in args:
+            kennung = self.ids.get(args[args.index("apk") + 1], "")
+            return (0, "apk-tools 2.14\n") if args[-1] == "--version" else (0, self.apk.get(kennung, ""))
+        if args[:2] == ["docker", "build"]:
+            self.gebaut += 1
+            kennung = "sha256:" + f"{self.gebaut:064x}"
+            self.labels[kennung] = args[args.index("--label") + 1].split("=", 1)[1]
+            self.apk[kennung] = self.apk_neu
+            self.ids[args[args.index("-t") + 1]] = kennung
+            return 0, ""
+        if args[:2] == ["docker", "tag"]:
+            self.ids[args[3]] = self.ids.get(args[2], args[2])
+            return 0, ""
+        if args[:2] == ["docker", "compose"] and "up" in args and "db" in args:
+            self.gesund = self.neues_image_gesund or self.ids["postgres:18-alpine"] == ALT_ID
+            return 0, ""
         if args[:2] == ["apt-get", "-s"]:
             return 0, self.plan
         if args[:3] == ["apt-get", "-y", "-q"] and args[-1] == "full-upgrade":
@@ -285,6 +326,78 @@ class AgentWartung(SimpleTestCase):
         self.assertEqual(self.a.wartung_jetzt("admin", z.append)[0], 0)
         self.assertEqual(self.server.befehle("start", "epm-wartung.service"), ["systemctl start --no-block epm-wartung.service"])
 
+    # ---------------------------------------------------------------- Container-Images (PostgreSQL)
+    def registry(self, neu=NEU_ID):
+        """Läuft: ALT_ID = Registry-Stand REG_ALT mit den Alpine-Updates von gestern. Registry liefert ``neu``."""
+        self.server.plan = ""
+        self.server.registry = {"postgres:18-alpine": neu}
+        self.server.ids = {"postgres:18-alpine": ALT_ID}
+        self.server.labels = {ALT_ID: REG_ALT}
+        self.server.apk = {ALT_ID: self.server.apk_registry, REG_ALT: self.server.apk_registry}
+
+    def test_neues_postgres_image(self):
+        self.registry()
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, text), (0, "PostgreSQL-Image erneuert, EPM läuft."))
+        l = stand["laeufe"][0]
+        self.assertEqual((l["ergebnis"], l["images"][0]["image"], l["sicherung"]), ("ok", "postgres:18-alpine", "2026-12-04_0330"))
+        self.assertEqual(self.server.befehle("pull"), ["docker pull -q postgres:18-alpine"])
+        # Alpine-Sicherheitsupdates über das Image der Registry, der Stand der Registry bleibt unter eigenem Namen
+        self.assertEqual(self.server.befehle("build"), [f"docker build -q --no-cache --label epm.basis={NEU_ID} -t postgres:18-alpine -"])
+        self.assertEqual(self.server.ids["postgres:18-alpine-registry"], NEU_ID)
+        self.assertEqual(self.server.befehle("compose", "up", "-d", "db"), ["docker compose up -d db"])
+        self.assertNotIn(self.server.ids["postgres:18-alpine"], (ALT_ID, NEU_ID))
+
+    def test_nur_alpine_sicherheitsupdates(self):
+        """Das offizielle Image ist unverändert, Alpine hat aber Korrekturen – auch dann wird erneuert."""
+        self.registry(neu=REG_ALT)
+        self.server.apk_neu = "busybox-1.37.0-r33\nlibssl3-3.5.11-r0\n"
+        rc, text, stand, _ = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (0, "ok"))
+        self.assertEqual(self.server.befehle("compose", "up", "-d", "db"), ["docker compose up -d db"])
+
+    def test_image_unveraendert_nichts_zu_tun(self):
+        self.registry(neu=REG_ALT)
+        self.server.apk_neu = self.server.apk_registry
+        rc, text, stand, _ = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (0, "nichts"))
+        self.assertEqual(self.server.befehle("compose", "up", "db"), [])
+        self.assertEqual(self.server.ids["postgres:18-alpine"], ALT_ID)       # verworfener Bau, das laufende bleibt
+        self.assertEqual(self.server.befehle("image", "prune"), ["docker image prune -f --filter label=epm.basis"])
+
+    def test_neues_image_laeuft_nicht_zurueck_und_ueberspringen(self):
+        self.registry()
+        self.server.neues_image_gesund = False
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (1, "zurueckgesetzt"))
+        self.assertIn("Neues Image postgres:18-alpine lief nicht – zurück auf das bisherige; EPM läuft wieder", text)
+        self.assertEqual(self.server.ids["postgres:18-alpine"], ALT_ID)
+        self.assertTrue(self.server.gesund)
+        self.assertEqual([g["name"] for g in stand["gesperrt"]], ["image:postgres:18-alpine"])
+        # nächste Nacht: derselbe Stand wird nicht noch einmal versucht
+        self.server.aufrufe = []
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (0, "nichts"))
+        self.assertIn("übersprungen, bis ein neuerer erscheint", aus)
+        self.assertEqual(self.server.ids["postgres:18-alpine"], ALT_ID)
+        self.assertEqual(self.server.befehle("compose", "up", "db"), [])
+        # ein neuerer Stand (neue Alpine-Korrekturen) wird wieder versucht
+        self.server.apk_neu = "busybox-1.37.0-r40\n"
+        self.server.neues_image_gesund = True
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"], stand["gesperrt"]), (0, "ok", []))
+        # Freigeben räumt auch Image-Sperren
+        stand["gesperrt"] = [{"name": "image:postgres:18-alpine", "neu": "x"}]
+        self.a.wartung_speichern(stand)
+        self.assertEqual(self.a.wartung_freigeben(lambda t: None), (0, "1 Pakete freigegeben – die nächste Wartung versucht sie erneut."))
+        self.assertEqual(self.server.befehle("unhold"), [])
+
+    def test_image_probelauf(self):
+        self.registry()
+        a = self.agent(trocken=True)
+        rc, text = a.wartung(lambda t: None, manuell=True)
+        self.assertEqual(self.server.befehle("pull") + self.server.befehle("build") + self.server.befehle("compose", "up", "db"), [])
+
     def test_aktionen_im_backend_und_im_agenten(self):
         for code in ("wartung_einstellen", "wartung_jetzt", "wartung_freigeben"):
             self.assertIn(code, self.modul.AKTIONEN)
@@ -367,3 +480,23 @@ class WartungApi(Systemverzeichnis):
         self.assertTrue(any(t.startswith("Automatische Wartung fehlgeschlagen, alte Pakete zurückgespielt:") for t in texte))
         h = client_fuer(self.mitarbeiter).get("/api/system/hinweis/").json()["hinweis"]
         self.assertIn("Automatische Wartung des Servers fehlgeschlagen, zurückgespielt", h["text"])
+
+    def test_administration_zuletzt_mit_stufe(self):
+        """Startseite „Administration · zuletzt“: Ergebnisse statt Anforderungen, Fehler und Eingriffe hervorgehoben."""
+        from audit.models import protokolliere
+
+        jetzt = timezone.now().isoformat()
+        lauf = {"beginn": jetzt, "ende": jetzt, "art": "nachts", "text": "…", "pakete": [], "neustart": False, "probelauf": False}
+        self.status(laeufe=[{**lauf, "id": "a" * 16, "ergebnis": "fehler"}, {**lauf, "id": "b" * 16, "ergebnis": "zurueckgesetzt"},
+                            {**lauf, "id": "c" * 16, "ergebnis": "ok"}])
+        self.a.get("/api/system/uebersicht/")
+        protokolliere(SystemEreignis.Art.SYSTEM, objekt="Wartung jetzt", ereignis="angefordert", aktion="wartung_jetzt")
+        protokolliere(SystemEreignis.Art.SYSTEM, objekt="Selbstheilung: backend", ereignis="heilung", kennung="h1",
+                      dienst="backend", heilung_art="neustart", ok=True)
+        url = "/api/protokoll/?gruppe=system,backup,benutzer,vorlage,datenschutz&seitengroesse=15"
+        alle = self.a.get(url).json()["results"]
+        self.assertTrue(any(x["details"].get("ereignis") == "angefordert" for x in alle))
+        zuletzt = self.a.get(url + "&ohne_anforderungen=true").json()["results"]
+        self.assertFalse(any(x["details"].get("ereignis") == "angefordert" for x in zuletzt))
+        stufen = {x["details"].get("ergebnis") or x["details"]["ereignis"]: x["stufe"] for x in zuletzt}
+        self.assertEqual(stufen, {"fehler": "fehler", "zurueckgesetzt": "warn", "ok": "", "heilung": "warn"})

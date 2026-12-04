@@ -256,7 +256,7 @@ class KachelnUndTeiler(Grundlage):
         karten = self.mitarbeiter.startseite["karten"]
         self.assertEqual(karten[:2], [{"id": "gewicht", "sichtbar": True, "breite": 2, "hoehe": 1},
                                       {"id": "termine", "sichtbar": False, "breite": 1, "hoehe": 2}])
-        self.assertEqual(len(karten), 15)  # fehlende hinten mit Standard
+        self.assertEqual(len(karten), 17)  # fehlende hinten mit Standard
         self.assertEqual(c.patch("/api/auth/ich/", {"startseite": {"karten": [{"id": "gewicht", "breite": 3}]}},
                                  format="json").status_code, 400)
         # Hinweis zu den Notfall-Codes ausgeblendet – Kacheln bleiben

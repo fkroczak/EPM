@@ -130,7 +130,8 @@ test("Startseite der Administration (S12–S14): Kacheln nach Rechten, Update nu
   const ctx = await browser.newContext({ storageState: zustand("admin"), ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   await page.goto("/");
-  for (const titel of ["Datensicherung", "Server", "Ubuntu-Updates", "Konten", "Hinweis an alle", "Zugriffe · 7 Tage", "Testumgebung"]) {
+  for (const titel of ["Betrieb und Sicherheit", "Administration · zuletzt", "Datensicherung", "Server", "Ubuntu-Updates", "Konten",
+    "Hinweis an alle", "Zugriffe · 7 Tage", "Testumgebung"]) {
     await expect(page.getByRole("heading", { name: titel, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("heading", { name: /^Angemeldet/ })).toBeVisible();
@@ -139,6 +140,11 @@ test("Startseite der Administration (S12–S14): Kacheln nach Rechten, Update nu
   await expect(page.getByText("Administration · echte Akten sind für dich nur lesbar")).toBeVisible();
   await expect(page.getByTestId("kachel-zugriffe").getByTestId("zugriffe-anmeldungen")).not.toHaveText("");
   await expect(page.getByTestId("kachel-angemeldet")).toContainText("Du");
+  // Betrieb und Sicherheit: Stand auf einen Blick
+  await expect(page.getByTestId("betrieb-stand")).toBeVisible();
+  await expect(page.getByTestId("kachel-betrieb")).toContainText("Letzte Wartung");
+  // Administration · zuletzt: Ereignisse aus dem Audit-Log, ohne bloße Anforderungen
+  await expect(page.getByTestId("kachel-verlauf")).toBeVisible();
   const updates = page.getByTestId("kachel-updates");
   const knopf = updates.getByRole("button", { name: /Updates installieren/ });
   if (await knopf.isEnabled()) {

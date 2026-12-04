@@ -409,7 +409,7 @@ if docker image inspect "epm-backend:$TAG" >/dev/null 2>&1 && docker image inspe
   schritt "Images epm-backend:$TAG und epm-web:$TAG sind schon gebaut"
 else
   schritt "Image epm-backend:$TAG bauen"
-  docker build -t "epm-backend:$TAG" "$CODE/backend" >>"$PROTOKOLL" 2>&1
+  docker build --pull --build-arg "EPM_STAND=$(date +%F)" -t "epm-backend:$TAG" "$CODE/backend" >>"$PROTOKOLL" 2>&1
   if docker run --rm --entrypoint test "epm-backend:$TAG" -f /opt/ocr-modelle/detection/v5/det.onnx 2>/dev/null; then
     echo "   Texterkennung: Tesseract + PP-OCRv5"
   else
@@ -422,7 +422,7 @@ else
     exit 1
   fi
   schritt "Image epm-web:$TAG bauen (Frontend, braucht Zugang zu registry.npmjs.org)"
-  docker build -t "epm-web:$TAG" "$CODE/frontend" >>"$PROTOKOLL" 2>&1
+  docker build --pull --build-arg "EPM_STAND=$(date +%F)" -t "epm-web:$TAG" "$CODE/frontend" >>"$PROTOKOLL" 2>&1
   docker save "epm-backend:$TAG" "epm-web:$TAG" -o "$B/images/epm-$TAG.tar"
   chmod 0600 "$B/images/epm-$TAG.tar"
   # nur die letzten 5 Image-Dateien behalten (Update-Pakete für den VPS: die letzten 3); die gute Version immer

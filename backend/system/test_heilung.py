@@ -297,14 +297,29 @@ class AgentHeilung(SimpleTestCase):
     def test_echter_agent_status_im_probelauf(self):
         """Der Status-Lauf des echten Skripts schreibt „heilung“ – ohne Docker: nicht aktiv, nichts verändert."""
         (self.basis / "epm.conf").write_text('EPM_BASE="/srv/epm"\n')
+        vorher = self.laufzeit()
         p = subprocess.run([sys.executable, str(AGENT), "status", "--basis", str(self.basis), "--trocken",
                             "--einstellungen", str(self.basis / "epm.conf")], capture_output=True, text=True, timeout=300)
         self.assertEqual(p.returncode, 0, p.stderr)
         status = json.loads((self.basis / "system" / "status" / "system.json").read_text())
         h = status["heilung"]
         self.assertEqual((h["an"], h["aktiv"], h["laufend"], h["gut"]), (True, False, GUT, GUT))
-        self.assertEqual(h["grund"], "Container nicht abrufbar")
+        # Ein frisch gestarteter Rechner (etwa ein CI-Runner) wartet zuerst ab – das ist gewollt, nur das Ergebnis hängt dann
+        # von der Laufzeit seit dem Booten ab.
+        nachher = self.laufzeit()
+        if nachher < self.modul.HEILUNG_BOOT_S:
+            erwartet = {"Server ist gerade gestartet"}
+        elif vorher >= self.modul.HEILUNG_BOOT_S:
+            erwartet = {"Container nicht abrufbar"}
+        else:
+            erwartet = {"Server ist gerade gestartet", "Container nicht abrufbar"}
+        self.assertIn(h["grund"], erwartet)
         self.assertTrue((self.basis / "system" / "heilung.json").exists())
+
+    @staticmethod
+    def laufzeit():
+        with open("/proc/uptime") as f:
+            return float(f.read().split()[0])
 
 
 @unittest.skipUnless((REPO / "werkzeuge" / "epm-update.sh").exists(), "Skripte nur im Repo")

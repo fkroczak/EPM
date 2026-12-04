@@ -70,9 +70,9 @@ async function jetztSichern(page: Page) {
 function entschluesseln(datei: string, mitPasswort: string): Buffer {
   const ordner = mkdtempSync(join(tmpdir(), "epm-gpg-"));
   try {
-    writeFileSync(join(ordner, "datei.gpg"), execSync(`sudo cat ${datei}`));
+    writeFileSync(join(ordner, "datei.gpg"), execSync(`sudo cat ${datei}`, { maxBuffer: 1024 ** 3 }));
     return execSync(`gpg --homedir ${ordner} --batch --quiet --pinentry-mode loopback --passphrase-fd 0 -d ${join(ordner, "datei.gpg")}`,
-      { input: mitPasswort, stdio: ["pipe", "pipe", "pipe"] });
+      { input: mitPasswort, stdio: ["pipe", "pipe", "pipe"], maxBuffer: 1024 ** 3 });
   } finally {
     try { execSync(`gpgconf --homedir ${ordner} --kill all`, { stdio: "ignore" }); } catch { /* egal */ }
     rmSync(ordner, { recursive: true, force: true });
