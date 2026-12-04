@@ -13,6 +13,17 @@ FROM nginxinc/nginx-unprivileged:stable-alpine
 # Sicherheitsupdates von Alpine, die jünger sind als das Basis-Image (EPM_STAND von epm-update: neu je Tag)
 ARG EPM_STAND=0
 USER root
-RUN echo "Stand $EPM_STAND" && apk upgrade --no-cache
+# nginx selbst kommt aus dem Paketarchiv von nginx.org (wie im offiziellen Image) – dessen Korrekturen erscheinen oft Wochen vor
+# einem neuen Basis-Image (nginx 1.30.7, „nginx2root“, 18.11.2026). Ist nginx.org nicht erreichbar, bleibt es beim Stand
+# des Images; die Sicherheitsprüfung meldet das. Danach die Rechte wie im Image (läuft ohne root, Benutzer 101).
+RUN echo "Stand $EPM_STAND" \
+ && apk upgrade --no-cache \
+ && if wget -q -O /etc/apk/keys/nginx_signing.rsa.pub https://nginx.org/keys/nginx_signing.rsa.pub; then \
+      echo "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main" >> /etc/apk/repositories \
+      && apk upgrade --no-cache || echo "WARNUNG: nginx.org nicht erreichbar – nginx wie im Basis-Image"; \
+    else echo "WARNUNG: nginx.org nicht erreichbar – nginx wie im Basis-Image"; fi \
+ && sed -i '/nginx.org\/packages/d' /etc/apk/repositories && rm -f /etc/apk/keys/nginx_signing.rsa.pub \
+ && chown -R 101:0 /var/cache/nginx && chmod -R g+w /var/cache/nginx \
+ && nginx -v
 USER 101
 COPY --from=bau /bau/dist /srv/web

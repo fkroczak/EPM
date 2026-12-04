@@ -214,8 +214,8 @@ Vieles davon erledigt der Server selbst (**Selbstheilung**, System › Wartung �
   Kernel gar nicht, an der Konsole des Hypervisors im GRUB-Menü (Advanced options) den vorigen Kernel wählen – Ubuntu
   behält ihn. Ausschalten: Einstellungen ändern › „Automatische Wartung an“ abwählen.
 - **PostgreSQL-Updates (seit 04.12.2026 in der automatischen Wartung):** Nach den Ubuntu-Updates holt der Server das
-  neueste Image `postgres:18-alpine` (nur Sicherheitsupdates innerhalb von PostgreSQL 18), sichert vorher und ersetzt
-  den Container. Läuft EPM damit nicht, nimmt er sofort das bisherige Image zurück; genau dieses neue Image wird
+  neueste Image `postgres:18-alpine` (nur Sicherheitsupdates innerhalb von PostgreSQL 18), spielt die jüngeren
+  Sicherheitsupdates von Alpine darüber, sichert vorher und ersetzt den Container – nur, wenn sich etwas geändert hat. Läuft EPM damit nicht, nimmt er sofort das bisherige Image zurück; genau dieses neue Image wird
   übersprungen, bis ein neueres erscheint („Zurückgehalten: postgres:18-alpine“ – freigeben wie Pakete).
 - **Startseite:** Die Kachel „Betrieb und Sicherheit“ zeigt rot, was die Administration tun muss (Wartung
   fehlgeschlagen, Selbstheilung hat zurückgeschaltet, Systemagent meldet sich nicht); „Administration · zuletzt“ listet

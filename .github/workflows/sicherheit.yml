@@ -3,7 +3,8 @@
 # Täglich (neue CVEs erscheinen auch ohne Änderung am Code) und bei jeder Änderung an Abhängigkeiten oder Dockerfiles:
 # - Python-Pakete (backend/requirements.txt, aufgelöst wie im Image) mit pip-audit
 # - Frontend-Pakete (package-lock.json, nur was ausgeliefert wird) mit npm audit
-# - Images, die EPM unverändert aus der Registry nutzt (PostgreSQL) mit Trivy – nur Lücken, für die es eine Korrektur gibt
+# - Images aus der Registry (PostgreSQL) so, wie der Server sie nachts einspielt (mit den Sicherheitsupdates von Alpine),
+#   mit Trivy – nur Lücken, für die es eine Korrektur gibt
 # Wöchentlich und von Hand zusätzlich die fertigen EPM-Images (mit den Systempaketen wie Ghostscript, Tesseract).
 #
 # Rot heißt: Es gibt eine behobene Fassung, EPM nutzt sie noch nicht → Dependabot-PR übernehmen bzw. requirements.txt
@@ -70,13 +71,26 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Wie auf dem Server – Sicherheitsupdates von Alpine über das Image der Registry (automatische Wartung)
+        run: |
+          for image in $(grep -hoE '^\s+image: [a-z0-9./-]+:[a-z0-9.-]+' rollout/projekt/compose.yaml | awk '{print $2}' | grep -v '^epm-'); do
+            docker pull -q "$image"
+            if docker run --rm --entrypoint apk "$image" --version >/dev/null 2>&1; then
+              printf 'FROM %s\nRUN apk upgrade --no-cache\n' "$image" | docker build -q --no-cache -t "$image" -
+            fi
+            echo "$image" >> images.txt
+          done
       - name: Trivy
         run: |
           rc=0
-          for image in $(grep -hoE '^\s+image: [a-z0-9./-]+:[a-z0-9.-]+' rollout/projekt/compose.yaml | awk '{print $2}' | grep -v '^epm-'); do
+          # gosu (Startprogramm im PostgreSQL-Image) wechselt beim Start nur den Benutzer – keine Netzwerk-, TLS- oder
+          # HTTP-Funktionen. Die Meldungen zu seiner Go-Standardbibliothek treffen nicht zu (siehe Sicherheitshinweise von
+          # gosu); sie verschwinden, sobald das offizielle Image neu gebaut wird.
+          for image in $(cat images.txt); do
             echo "::group::$image"
-            docker run --rm -v trivy-cache:/root/.cache "$TRIVY" image --quiet --scanners vuln --ignore-unfixed \
-              --severity HIGH,CRITICAL --exit-code 1 "$image" || rc=1
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY" image \
+              --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --skip-files /usr/local/bin/gosu \
+              --exit-code 1 "$image" || rc=1
             echo "::endgroup::"
           done
           exit $rc

@@ -4633,10 +4633,29 @@ class Agent:
         rc, aus = self.befehl(["docker", "image", "inspect", "-f", "{{.Id}}", image], zeitlimit=60)
         return aus.strip() if rc == 0 and aus.strip().startswith("sha256:") else ""
 
+    def image_inhalt(self, image):
+        """Was im Image steckt: Stand der Registry (Label ``epm.basis``, sonst die eigene ID) und die Alpine-Pakete. Gleich
+        bleibt der Inhalt, wenn weder die Registry noch Alpine etwas Neues haben – dann wird nichts ausgetauscht."""
+        rc, basis = self.befehl(["docker", "image", "inspect", "-f", '{{index .Config.Labels "epm.basis"}}', image], zeitlimit=60)
+        basis = basis.strip() if rc == 0 and basis.strip().startswith("sha256:") else self.image_id(image)
+        rc, pakete = self.befehl(["docker", "run", "--rm", "--entrypoint", "apk", image, "info", "-v"], zeitlimit=120)
+        pakete = "\n".join(sorted(pakete.split())) if rc == 0 else ""
+        return hashlib.sha256(f"{basis}\n{pakete}".encode()).hexdigest()[:24]
+
+    def image_flicken(self, image, basis, z):
+        """Sicherheitsupdates von Alpine, die jünger sind als das Image der Registry (die offiziellen Images werden nur
+        ab und zu neu gebaut): ``apk upgrade`` darüber, wie bei epm-web. Kein Alpine: nichts zu tun. → ok"""
+        if self.befehl(["docker", "run", "--rm", "--entrypoint", "apk", image, "--version"], zeitlimit=120)[0] != 0:
+            return True
+        return self.schritt("Sicherheitsupdates", ["docker", "build", "-q", "--no-cache", "--label", f"epm.basis={basis}",
+                                                   "-t", image, "-"], z, eingabe=f"FROM {image}\nRUN apk upgrade --no-cache\n",
+                            zeitlimit=1800) == 0
+
     def wartung_images(self, stand, lauf, z, vorher_ok):
         """Sicherheitsupdates der Container aus der Registry (PostgreSQL innerhalb der Hauptversion): neues Image holen,
-        Container ersetzen, warten. Läuft EPM danach nicht, sofort zurück auf das alte Image; genau dieses neue Image wird
-        übersprungen, bis ein neueres erscheint. → Fehlertext oder None"""
+        Sicherheitsupdates von Alpine darüber, Container nur ersetzen, wenn sich der Inhalt geändert hat, warten. Läuft EPM
+        danach nicht, sofort zurück auf das alte Image; genau dieser Stand wird übersprungen, bis ein neuerer erscheint.
+        → Fehlertext oder None"""
         images = self.wartung_fremde_images(z)
         if not images:
             return None
@@ -4645,21 +4664,33 @@ class Agent:
         z(f"\nContainer-Images aus der Registry: {', '.join(images)}\n")
         for image, dienste in images.items():
             if self.trocken:
-                z(f"(Probelauf) docker pull {image}\n")
+                z(f"(Probelauf) docker pull {image}; apk upgrade darüber\n")
                 continue
             alt = self.image_id(image)
+            alt_inhalt = self.image_inhalt(image) if alt else ""
             if self.schritt("Image holen", ["docker", "pull", "-q", image], z, zeitlimit=1800) != 0:
                 z(f"{image}: nicht erreichbar – der laufende Stand bleibt.\n")
                 continue
+            # Stand der Registry unter eigenem Namen behalten: Der nächste Abruf lädt dann nur, was wirklich neu ist
+            self.befehl(["docker", "tag", image, f"{image}-registry" if ":" in image.rsplit("/", 1)[-1] else f"{image}:registry"],
+                        zeitlimit=60)
+            if not self.image_flicken(image, self.image_id(image), z):
+                z(f"{image}: Sicherheitsupdates von Alpine ließen sich nicht einspielen – Image wie in der Registry.\n")
             jetzt = self.image_id(image)
-            if not alt or not jetzt or alt == jetzt:
+            inhalt = self.image_inhalt(image)
+            if not alt or not jetzt or inhalt == alt_inhalt:
+                if alt and jetzt != alt:
+                    self.befehl(["docker", "tag", alt, image], zeitlimit=60)
                 continue
             sperre = gesperrt.get(f"image:{image}")
-            if sperre and sperre.get("neu") == jetzt:
+            if sperre and sperre.get("neu") == inhalt:
                 self.befehl(["docker", "tag", alt, image], zeitlimit=60)
-                z(f"{image}: das neue Image lief schon einmal nicht – übersprungen, bis ein neueres erscheint.\n")
+                z(f"{image}: dieser Stand lief schon einmal nicht – übersprungen, bis ein neuerer erscheint.\n")
                 continue
-            neu.append({"image": image, "dienste": dienste, "alt": alt, "neu": jetzt})
+            neu.append({"image": image, "dienste": dienste, "alt": alt, "neu": jetzt, "inhalt": inhalt})
+        # verworfene Bauten (Inhalt unverändert) entfernen; das laufende Image bleibt, es ist in Gebrauch
+        if not self.trocken:
+            self.befehl(["docker", "image", "prune", "-f", "--filter", "label=epm.basis"], zeitlimit=300)
         lauf["images"] = [{"image": n["image"], "alt": n["alt"][7:19], "neu": n["neu"][7:19]} for n in neu]
         if not neu:
             z("Container-Images sind aktuell.\n")
@@ -4683,7 +4714,7 @@ class Agent:
         for n in neu:
             self.befehl(["docker", "tag", n["alt"], n["image"]], zeitlimit=60)
             stand["gesperrt"] = [g for g in stand["gesperrt"] if g.get("name") != f"image:{n['image']}"]
-            stand["gesperrt"].append({"name": f"image:{n['image']}", "version": n["alt"][7:19], "neu": n["neu"],
+            stand["gesperrt"].append({"name": f"image:{n['image']}", "version": n["alt"][7:19], "neu": n["inhalt"],
                                       "zeit": jetzt_iso(), "lauf": lauf["id"]})
         self.schritt("Container zurück", self.compose("up", "-d", *dienste), z, cwd=self.basis, zeitlimit=900)
         ok, lauf["nachher"] = self.epm_abwarten(z, starten=False)
@@ -4958,6 +4989,7 @@ class Agent:
             return
         self.schritt("Paketreste", ["apt-get", "-y", "-q", "autoremove", "--purge"], zeile, env=APT_ENV, zeitlimit=1800)
         self.schritt("Paketcache", ["apt-get", "-q", "autoclean"], zeile, env=APT_ENV, zeitlimit=600)
+        self.befehl(["docker", "image", "prune", "-f", "--filter", "label=epm.basis"], zeitlimit=300)   # alte PostgreSQL-Stände
 
     def wartung_einstellen(self, p, zeile, simuliert=False):
         an, uhrzeit, tage, neustart = p.get("an"), p.get("uhrzeit"), p.get("tage"), p.get("neustart")
