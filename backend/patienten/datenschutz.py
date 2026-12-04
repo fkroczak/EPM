@@ -93,6 +93,9 @@ def umfang(patient) -> dict:
         "faelle": patient.faelle.count(),
         # Eingriffe der RGC (21.11.2026)
         "eingriffe": patient.eingriffe.count(),
+        # Katheter-Historie (F196)
+        "katheter": patient.katheter_eintraege.count(),
+        "katheter_komplikationen": patient.katheter_komplikationen.count(),
     }
 
 
@@ -117,7 +120,8 @@ def akten_entfernen(ids: list[int]) -> None:
     from infusionen.models import Infusionsplan, InfusionsplanPosition
     from korrespondenz.models import Schreiben
 
-    from .models import Diagnose, Eingriff, Hinweisruhe, Medikament, PatientFirma, Therapieschritt
+    from .models import (Diagnose, Eingriff, Hinweisruhe, Katheter, KatheterKomplikation, Medikament, PatientFirma,
+                         Therapieschritt)
 
     ids = list(ids)
     eigene = eigene_dokumente(ids)
@@ -167,7 +171,8 @@ def akten_entfernen(ids: list[int]) -> None:
     frueher.exclude(id__in=bleibt).delete()
     for modell in (Gewichtsmessung, Kontakt, Termin, Infusionsplan, Bezugsperson, PatientArzt, Erklaerung,
                    Datenschutzanfrage, Diagnose, Laborbefund, BiaMessung, Bericht, Hinweisruhe, Therapieschritt,
-                   PatientFirma, Medikament, Schreiben, Behandlungsfall, FallDokument, Eingriff):
+                   PatientFirma, Medikament, Schreiben, Behandlungsfall, FallDokument, Eingriff, Katheter,
+                   KatheterKomplikation):
         modell.history.filter(patient_id__in=ids).delete()
     Rechnungsposition.history.filter(dokument_id__in=fall_dok_ids).delete()
     InfusionsplanPosition.history.filter(plan_id__in=plan_ids).delete()

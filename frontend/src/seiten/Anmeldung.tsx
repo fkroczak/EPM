@@ -67,7 +67,7 @@ function Rahmen({ children }: { children: ReactNode }) {
           ) : <span />}
         </div>
       </div>
-      <main className="w-full md:w-[33.75rem] shrink-0 px-4 sm:px-6 md:px-[4.5rem] py-8 sm:py-16 flex flex-col justify-center gap-6 sm:gap-8 bg-flaeche">
+      <main className="w-full md:w-[33.75rem] shrink-0 px-4 sm:px-6 md:px-[4.5rem] pt-[max(2rem,env(safe-area-inset-top))] pb-8 sm:py-16 flex flex-col justify-center gap-6 sm:gap-8 bg-flaeche">
         <EpmMarke />
         {children}
         <div className="flex items-start gap-2 text-[0.8125rem] leading-normal gedaempft">

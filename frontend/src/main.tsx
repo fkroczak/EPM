@@ -14,6 +14,9 @@ import { AuthProvider } from "./lib/auth";
 import { HinweisProvider } from "./components/ui/hinweise";
 import { App } from "./App";
 import { tabellenFuerTelefon } from "./lib/tabellen";
+import { pwaStarten } from "./lib/pwa";
+
+pwaStarten();
 
 const queryClient = new QueryClient({
   defaultOptions: {
