@@ -163,7 +163,8 @@ export function eingabeZahl(text: string): string | null {
 export function dateigroesse(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${zahl(bytes / 1024 / 1024, 1)} MB`;
+  if (bytes < 1024 ** 3) return `${zahl(bytes / 1024 / 1024, 1)} MB`;
+  return `${zahl(bytes / 1024 ** 3, 1)} GB`;
 }
 
 export function initialen(name: string): string {

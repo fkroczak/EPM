@@ -204,6 +204,13 @@ PAKET_MUSTER = re.compile(r"^epm-paket-([0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{7,40})\.
 DIENSTE = ("backend", "web", "ocr", "db")
 # KI (Experimentell): nur wenn eingerichtet (Marke ki-aktiv, COMPOSE_FILE mit compose.ki.yaml)
 KI_DIENSTE = ("ki-worker", "ki-modell")
+
+
+def compose_ist_betrieb(env):
+    """Betriebs-Stack aktiv? compose.yaml, auch mit KI-Zusatz (compose.yaml:compose.ki.yaml) – nicht der Rauchtest."""
+    return env.get("COMPOSE_FILE", "compose.yaml").split(":")[0] == "compose.yaml"
+
+
 # Selbstheilung (13.10.2026): Dateien unter <EPM_BASE>/system, Schwellen des Wächters
 HEILUNG_REIHENFOLGE = ("db", "backend", "ocr", "web")   # Start und Neustart in dieser Reihenfolge (Abhängigkeiten)
 HEILUNG_DATEI = "heilung.json"
@@ -3985,7 +3992,7 @@ class Agent:
         }
         if not ergebnis["an"]:
             ergebnis["grund"] = "ausgeschaltet (Datei system/heilung-aus)"
-        elif env.get("COMPOSE_FILE", "compose.yaml") != "compose.yaml" or not aktiv:
+        elif not compose_ist_betrieb(env) or not aktiv:
             ergebnis["grund"] = "EPM-Stack ist nicht aktiv (Rauchtest oder keine .env)"
         elif ergebnis["update_laeuft"]:
             ergebnis["grund"] = "epm-update läuft"
@@ -4576,7 +4583,7 @@ class Agent:
 
     def epm_stack_aktiv(self):
         env = self.env_lesen()
-        return env.get("COMPOSE_FILE", "compose.yaml") == "compose.yaml" and bool(env.get("EPM_VERSION"))
+        return compose_ist_betrieb(env) and bool(env.get("EPM_VERSION"))
 
     def epm_zustand(self):
         """(gesund, Text): Laufen alle vier Dienste und sind sie gesund?"""

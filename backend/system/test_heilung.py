@@ -244,6 +244,8 @@ class AgentHeilung(SimpleTestCase):
         self.assertEqual(self.lauf(laufzeit=30)["grund"], "Server ist gerade gestartet")
         self.env(GUT, GUT, compose="compose.smoke.yaml")
         self.assertIn("nicht aktiv", self.lauf()["grund"])
+        self.env(GUT, GUT, compose="compose.yaml:compose.ki.yaml")    # mit KI eingerichtet: Heilung bleibt aktiv
+        self.assertTrue(self.lauf()["aktiv"])
         self.env(GUT, GUT)
         with open(self.basis / "system" / "status" / ".sperre", "w") as sperre:
             self.modul.fcntl.flock(sperre, self.modul.fcntl.LOCK_EX)

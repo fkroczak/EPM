@@ -109,6 +109,23 @@ class VerarbeitungTest(GleicheSeiteEinmalErkennen, Grundlage):
         self.assertTrue(all(f.quelle == "regeln" for f in labor))
         self.assertEqual(v.dokumenttyp, "labor")
 
+    def test_modell_scheitert_immer_wieder_nicht_endlos(self):
+        """Vorgang, an dem das Modell immer scheitert: erst warten, nach MAX_VERSUCHE zur Prüfung statt Schleife."""
+        from ki import dienst
+        from ki.modell import ModellFehler
+
+        with mock.patch.object(pipeline, "stufe2", side_effect=ModellFehler("Zeitüberschreitung")), \
+                mock.patch.object(pipeline, "felder_bilden", return_value=[]):
+            KiVorgang.objects.filter(pk=self.v.pk).update(versuche=1)
+            self.v.refresh_from_db()
+            v = pipeline.verarbeiten(self.v, pipeline.Rahmen(client=Attrappe()))
+            self.assertEqual(v.status, KiVorgang.Status.NACHVERARBEITUNG)
+            KiVorgang.objects.filter(pk=self.v.pk).update(versuche=dienst.MAX_VERSUCHE)
+            v.refresh_from_db()
+            v = pipeline.verarbeiten(v, pipeline.Rahmen(client=Attrappe()))
+            self.assertEqual(v.status, KiVorgang.Status.ZUR_PRUEFUNG)
+            self.assertIn("nicht verfügbar", v.metadaten["hinweis"])
+
     def test_abbruch_und_fortsetzen_an_der_seite(self):
         aufrufe = {"n": 0}
 
