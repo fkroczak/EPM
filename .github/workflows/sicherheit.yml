@@ -1,0 +1,105 @@
+# EPM – Sicherheitsprüfung gegen bekannte Schwachstellen (CVE), 04.12.2026
+#
+# Täglich (neue CVEs erscheinen auch ohne Änderung am Code) und bei jeder Änderung an Abhängigkeiten oder Dockerfiles:
+# - Python-Pakete (backend/requirements.txt, aufgelöst wie im Image) mit pip-audit
+# - Frontend-Pakete (package-lock.json, nur was ausgeliefert wird) mit npm audit
+# - Images, die EPM unverändert aus der Registry nutzt (PostgreSQL) mit Trivy – nur Lücken, für die es eine Korrektur gibt
+# Wöchentlich und von Hand zusätzlich die fertigen EPM-Images (mit den Systempaketen wie Ghostscript, Tesseract).
+#
+# Rot heißt: Es gibt eine behobene Fassung, EPM nutzt sie noch nicht → Dependabot-PR übernehmen bzw. requirements.txt
+# anheben, dann „sudo epm-update“ (baut die Images mit den neuesten Sicherheitsupdates neu). GitHub schickt bei einem
+# roten Lauf eine E-Mail. Sicherheitsupdates von Ubuntu und PostgreSQL spielt die automatische Wartung nachts selbst ein.
+#
+# Trivy fest auf eine Version: Version 0.69.4 wurde 2026 kompromittiert verteilt (CVE-2026-33634) – nie „latest“.
+name: Sicherheit
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+    - cron: "41 4 * * 1"      # montags zusätzlich die fertigen EPM-Images
+  pull_request:
+    paths:
+      - "backend/requirements.txt"
+      - "backend/Dockerfile"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "frontend/Dockerfile"
+      - "rollout/projekt/compose*.yaml"
+      - ".github/workflows/sicherheit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TRIVY: aquasec/trivy:0.72.0
+
+jobs:
+  abhaengigkeiten:
+    name: Python- und Frontend-Pakete
+    if: github.event.schedule != '41 4 * * 1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Python (pip-audit)
+        run: |
+          python -m pip install --quiet pip-audit
+          rc=0
+          pip-audit --requirement backend/requirements.txt --progress-spinner off --desc on --format markdown \
+            > pip-audit.md || rc=$?
+          { echo "### Python-Pakete"; cat pip-audit.md; } >> "$GITHUB_STEP_SUMMARY"
+          cat pip-audit.md
+          exit $rc
+      - name: Frontend (npm audit, ausgelieferte Pakete)
+        if: always()
+        working-directory: frontend
+        run: |
+          npm audit --omit=dev --audit-level=high
+
+  basis-images:
+    name: Images aus der Registry (PostgreSQL)
+    if: github.event.schedule != '41 4 * * 1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trivy
+        run: |
+          rc=0
+          for image in $(grep -hoE '^\s+image: [a-z0-9./-]+:[a-z0-9.-]+' rollout/projekt/compose.yaml | awk '{print $2}' | grep -v '^epm-'); do
+            echo "::group::$image"
+            docker run --rm -v trivy-cache:/root/.cache "$TRIVY" image --quiet --scanners vuln --ignore-unfixed \
+              --severity HIGH,CRITICAL --exit-code 1 "$image" || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc
+
+  epm-images:
+    name: EPM-Images (wöchentlich)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '41 4 * * 1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Images bauen wie epm-update (neueste Basis und Sicherheitsupdates)
+        run: |
+          stand=$(date +%F)
+          docker build --pull --build-arg "EPM_STAND=$stand" -t epm-backend:pruefung backend
+          docker build --pull --build-arg "EPM_STAND=$stand" -t epm-web:pruefung frontend
+      - name: Trivy
+        run: |
+          rc=0
+          for image in epm-backend:pruefung epm-web:pruefung; do
+            echo "::group::$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY" image \
+              --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$image" || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc

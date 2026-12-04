@@ -213,6 +213,17 @@ Vieles davon erledigt der Server selbst (**Selbstheilung**, System › Wartung �
   Wartung ansehen, Ursache klären, unter Automatische Wartung „Zurückgehaltene Pakete freigeben“. Bootet ein neuer
   Kernel gar nicht, an der Konsole des Hypervisors im GRUB-Menü (Advanced options) den vorigen Kernel wählen – Ubuntu
   behält ihn. Ausschalten: Einstellungen ändern › „Automatische Wartung an“ abwählen.
+- **PostgreSQL-Updates (seit 04.12.2026 in der automatischen Wartung):** Nach den Ubuntu-Updates holt der Server das
+  neueste Image `postgres:18-alpine` (nur Sicherheitsupdates innerhalb von PostgreSQL 18), sichert vorher und ersetzt
+  den Container. Läuft EPM damit nicht, nimmt er sofort das bisherige Image zurück; genau dieses neue Image wird
+  übersprungen, bis ein neueres erscheint („Zurückgehalten: postgres:18-alpine“ – freigeben wie Pakete).
+- **Startseite:** Die Kachel „Betrieb und Sicherheit“ zeigt rot, was die Administration tun muss (Wartung
+  fehlgeschlagen, Selbstheilung hat zurückgeschaltet, Systemagent meldet sich nicht); „Administration · zuletzt“ listet
+  die letzten Ereignisse – Fehler rot, Eingriffe der Automatik gelb.
+- **Sicherheitslücken (CVE):** GitHub prüft täglich Python- und Frontend-Pakete sowie das PostgreSQL-Image, montags die
+  fertigen EPM-Images (Workflow „Sicherheit“, E-Mail bei Rot); Dependabot legt Sicherheitsupdates sofort als Pull
+  Request an. Übernehmen, dann `sudo epm-update` – es baut die Images immer mit den neuesten Basis-Images,
+  Debian-Sicherheitsupdates und Python-Patches; startet die neue Version nicht, schaltet die Selbstheilung zurück.
 - **Wartungsseite:** Zeigt der Browser „EPM startet gerade neu“, läuft gerade ein Neustart, Update oder Rückfall; die
   Seite lädt sich alle 30 Sekunden neu. Bleibt sie länger als 10 Minuten stehen: Protokolle ansehen.
 

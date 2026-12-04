@@ -74,9 +74,10 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-VERSION = 10  # 5: Systemverwaltung ohne SSH (10.10.2026); 6: Zeitplan, Aufräumen, Uhrzeit; 7: Notfallpaket (F188);
+VERSION = 11  # 5: Systemverwaltung ohne SSH (10.10.2026); 6: Zeitplan, Aufräumen, Uhrzeit; 7: Notfallpaket (F188);
 #              8: Zugang – SSH auf Zeit, erlaubte Netze, Firewall, Fail2ban (11.10.2026); 9: Selbstheilung (13.10.2026);
-#              10: Automatische Wartung – nachts alle Updates, Neustart, Zurückspielen bei Fehlern (04.12.2026)
+#              10: Automatische Wartung – nachts alle Updates, Neustart, Zurückspielen bei Fehlern (04.12.2026);
+#              11: Wartung auch für das PostgreSQL-Image, bei Fehlern sofort zurück (04.12.2026)
 KONF = "/etc/epm/epm.conf"
 BACKUP_SKRIPT = "/usr/local/sbin/epm-backup"
 KONF_SICHERUNG = "/etc/epm/sicherung"
@@ -293,6 +294,7 @@ NOTFALL_PAKETE = ("ca-certificates", "curl", "gnupg", "vim", "htop", "rsync", "u
                   "apt-listchanges", "needrestart", "openssl", "rclone", "docker-ce", "docker-ce-cli", "containerd.io",
                   "docker-buildx-plugin", "docker-compose-plugin", "ufw", "fail2ban")
 PAKETNAME_MUSTER = re.compile(r"^[a-z0-9][a-z0-9+.-]{0,100}$")
+IMAGE_MUSTER = re.compile(r"^[a-z0-9][a-z0-9._/:@-]{0,200}$")
 IMAGE_NAME_MUSTER = re.compile(r"^[a-z0-9][a-z0-9._/-]{0,200}:[A-Za-z0-9._-]{1,128}$")
 # Abschrift von /etc/epm/epm.conf: nur Einstellungen, nie etwas, das nach Zugangsdaten aussieht
 KONF_GEHEIM = re.compile(r"PASS|SECRET|TOKEN|SCHLUESSEL|KEY|KENNWORT", re.I)
@@ -4610,6 +4612,86 @@ class Agent:
         zeile(f"EPM: {text}\n")
         return ok, text
 
+    def wartung_fremde_images(self, zeile):
+        """Images aus der Registry (nicht selbst gebaut, also nicht ``epm-…``), z. B. ``postgres:18-alpine``
+        → {image: [dienste]}. Die Hauptversion steht fest in compose.yaml; geholt werden nur deren Updates."""
+        rc, aus = self.befehl(self.compose("config", "--format", "json"), cwd=self.basis, zeitlimit=60)
+        try:
+            dienste = json.loads(aus).get("services") or {} if rc == 0 else {}
+        except ValueError:
+            dienste = {}
+        if rc != 0:
+            zeile(f"Compose-Konfiguration nicht lesbar – Container-Images ausgelassen.\n{aus[-500:]}")
+        images = {}
+        for name, d in sorted(dienste.items()):
+            image = str((d or {}).get("image") or "")
+            if image and not image.startswith("epm-") and IMAGE_MUSTER.match(image):
+                images.setdefault(image, []).append(name)
+        return images
+
+    def image_id(self, image):
+        rc, aus = self.befehl(["docker", "image", "inspect", "-f", "{{.Id}}", image], zeitlimit=60)
+        return aus.strip() if rc == 0 and aus.strip().startswith("sha256:") else ""
+
+    def wartung_images(self, stand, lauf, z, vorher_ok):
+        """Sicherheitsupdates der Container aus der Registry (PostgreSQL innerhalb der Hauptversion): neues Image holen,
+        Container ersetzen, warten. Läuft EPM danach nicht, sofort zurück auf das alte Image; genau dieses neue Image wird
+        übersprungen, bis ein neueres erscheint. → Fehlertext oder None"""
+        images = self.wartung_fremde_images(z)
+        if not images:
+            return None
+        gesperrt = {g.get("name"): g for g in stand["gesperrt"] if str(g.get("name", "")).startswith("image:")}
+        neu = []
+        z(f"\nContainer-Images aus der Registry: {', '.join(images)}\n")
+        for image, dienste in images.items():
+            if self.trocken:
+                z(f"(Probelauf) docker pull {image}\n")
+                continue
+            alt = self.image_id(image)
+            if self.schritt("Image holen", ["docker", "pull", "-q", image], z, zeitlimit=1800) != 0:
+                z(f"{image}: nicht erreichbar – der laufende Stand bleibt.\n")
+                continue
+            jetzt = self.image_id(image)
+            if not alt or not jetzt or alt == jetzt:
+                continue
+            sperre = gesperrt.get(f"image:{image}")
+            if sperre and sperre.get("neu") == jetzt:
+                self.befehl(["docker", "tag", alt, image], zeitlimit=60)
+                z(f"{image}: das neue Image lief schon einmal nicht – übersprungen, bis ein neueres erscheint.\n")
+                continue
+            neu.append({"image": image, "dienste": dienste, "alt": alt, "neu": jetzt})
+        lauf["images"] = [{"image": n["image"], "alt": n["alt"][7:19], "neu": n["neu"][7:19]} for n in neu]
+        if not neu:
+            z("Container-Images sind aktuell.\n")
+            return None
+        if not lauf.get("sicherung"):
+            if self.sichern(z, art="vor_update", von="wartung", simuliert=self.simuliert("sicherung")) != 0:
+                for n in neu:
+                    self.befehl(["docker", "tag", n["alt"], n["image"]], zeitlimit=60)
+                lauf["images"] = []
+                return "Sicherung vor dem Image-Update fehlgeschlagen – Container unverändert"
+            if not self.simuliert("sicherung"):
+                lauf["sicherung"] = (self.sicherungen() or [{}])[0].get("stempel")
+        dienste = sorted({d for n in neu for d in n["dienste"]})
+        rc = self.schritt("Container erneuern", self.compose("up", "-d", *dienste), z, cwd=self.basis, zeitlimit=900)
+        ok, lauf["nachher"] = self.epm_abwarten(z, starten=False)
+        if rc == 0 and (ok or not vorher_ok):
+            for n in neu:
+                stand["gesperrt"] = [g for g in stand["gesperrt"] if g.get("name") != f"image:{n['image']}"]
+            return None
+        z("\nEPM läuft mit den neuen Images nicht – zurück auf die bisherigen.\n")
+        for n in neu:
+            self.befehl(["docker", "tag", n["alt"], n["image"]], zeitlimit=60)
+            stand["gesperrt"] = [g for g in stand["gesperrt"] if g.get("name") != f"image:{n['image']}"]
+            stand["gesperrt"].append({"name": f"image:{n['image']}", "version": n["alt"][7:19], "neu": n["neu"],
+                                      "zeit": jetzt_iso(), "lauf": lauf["id"]})
+        self.schritt("Container zurück", self.compose("up", "-d", *dienste), z, cwd=self.basis, zeitlimit=900)
+        ok, lauf["nachher"] = self.epm_abwarten(z, starten=False)
+        lauf["images_zurueck"] = True
+        namen = ", ".join(n["image"] for n in neu)
+        return (f"Neues Image {namen} lief nicht – zurück auf das bisherige"
+                + ("; EPM läuft wieder" if ok else f"; EPM läuft noch nicht ({lauf['nachher']})"))
+
     def wartung_plan(self, zeile):
         """Pakete, die „apt-get full-upgrade“ ändern würde: [{name, von, nach}] – None, wenn apt nicht antwortet."""
         rc, aus = self.befehl(["apt-get", "-s", "-o", "Debug::NoLocking=true", "full-upgrade"], env=APT_ENV, zeitlimit=600)
@@ -4788,15 +4870,25 @@ class Agent:
                                       "Bitte sofort prüfen – Sicherung von vor der Wartung: " + str(lauf.get("sicherung") or "keine"), 1)
             if not ok:
                 z("EPM lief schon vor der Wartung nicht – die Updates bleiben, die Selbstheilung kümmert sich.\n")
-        # 5. Neustart, wenn Ubuntu ihn verlangt
+        # 5. Container-Images aus der Registry (PostgreSQL): Sicherheitsupdates innerhalb der Hauptversion, bei Fehler
+        #    sofort zurück auf das bisherige Image
+        bild_fehler = self.wartung_images(stand, lauf, z, vorher_ok) if self.epm_stack_aktiv() else None
+        bilder = 0 if bild_fehler else len(lauf.get("images") or [])
+        was = ", ".join(([f"{len(pakete)} Pakete aktualisiert"] if pakete or not bilder else [])
+                        + ([f"PostgreSQL-Image erneuert" if bilder == 1 else f"{bilder} Container-Images erneuert"] if bilder else []))
+        # 6. Neustart, wenn Ubuntu ihn verlangt
         if os.path.exists(self.neustart_datei):
             if not e["neustart"]:
-                return ende("ok", f"{len(pakete)} Pakete aktualisiert. Ein Neustart ist nötig, automatischer Neustart ist aus.")
-            return self.wartung_neustarten(stand, lauf, ausgabe, z, f"{len(pakete)} Pakete aktualisiert, Neustart nötig")
-        if not pakete:
+                return ende("zurueckgesetzt" if bild_fehler else "ok",
+                            f"{was}{'. ' + bild_fehler if bild_fehler else ''}. Ein Neustart ist nötig, automatischer Neustart ist aus.",
+                            1 if bild_fehler else 0)
+            return self.wartung_neustarten(stand, lauf, ausgabe, z, f"{was}{'. ' + bild_fehler if bild_fehler else ''}, Neustart nötig")
+        if bild_fehler:
+            return ende("zurueckgesetzt", f"{was}. {bild_fehler}.", 1)
+        if not pakete and not bilder:
             return ende("nichts", "Das System ist aktuell – nichts zu tun.")
         self.wartung_aufraeumen(z)
-        return ende("ok", f"{len(pakete)} Pakete aktualisiert, EPM läuft.")
+        return ende("ok", f"{was}, EPM läuft.")
 
     def wartung_neustarten(self, stand, lauf, ausgabe, zeile, text):
         lauf.update(neustart=True, neustart_am=jetzt_iso(), text=f"{text} …", auszug="".join(ausgabe)[-WARTUNG_AUSZUG:])
@@ -4909,17 +5001,19 @@ class Agent:
     def wartung_freigeben(self, zeile, simuliert=False):
         stand = self.wartung_stand()
         namen = [g["name"] for g in stand["gesperrt"] if isinstance(g, dict) and PAKETNAME_MUSTER.match(str(g.get("name")))]
-        if not namen:
+        images = [g for g in stand["gesperrt"] if isinstance(g, dict) and str(g.get("name", "")).startswith("image:")]
+        if not namen and not images:
             return 0, "Es sind keine Pakete zurückgehalten."
         if simuliert:
             zeile(f"(Probelauf) apt-mark unhold {' '.join(namen)}\n")
-            return 0, f"Probelauf: {len(namen)} Pakete nicht freigegeben."
-        rc = self.schritt("Freigeben", ["apt-mark", "unhold"] + namen, zeile, zeitlimit=120)
-        if rc != 0:
-            return rc, "Freigeben fehlgeschlagen – Ausgabe prüfen."
+            return 0, f"Probelauf: {len(namen) + len(images)} Pakete nicht freigegeben."
+        if namen:
+            rc = self.schritt("Freigeben", ["apt-mark", "unhold"] + namen, zeile, zeitlimit=120)
+            if rc != 0:
+                return rc, "Freigeben fehlgeschlagen – Ausgabe prüfen."
         stand["gesperrt"] = []
         self.wartung_speichern(stand)
-        return 0, f"{len(namen)} Pakete freigegeben – die nächste Wartung versucht sie erneut."
+        return 0, f"{len(namen) + len(images)} Pakete freigegeben – die nächste Wartung versucht sie erneut."
 
     def ergebnisse_aufraeumen(self):
         try:

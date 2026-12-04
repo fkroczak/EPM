@@ -11,7 +11,7 @@ from accounts.permissions import AuditRecht, TestdatenRecht
 
 from .bereinigung import akte_bedingung, verbergen
 from .models import SystemEreignis, protokolliere
-from .texte import GRUPPEN, beschreibung, gruppe, gruppe_name
+from .texte import GRUPPEN, beschreibung, gruppe, gruppe_name, stufe
 
 
 class SystemEreignisSerializer(serializers.ModelSerializer):
@@ -20,10 +20,11 @@ class SystemEreignisSerializer(serializers.ModelSerializer):
     gruppe = serializers.SerializerMethodField()
     gruppe_name = serializers.SerializerMethodField()
     beschreibung = serializers.SerializerMethodField()
+    stufe = serializers.SerializerMethodField()
 
     class Meta:
         model = SystemEreignis
-        fields = ["id", "zeitpunkt", "art", "art_name", "gruppe", "gruppe_name", "beschreibung", "benutzer", "person",
+        fields = ["id", "zeitpunkt", "art", "art_name", "gruppe", "gruppe_name", "beschreibung", "stufe", "benutzer", "person",
                   "benutzername", "objekt", "details", "ip", "geraet"]
 
     def get_person(self, obj):
@@ -40,11 +41,20 @@ class SystemEreignisSerializer(serializers.ModelSerializer):
     def get_beschreibung(self, obj):
         return beschreibung(obj)
 
+    def get_stufe(self, obj):
+        return stufe(obj)
+
 
 class SystemEreignisFilter(filters.FilterSet):
     von = filters.DateFilter(field_name="zeitpunkt", lookup_expr="date__gte")
     bis = filters.DateFilter(field_name="zeitpunkt", lookup_expr="date__lte")
     gruppe = filters.CharFilter(method="filter_gruppe", label="Gruppen, mit Komma getrennt: " + ", ".join(GRUPPEN))
+    # Startseite „Administration · zuletzt“: nur was geschehen ist, nicht die Anforderung eines Auftrags (dessen Ergebnis
+    # folgt als „abgeschlossen“)
+    ohne_anforderungen = filters.BooleanFilter(method="filter_ohne_anforderungen")
+
+    def filter_ohne_anforderungen(self, qs, name, wert):
+        return qs.exclude(details__ereignis="angefordert") if wert else qs
 
     def filter_gruppe(self, qs, name, wert):
         arten = []

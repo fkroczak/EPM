@@ -30,6 +30,8 @@ PLAN = ("Inst docker-ce [5:27.3.1-1~ubuntu.24.04~noble] (5:27.4.0-1~ubuntu.24.04
         "Inst openssl [3.0.13-0ubuntu3.4] (3.0.13-0ubuntu3.5 Ubuntu:24.04/noble-updates, noble-security [amd64])\n"
         "Inst linux-image-6.8.0-50-generic (6.8.0-50.51 Ubuntu:24.04/noble-updates [amd64])\n")
 
+ALT_ID, NEU_ID = "sha256:" + "a" * 64, "sha256:" + "b" * 64
+
 
 class FalscherServer:
     """apt-get, dpkg-repack, dpkg, apt-mark, systemctl, docker compose – mit Zustand der Container."""
@@ -43,6 +45,10 @@ class FalscherServer:
         self.repack_fehlt = []
         self.neustart_noetig = False
         self.aufrufe = []
+        # Container-Images aus der Registry: None = compose config liefert nichts (ältere Tests)
+        self.registry = None                 # {image: id nach docker pull}
+        self.ids = {}                        # image -> aktuelle ID
+        self.neues_image_gesund = True       # EPM mit dem neuen Image gesund?
 
     def __call__(self, args, cwd=None, **kw):
         args = list(args)
@@ -51,6 +57,22 @@ class FalscherServer:
             zustand = "healthy" if self.gesund else "unhealthy"
             return 0, json.dumps([{"Service": d, "Name": f"epm-{d}-1", "State": "running", "Health": zustand,
                                    "Image": f"epm-{d}:{GUT}", "Status": "Up"} for d in ("db", "backend", "ocr", "web")])
+        if args[:2] == ["docker", "compose"] and "config" in args:
+            if self.registry is None:
+                return 0, ""
+            return 0, json.dumps({"services": {"db": {"image": "postgres:18-alpine"}, "backend": {"image": f"epm-backend:{GUT}"},
+                                               "web": {"image": f"epm-web:{GUT}"}}})
+        if args[:3] == ["docker", "image", "inspect"]:
+            return (0, self.ids[args[-1]] + "\n") if args[-1] in self.ids else (1, "No such image")
+        if args[:2] == ["docker", "pull"]:
+            self.ids[args[-1]] = self.registry[args[-1]]
+            return 0, ""
+        if args[:2] == ["docker", "tag"]:
+            self.ids[args[3]] = args[2]
+            return 0, ""
+        if args[:2] == ["docker", "compose"] and "up" in args and "db" in args:
+            self.gesund = self.neues_image_gesund or self.ids["postgres:18-alpine"] == ALT_ID
+            return 0, ""
         if args[:2] == ["apt-get", "-s"]:
             return 0, self.plan
         if args[:3] == ["apt-get", "-y", "-q"] and args[-1] == "full-upgrade":
@@ -285,6 +307,62 @@ class AgentWartung(SimpleTestCase):
         self.assertEqual(self.a.wartung_jetzt("admin", z.append)[0], 0)
         self.assertEqual(self.server.befehle("start", "epm-wartung.service"), ["systemctl start --no-block epm-wartung.service"])
 
+    # ---------------------------------------------------------------- Container-Images (PostgreSQL)
+    def registry(self, neu=NEU_ID):
+        self.server.plan = ""
+        self.server.registry = {"postgres:18-alpine": neu}
+        self.server.ids = {"postgres:18-alpine": ALT_ID}
+
+    def test_neues_postgres_image(self):
+        self.registry()
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, text), (0, "PostgreSQL-Image erneuert, EPM läuft."))
+        l = stand["laeufe"][0]
+        self.assertEqual((l["ergebnis"], l["images"], l["sicherung"]),
+                         ("ok", [{"image": "postgres:18-alpine", "alt": "a" * 12, "neu": "b" * 12}], "2026-12-04_0330"))
+        self.assertEqual(self.server.befehle("pull"), ["docker pull -q postgres:18-alpine"])
+        self.assertEqual(self.server.befehle("compose", "up", "-d", "db"), ["docker compose up -d db"])
+        self.assertEqual(self.server.ids["postgres:18-alpine"], NEU_ID)
+
+    def test_image_unveraendert_nichts_zu_tun(self):
+        self.registry(neu=ALT_ID)
+        rc, text, stand, _ = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (0, "nichts"))
+        self.assertEqual(self.server.befehle("compose", "up", "db"), [])
+
+    def test_neues_image_laeuft_nicht_zurueck_und_ueberspringen(self):
+        self.registry()
+        self.server.neues_image_gesund = False
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (1, "zurueckgesetzt"))
+        self.assertIn("Neues Image postgres:18-alpine lief nicht – zurück auf das bisherige; EPM läuft wieder", text)
+        self.assertEqual(self.server.ids["postgres:18-alpine"], ALT_ID)
+        self.assertTrue(self.server.gesund)
+        self.assertEqual([(g["name"], g["neu"]) for g in stand["gesperrt"]], [("image:postgres:18-alpine", NEU_ID)])
+        # nächste Nacht: dasselbe neue Image wird nicht noch einmal versucht
+        self.server.aufrufe = []
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"]), (0, "nichts"))
+        self.assertIn("übersprungen, bis ein neueres erscheint", aus)
+        self.assertEqual(self.server.ids["postgres:18-alpine"], ALT_ID)
+        self.assertEqual(self.server.befehle("compose", "up", "db"), [])
+        # ein neueres Image wird wieder versucht
+        self.server.registry["postgres:18-alpine"] = "sha256:" + "c" * 64
+        self.server.neues_image_gesund = True
+        rc, text, stand, aus = self.lauf()
+        self.assertEqual((rc, stand["laeufe"][0]["ergebnis"], stand["gesperrt"]), (0, "ok", []))
+        # Freigeben räumt auch Image-Sperren
+        stand["gesperrt"] = [{"name": "image:postgres:18-alpine", "neu": NEU_ID}]
+        self.a.wartung_speichern(stand)
+        self.assertEqual(self.a.wartung_freigeben(lambda t: None), (0, "1 Pakete freigegeben – die nächste Wartung versucht sie erneut."))
+        self.assertEqual(self.server.befehle("unhold"), [])
+
+    def test_image_probelauf(self):
+        self.registry()
+        a = self.agent(trocken=True)
+        rc, text = a.wartung(lambda t: None, manuell=True)
+        self.assertEqual(self.server.befehle("pull") + self.server.befehle("compose", "up", "db"), [])
+
     def test_aktionen_im_backend_und_im_agenten(self):
         for code in ("wartung_einstellen", "wartung_jetzt", "wartung_freigeben"):
             self.assertIn(code, self.modul.AKTIONEN)
@@ -367,3 +445,23 @@ class WartungApi(Systemverzeichnis):
         self.assertTrue(any(t.startswith("Automatische Wartung fehlgeschlagen, alte Pakete zurückgespielt:") for t in texte))
         h = client_fuer(self.mitarbeiter).get("/api/system/hinweis/").json()["hinweis"]
         self.assertIn("Automatische Wartung des Servers fehlgeschlagen, zurückgespielt", h["text"])
+
+    def test_administration_zuletzt_mit_stufe(self):
+        """Startseite „Administration · zuletzt“: Ergebnisse statt Anforderungen, Fehler und Eingriffe hervorgehoben."""
+        from audit.models import protokolliere
+
+        jetzt = timezone.now().isoformat()
+        lauf = {"beginn": jetzt, "ende": jetzt, "art": "nachts", "text": "…", "pakete": [], "neustart": False, "probelauf": False}
+        self.status(laeufe=[{**lauf, "id": "a" * 16, "ergebnis": "fehler"}, {**lauf, "id": "b" * 16, "ergebnis": "zurueckgesetzt"},
+                            {**lauf, "id": "c" * 16, "ergebnis": "ok"}])
+        self.a.get("/api/system/uebersicht/")
+        protokolliere(SystemEreignis.Art.SYSTEM, objekt="Wartung jetzt", ereignis="angefordert", aktion="wartung_jetzt")
+        protokolliere(SystemEreignis.Art.SYSTEM, objekt="Selbstheilung: backend", ereignis="heilung", kennung="h1",
+                      dienst="backend", heilung_art="neustart", ok=True)
+        url = "/api/protokoll/?gruppe=system,backup,benutzer,vorlage,datenschutz&seitengroesse=15"
+        alle = self.a.get(url).json()["results"]
+        self.assertTrue(any(x["details"].get("ereignis") == "angefordert" for x in alle))
+        zuletzt = self.a.get(url + "&ohne_anforderungen=true").json()["results"]
+        self.assertFalse(any(x["details"].get("ereignis") == "angefordert" for x in zuletzt))
+        stufen = {x["details"].get("ergebnis") or x["details"]["ereignis"]: x["stufe"] for x in zuletzt}
+        self.assertEqual(stufen, {"fehler": "fehler", "zurueckgesetzt": "warn", "ok": "", "heilung": "warn"})

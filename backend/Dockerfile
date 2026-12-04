@@ -4,7 +4,10 @@ FROM python:3.13-slim AS bau
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 COPY requirements.txt /tmp/requirements.txt
-RUN /opt/venv/bin/pip install -r /tmp/requirements.txt \
+# EPM_STAND (Datum, von epm-update gesetzt): ein neuer Stand baut diese Schicht neu – so kommen Sicherheitsupdates
+# innerhalb der erlaubten Versionen (z. B. Django 5.2.x) an, auch wenn requirements.txt gleich bleibt
+ARG EPM_STAND=0
+RUN echo "Stand $EPM_STAND" && /opt/venv/bin/pip install -r /tmp/requirements.txt \
  && /opt/venv/bin/pip freeze > /opt/venv/versionen.txt
 
 # Modelle der zweiten Texterkennung (PP-OCRv5, UVDoc) – geprüft gegen scans/modelle/modelle.json. Braucht der Bau-Rechner
@@ -33,7 +36,9 @@ ENV PATH="/opt/venv/bin:$PATH" \
 # Debian 13 (trixie) hat kein Paket fonts-ibm-plex mehr, so baut das Image auch offline und unabhängig davon.
 # Tesseract mit Ausrichtungserkennung (osd) für „Scans“; das deutsche Modell ist das genaueste (tessdata_best) aus dem Repo
 # Ghostscript für OCRmyPDF („Text erkennen“ in der Akte, F170: PDF/A). Lizenz AGPL – Betrieb nur auf eigenen Servern
-RUN apt-get update \
+ARG EPM_STAND=0
+RUN echo "Stand $EPM_STAND" && apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
       fontconfig fonts-dejavu-core tesseract-ocr tesseract-ocr-osd ghostscript \
  && rm -rf /var/lib/apt/lists/*
