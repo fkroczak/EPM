@@ -351,9 +351,21 @@ test("E-Mail-Vorlage im eigenen Fenster bearbeiten: Angaben als Chips, Vorschau 
   await expect(text).not.toContainText("{{");
   // am Ende weiterschreiben und eine Angabe an der Schreibmarke einsetzen
   await text.click();
-  // erst tippen, wenn der Editor den Fokus hat – sonst geht Strg+Ende ins Leere und der Text landet an der Klickstelle
+  // erst tippen, wenn der Editor den Fokus hat; die Schreibmarke direkt ans Ende des letzten Absatzes setzen – Strg+Ende
+  // landete in CI gelegentlich nicht am Ende (Text stand dann mitten in der E-Mail)
   await expect(text).toBeFocused();
-  await page.keyboard.press("Control+End");
+  await text.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el.lastElementChild ?? el);
+    r.collapse(false);
+    const s = window.getSelection()!;
+    s.removeAllRanges();
+    s.addRange(r);
+  });
+  await expect.poll(() => text.evaluate((el) => {
+    const s = window.getSelection();
+    return !!s?.anchorNode && (el.lastElementChild ?? el).contains(s.anchorNode);
+  })).toBe(true);
   await page.keyboard.press("Enter");
   await page.keyboard.type("Stand: ");
   await fenster.getByTestId("datenfelder").getByRole("button", { name: "Heutiges Datum einfügen" }).click();
