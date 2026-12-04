@@ -1,7 +1,7 @@
 /**
  * Auslastung des Servers (CPU, Arbeitsspeicher, Platte) aus dem Verlauf des Systemagenten.
  *
- * Wunsch 10.10.2026: In Übersichten (Systemverwaltung, Administration › System) nur Kennzahl mit kleinem Verlauf; das
+ * Wunsch 10.10.2026: In der Übersicht von Administration › System nur Kennzahl mit kleinem Verlauf; das
  * große Diagramm mit Zeitraum, Fadenkreuz und Spitzen öffnet sich erst mit „Größer anzeigen“ (oder Klick auf die
  * Karte) in einem Dialog.
  */

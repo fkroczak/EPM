@@ -3,10 +3,13 @@
  *
  * Modell aus der Liste wählen und laden (Test-VM) bzw. als Paket hochladen (Server ohne Internet), KI einrichten und
  * starten, Grenzen der Auslastung, Benchmark, Modelldateien löschen, KI ausschalten. Ausgeführt vom Systemagenten auf
- * dem Server – mit Passwort und zweitem Faktor für alles, was den Server verändert. Welches Modell aktiv ist, wird im
- * Reiter „Modelle“ gewechselt (mit Evaluation und Zurückschalten).
+ * dem Server – mit Passwort und zweitem Faktor für alles, was den Server verändert.
+ *
+ * Seit 04.12.2026 auf drei Reiter verteilt (``teil``): „Einrichtung“ (Stand, Benchmark, Aufträge), „Modelle“ (Katalog und
+ * Hochladen, Modelldateien; danach die registrierten Modelle aus KiVerwaltung) und „Grenzen“ (harte Container-Grenzen).
  */
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import { dateigroesse, zahl, zeitpunkt } from "@/lib/format";
@@ -63,14 +66,17 @@ export function Bestaetigung({ titel, text, onZu, onLos, laedt, fehler }: { tite
 
 type Vorhaben = { titel: string; text: string; pfad: string; body: Record<string, unknown> };
 
-export function KiEinrichtung() {
+export type EinrichtungTeil = "einrichtung" | "modelle" | "grenzen";
+
+/** ``children`` folgt auf die Karten des Teils (z. B. die registrierten Modelle), vor den Aufträgen */
+export function KiEinrichtung({ teil, children }: { teil: EinrichtungTeil; children?: ReactNode }) {
   const qc = useQueryClient();
   const melden = useHinweis();
   const q = useQuery({
     queryKey: ["ki", "einrichtung"], queryFn: () => api<Einrichtung>("ki/einrichtung/", { hintergrund: true }),
     refetchInterval: (a) => ((a.state.data?.auftraege ?? []).some((x) => x.offen) ? 5000 : 30_000),
   });
-  const bench = useQuery({ queryKey: ["ki", "benchmarks"], queryFn: () => api<Benchmark[]>("ki/benchmarks/") });
+  const bench = useQuery({ queryKey: ["ki", "benchmarks"], queryFn: () => api<Benchmark[]>("ki/benchmarks/"), enabled: teil === "einrichtung" });
   const [vorhaben, setVorhaben] = useState<Vorhaben | null>(null);
   const [alleModelle, setAlleModelle] = useState(false);
   const auftrag = useMutation({
@@ -78,7 +84,7 @@ export function KiEinrichtung() {
     onSuccess: () => { setVorhaben(null); void qc.invalidateQueries({ queryKey: ["ki"] }); melden("Auftrag an den Server übergeben – Fortschritt unten unter „Aufträge“."); },
   });
   const d = q.data;
-  if (!d) return q.isLoading ? <Laden /> : <Fehleranzeige fehler={q.error} />;
+  if (!d) return <>{q.isLoading ? <Laden /> : <Fehleranzeige fehler={q.error} />}{children}</>;
   const s = d.server;
   const offen = d.auftraege.some((a) => a.offen);
   const ramGb = d.hardware.ram ? d.hardware.ram / GB : 0;
@@ -116,9 +122,12 @@ export function KiEinrichtung() {
     gesehen.add(a.aktion);
     return true;
   });
+  // Aufträge: in „Einrichtung“ immer, in den anderen Reitern nur, solange einer läuft oder der letzte fehlschlug
+  const auftraegeZeigen = teil === "einrichtung" || offen || d.auftraege[0]?.status === "fehler";
   return (
-    <div className="flex flex-col gap-4" data-testid="ki-einrichtung">
+    <div className="flex flex-col gap-4" data-testid={`ki-${teil}`}>
       {s.fehler ? <Meldung art="warn">Stand vom Server unvollständig: {s.fehler}</Meldung> : null}
+      {teil === "einrichtung" ? (
       <Karte className="flex flex-col gap-3">
         <KartenKopf titel="Stand der Einrichtung" unter="Ausgeführt vom Systemagenten auf dem Server – ohne SSH"
           rechts={<>
@@ -135,10 +144,11 @@ export function KiEinrichtung() {
               <span className="gedaempft"> – alle Punkte erfüllt</span></summary>
             <div className="mt-2">{liste}</div>
           </details>) : liste}
-      </Karte>
+      </Karte>) : null}
 
+      {teil === "modelle" ? <>
       <Karte className="flex flex-col gap-3 overflow-x-auto">
-        <KartenKopf titel="Modell auswählen" unter="Schätzungen für CPU-Betrieb – was wirklich passt, zeigt der Benchmark. Aktiv geschaltet wird im Reiter „Modelle“." />
+        <KartenKopf titel="Modell auswählen" unter="Schätzungen für CPU-Betrieb – was wirklich passt, zeigt der Benchmark. Aktiv geschaltet wird unten unter „Registrierte Modelle“." />
         <table className="tabelle text-sm" data-testid="ki-katalog">
           <thead><tr><th className="th">Modell</th><th className="th">Größe</th><th className="th">Speicher KI</th><th className="th">Server ab</th>
             <th className="th">Tempo</th><th className="th" /></tr></thead>
@@ -196,10 +206,13 @@ export function KiEinrichtung() {
             })}
           </ul>) : <Leer>Noch keine Modelle auf dem Server.</Leer>}
       </Karte>
+      </> : null}
 
-      <Grenzen werte={s.grenzen ?? {}} offen={offen} kerne={d.hardware.kerne} onSpeichern={(w) => einfach({ aktion: "grenzen", ...w },
-        "Grenzen speichern? Laufende KI-Container starten dafür neu.")} />
+      {teil === "grenzen" ? (
+        <Grenzen werte={s.grenzen ?? {}} offen={offen} kerne={d.hardware.kerne} onSpeichern={(w) => einfach({ aktion: "grenzen", ...w },
+          "Grenzen speichern? Laufende KI-Container starten dafür neu.")} />) : null}
 
+      {teil === "einrichtung" ? (
       <Karte className="flex flex-col gap-3 overflow-x-auto">
         <KartenKopf titel="Benchmark" unter="Misst alle eingespielten Varianten: Sekunden je Seite, Zeichenfehler, Laborwerte, Speicher – am besten nachts"
           rechts={<BenchmarkStart offen={offen || !s.eingerichtet} onStart={(eigene) => einfach({ aktion: "benchmark", eigene },
@@ -218,8 +231,11 @@ export function KiEinrichtung() {
             </table>
           </div>))}
         {bench.data && !bench.data.length ? <Leer>Noch kein Benchmark.</Leer> : null}
-      </Karte>
+      </Karte>) : null}
 
+      {children}
+
+      {auftraegeZeigen ? (
       <Karte className="flex flex-col gap-2">
         <KartenKopf titel="Aufträge" unter="Einrichtung, Modelle, Grenzen, Benchmark – mit Ausgabe des Servers" />
         {d.auftraege.length ? <>
@@ -227,7 +243,7 @@ export function KiEinrichtung() {
           {aeltere.length ? <details className="text-sm"><summary className="cursor-pointer gedaempft">ältere erledigte Aufträge ({aeltere.length})</summary>
             <AuftragListe auftraege={aeltere} /></details> : null}
         </> : <Leer>Noch keine Aufträge.</Leer>}
-      </Karte>
+      </Karte>) : null}
 
       {vorhaben ? <Bestaetigung titel={vorhaben.titel} text={vorhaben.text} laedt={auftrag.isPending} fehler={auftrag.error}
         onZu={() => setVorhaben(null)} onLos={(b) => auftrag.mutate({ v: vorhaben, b })} /> : null}
@@ -267,7 +283,7 @@ function Grenzen({ werte, offen, kerne, onSpeichern }: { werte: Record<string, s
   ];
   return (
     <Karte className="flex flex-col gap-3">
-      <KartenKopf titel="Grenzen auf dem Server" unter="Harte Grenzen der Container (in .env). Zeitfenster und Lastgrenzen: Reiter „Zeitfenster und Grenzen“." />
+      <KartenKopf titel="Grenzen auf dem Server" unter="Harte Grenzen der Container (in .env), gesetzt vom Systemagenten; laufende KI-Container starten dafür neu." />
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {felder.map((f) => (
           <Feld key={f.name} label={f.text} hinweis={f.hinweis}>

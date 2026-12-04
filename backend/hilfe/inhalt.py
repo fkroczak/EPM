@@ -1133,19 +1133,23 @@ Reiter <strong>Berichte</strong> und wird wie jeder Bericht geprüft und freigeg
         "id": "ki_einrichtung", "gruppe": "ki", "titel": "KI einrichten und Modell wählen", "rechte": ["ki_verwalten"],
         "seiten": ["/admin/ki"],
         "html": """
-<p>Unter <strong>Administration › KI › Einrichtung</strong> wird die KI ohne SSH eingerichtet. Die Aufträge führt der
+<p>Unter <strong>Administration › KI</strong> wird die KI ohne SSH eingerichtet. Die Seite hat die Reiter
+<strong>Stand</strong> (mit den Nachtaufgaben), <strong>Einrichtung</strong>, <strong>Modelle</strong>,
+<strong>Grenzen</strong> (mit der Priorisierung) und <strong>Evaluation und Training</strong>. Die Aufträge führt der
 Systemagent auf dem Server aus; Einrichten, Ausschalten, Laden, Einspielen und Löschen verlangen Passwort und zweiten
 Faktor.</p>
 <ol>
-<li>Die <strong>Checkliste</strong> zeigt, ob der Server reicht (mindestens 12 GB RAM, 4 Kerne, AVX2) und was fehlt.</li>
-<li>Ein <strong>Modell wählen</strong>: Die Tabelle nennt Größe, nötigen Arbeitsspeicher, Tempo und die Empfehlung für
-diesen Server. Hat der Server Internet, lädt <strong>Auf den Server laden</strong> das Modell direkt. Sonst das
-Modell-Paket auf einem PC vorbereiten und unter <strong>Modell-Paket hochladen</strong> hochladen, dann
+<li>Die <strong>Checkliste</strong> unter „Einrichtung“ zeigt, ob der Server reicht (mindestens 12 GB RAM, 4 Kerne,
+AVX2) und was fehlt.</li>
+<li>Unter „Modelle“ ein <strong>Modell wählen</strong>: Die Tabelle nennt Größe, nötigen Arbeitsspeicher, Tempo und die
+Empfehlung für diesen Server. Hat der Server Internet, lädt <strong>Auf den Server laden</strong> das Modell direkt.
+Sonst das Modell-Paket auf einem PC vorbereiten und unter <strong>Modell-Paket hochladen</strong> hochladen, dann
 <strong>Einspielen</strong>.</li>
-<li><strong>Einrichten</strong> startet die KI mit dem ersten Modell. Weitere Modelle erscheinen unter
-<strong>Modelle</strong>, werden dort evaluiert und mit <strong>Aktivieren</strong> gewechselt (Rückkehr zur vorherigen
-Version jederzeit).</li>
-<li><strong>Grenzen</strong> (Speicher, Rechenkerne, Worker) und <strong>Benchmark</strong> helfen, Modell und Server
+<li><strong>Einrichten</strong> startet die KI mit dem ersten Modell. Weitere Modelle erscheinen unter „Modelle“ bei den
+<strong>registrierten Modellen</strong>, werden dort evaluiert und mit <strong>Aktivieren</strong> gewechselt (Rückkehr
+zur vorherigen Version jederzeit).</li>
+<li>Unter „Grenzen“ stehen Zeitfenster und Lastgrenzen sowie die harten <strong>Grenzen auf dem Server</strong>
+(Speicher, Rechenkerne, Worker); der <strong>Benchmark</strong> unter „Einrichtung“ hilft, Modell und Server
 abzustimmen. <strong>Ausschalten</strong> stoppt die KI; Daten und Modelle bleiben.</li>
 </ol>""",
     },
@@ -1309,28 +1313,6 @@ Arzt, legt „Neuen Arzt anlegen“ ihn gleich im Dialog an.</p>""",
     },
     # ------------------------------------------------------------------ Administration
     {
-        "id": "systemverwaltung", "gruppe": "administration", "titel": "Systemverwaltung: Zustand auf einen Blick, ohne SSH",
-        "rechte": ["system_verwalten", "backup_verwalten"], "seiten": ["/admin"],
-        "html": """
-<p><strong>Administration › Systemverwaltung</strong> zeigt mit einer Ampel, ob alles in Ordnung ist. Geprüft
-werden:</p>
-<ul>
-<li>Systemagent, Dienste (Container) und Speicherplatz,</li>
-<li>Ubuntu-Updates, Zertifikat, Texterkennung und Uhrzeit,</li>
-<li>letzte Sicherung, Übertragung und fehlgeschlagene Aufträge.</li>
-</ul>
-<p>Jede Kachel führt direkt zu dem Bereich, in dem man etwas tun kann. Daneben stehen die häufigen Aufgaben: sichern,
-Updates, Neustart, Software, Zertifikat, Protokolle, Hinweis an alle, Benutzer und Audit-Log. Die Auslastung steht als
-kleiner Verlauf daneben. <strong>Größer anzeigen</strong> öffnet das große Diagramm.</p>
-<p>Was früher nur per SSH ging, läuft hier als Auftrag an den Systemagenten auf dem Server. Dabei gilt:</p>
-<ul>
-<li>Es gibt nur fest eingetragene Tätigkeiten.</li>
-<li>Gefährliches braucht Passwort und Code aus der Authenticator-App.</li>
-<li>Alles steht im Audit-Log.</li>
-</ul>
-<p>Per SSH bleibt nur die Ersteinrichtung des Servers.</p>""",
-    },
-    {
         "id": "admin_start", "gruppe": "administration", "titel": "Startseite der Administration",
         "rechte": ["system_verwalten", "backup_verwalten", "benutzer_verwalten", "audit_lesen", "testdaten_zuruecksetzen"],
         "seiten": [],
@@ -1455,20 +1437,27 @@ Eingriffe in den Datenschutz fest. Es ist unveränderlich. Filter nach Zeitraum,
 die gefilterten Einträge aus.</p>""",
     },
     {
-        "id": "system", "gruppe": "administration", "titel": "System: Server, Updates, Neustart",
+        "id": "system", "gruppe": "administration", "titel": "System: Zustand auf einen Blick, Updates, Neustart",
         "rechte": ["system_verwalten"], "seiten": ["/admin/system"],
         "html": """
-<p><strong>Administration › System</strong> zeigt den Zustand des Servers. Die Seite hat diese Reiter:
+<p><strong>Administration › System</strong> zeigt den Zustand von Server und EPM – ohne SSH. Die Seite hat diese Reiter:
 <strong>Übersicht</strong>, <strong>Wartung</strong>, <strong>Software</strong>, <strong>Zertifikat</strong>,
 <strong>Zugang</strong>, <strong>Notfall</strong>, <strong>Protokolle</strong>, <strong>Anmeldungen und Hinweis</strong>, <strong>Verlauf</strong> und
-<strong>Testphase</strong>.</p>
+<strong>Testphase</strong>. Wer nur Sicherungen verwalten darf, kommt unter „Administration“ direkt zu Backup.</p>
 <p><strong>Übersicht</strong></p>
 <ul>
-<li>Auslastung (CPU, Arbeitsspeicher, Platte, Laufzeit) und offene Ubuntu-Updates.</li>
-<li>Kennzahlen, Server, EPM und Texterkennung. Die Karten lassen sich in Breite und Höhe einstellen.</li>
+<li>Eine <strong>Ampel</strong> zeigt, ob alles in Ordnung ist. Geprüft werden Systemagent, Dienste (Container) und
+Speicherplatz, Ubuntu-Updates, Zertifikat, Texterkennung, Uhrzeit, Notfallpaket, fehlgeschlagene Aufträge und – mit dem
+Recht „Sicherungen verwalten“ – letzte Sicherung und Übertragung. Jede Kachel führt direkt zu dem Reiter, in dem man
+etwas tun kann.</li>
+<li><strong>Aktionen</strong>: Jetzt sichern, Ubuntu-Updates, EPM aktualisieren und Server neu starten.</li>
 <li>Die Auslastung als kleiner Verlauf. <strong>Größer anzeigen</strong> öffnet das Diagramm. Wählbar sind 1, 3 und
 24 Stunden, 7 und 14 Tage sowie 1 und 6 Monate. Längere Zeiträume zeigen Mittelwerte mit gestrichelten Spitzen.</li>
+<li>Server, EPM und Texterkennung im Einzelnen. Die Karten lassen sich in Breite und Höhe einstellen.</li>
 </ul>
+<p>Was früher nur per SSH ging, läuft hier als Auftrag an den Systemagenten auf dem Server. Es gibt nur fest
+eingetragene Tätigkeiten, Gefährliches braucht Passwort und Code aus der Authenticator-App, und alles steht im
+Audit-Log. Per SSH bleibt nur die Ersteinrichtung des Servers.</p>
 <p><strong>Updates und Neustart</strong></p>
 <ul>
 <li>Von hier aus lassen sich <strong>Updates installieren</strong>, der <strong>Server neu starten</strong> und EPM neu
@@ -1606,7 +1595,7 @@ gpg, Firewall), die OCR-Modelle, wahlweise die jüngste Sicherung, die Einstellu
 CA-Zertifikat (den Schlüssel nur verschlüsselt mit dem Sicherungs-Passwort), Prüfsummen und der Wiederaufbau-Plan als
 PDF. <strong>Nicht</strong> im Paket: Sicherungs-Passwort (steht auf dem Passwortblatt im Tresor), Zugang zum
 Übertragungsziel; Datenbank-Passwort und geheimer Schlüssel werden beim Aufbau neu erzeugt.</p>
-<p>Nach jedem EPM-Update und mindestens alle 30 Tage neu erstellen; die Ampel der Systemverwaltung erinnert daran. Zwei
+<p>Nach jedem EPM-Update und mindestens alle 30 Tage neu erstellen; die Ampel unter System erinnert daran. Zwei
 Kopien an getrennten Orten aufbewahren (USB-Stick im Tresor, NAS), zusammen mit dem ausgedruckten Plan.</p>
 <p>Der Wiederaufbau dauert etwa 1,5 bis 3 Stunden: Ubuntu Server installieren, Paket auf den Server kopieren und
 auspacken, <code>sudo ./epm-notfall-aufbau.sh</code> starten und das Sicherungs-Passwort eingeben. Danach müssen sich

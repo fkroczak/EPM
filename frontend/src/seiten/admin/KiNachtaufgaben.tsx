@@ -1,5 +1,5 @@
 /**
- * Administration › KI › Nachtaufgaben (14.11.2026): Zeitplan des KI-Dienstes. Eine Aufgabe reiht nur Arbeit ein
+ * Administration › KI › Stand › Nachtaufgaben (14.11.2026): Zeitplan des KI-Dienstes. Eine Aufgabe reiht nur Arbeit ein
  * (Akte auf einen Blick für Termine, Dokumente neu lesen, Dokumente vormerken); abgearbeitet wird nach Modus,
  * Grenzen und Nachtfenster. Darunter „Jetzt neu lesen“ auf Anforderung.
  */

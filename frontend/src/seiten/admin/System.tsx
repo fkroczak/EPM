@@ -13,295 +13,49 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import type { Feldfehler } from "@/lib/api";
 import { useAuth, useIch } from "@/lib/auth";
-import { AuftragFortschritt, LaufendeAuftraege } from "@/components/AuftragFortschritt";
+import { LaufendeAuftraege } from "@/components/AuftragFortschritt";
 import { useHintergrundarbeit } from "@/lib/laden";
 import { dateigroesse, datum, relativ, zahl, zeitpunkt } from "@/lib/format";
 import { ROLLEN } from "@/lib/typen";
-import type { ScansStand } from "@/lib/typen";
+import { anteil, dauer } from "@/lib/system";
+import type { Auftrag, Hinweis, Konto, Sitzung, Uebersicht } from "@/lib/system";
+import type { Daten as BackupDaten } from "@/lib/backup";
 import { Seite } from "@/components/layout/Shell";
 import { useStufe } from "@/lib/stufen";
 import type { Stufe } from "@/lib/stufen";
 import { Auswahl, Chip, Eingabe, Fehleranzeige, Feld, Karte, KartenKopf, Knopf, Laden, Leer, Meldung, Seitenkopf,
-  Textfeld, cx } from "@/components/ui/basis";
+  cx } from "@/components/ui/basis";
 import { Bereich, Bereiche } from "@/components/ui/bereiche";
-import { ZweiFaktorFehlt } from "@/components/ZweiFaktorFehlt";
-import { useZweiterFaktor } from "@/components/ZweiterFaktor";
-import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
+import { Begriff } from "@/components/ui/Begriff";
 import { Reiter, ReiterInhalt, useReiter } from "@/components/ui/reiter";
 import type { ReiterEintrag } from "@/components/ui/reiter";
+import { AusfuehrenDialog } from "@/components/system/AusfuehrenDialog";
+import type { Wahl } from "@/components/system/AusfuehrenDialog";
+import { AuftragsTabelle } from "@/components/system/AuftragsTabelle";
+import { Rueckfrage } from "@/components/system/Rueckfrage";
 import { AuslastungKarte } from "./auslastung";
-import { AufraeumenKarte, AutoWartungKarte, DiensteKarte, HeilungKarte, NotfallBereich, ProtokolleBereich, SoftwareBereich, UhrKarte, ZertifikatBereich } from "./SystemWartung";
+import { Ampeln } from "./SystemAmpeln";
+import { GoLiveKarte, LeerenDialog } from "./SystemTestphase";
+import { AufraeumenKarte, AutoWartungKarte, DiensteKarte, HeilungKarte, NotfallBereich, ProtokolleBereich, UhrKarte, ZertifikatBereich } from "./SystemWartung";
+import { SoftwareBereich } from "./SystemSoftware";
 import { ZugangBereich } from "./SystemZugang";
-import type { ZugangStand } from "./SystemZugang";
 
-export type Platte = { pfad: string; bezeichnung: string; gesamt: number; frei: number };
-export type Speicher = { gesamt: number | null; verfuegbar: number | null; swap_gesamt: number | null; swap_frei: number | null } | null;
-type Paket = { name: string; von: string; nach: string; sicherheit: boolean };
-export type HostStatus = {
-  zeit: string; alter_s: number | null; aktuell: boolean; trocken?: boolean;
-  rechner?: string; system?: string; kernel?: string; laufzeit_s?: number | null;
-  cpu?: { kerne: number | null; last: number[]; prozent: number | null };
-  speicher?: Speicher; platten?: Platte[];
-  groessen?: { dokumente: number; sicherungen: number; images: number };
-  updates?: { verfuegbar: boolean; anzahl?: number; sicherheit?: number; pakete?: Paket[]; zurueckgehalten?: string[];
-    listen_am?: string | null; hinweis?: string };
-  neustart_noetig?: boolean; neustart_pakete?: string[];
-  container?: { verfuegbar: boolean; liste: { dienst: string; name: string; zustand: string; gesundheit: string; image: string;
-    status: string; exitcode?: number | null }[]; hinweis?: string };
-  sicherung?: { verfuegbar: boolean; anzahl?: number; gesamt?: number; letzte_am?: string | null; letzte_groesse?: number };
-  dienste?: Record<string, string>;
-  // Wartung ohne SSH (F179)
-  versionen?: { verfuegbar: boolean; aktiv: string; quelle: string; hinweis?: string;
-    liste: { tag: string; erstellt: string; backend: boolean; web: boolean; aktiv: boolean; vollstaendig: boolean }[] };
-  pakete?: { erstellt: PaketDatei[]; bereit: PaketDatei[] };
-  // Signatur der Update-Pakete (17.10.2026): übernommener Schlüssel (VPS), eigener Signaturschlüssel (Test-VM)
-  paket_schluessel?: { vertraut: string | null; vertraut_seit?: string | null; bau: string | null;
-    zuruecksetzen: { beantragt_am: string; wirksam_ab: string; von: string } | null; fehler?: string };
-  zertifikat?: { vorhanden: boolean; name?: string; ca_schluessel?: boolean; ca_download?: boolean; inhaber?: string; aussteller?: string;
-    gueltig_bis?: string | null; gueltig_ab?: string | null; tage?: number; namen?: string; selbst_signiert?: boolean; eigene_ca?: boolean; hinweis?: string };
-  uhr?: { verfuegbar: boolean; synchronisiert: boolean; ntp: boolean; zeitzone: string; zeit_unix?: number; server?: string[];
-    dienst?: "chrony" | "timesyncd"; zeitzonen?: string[] };
-  journal?: { verfuegbar: boolean; groesse?: number } | null;
-  image_dateien?: { datei: string; tag: string; art: "images" | "paket"; groesse: number; zeit: string; geschuetzt: boolean }[];
-  /** Notfallpaket (F188) */
-  notfall?: { letztes: NotfallStand | null; bereit: { datei: string; groesse: number; bis: string }[]; schaetzung: number;
-    eigene_ca: boolean; passwort: boolean };
-  ocr_vorrat?: { vorhanden: boolean; dateien: number; groesse: number; geaendert: string | null };
-  werkzeuge?: { epm_update: boolean; epm_zertifikat: boolean; epm_ocr_modelle: boolean };
-  protokolle?: { quelle: string; name: string }[];
-  /** Zugang: SSH auf Zeit, erlaubte Netze, Firewall, Fail2ban (11.10.2026) */
-  zugang?: ZugangStand;
-  /** Selbstheilung (13.10.2026): Wächter im Status-Lauf des Systemagenten */
-  heilung?: HeilungStand;
-  /** Automatische Wartung (04.12.2026): nachts alle Updates, Neustart, Zurückspielen bei Fehlern */
-  wartung?: WartungStand;
-};
-export type WartungLauf = { id: string; beginn: string; ende: string | null; art: "nachts" | "von_hand";
-  ergebnis: "laeuft" | "ok" | "nichts" | "zurueckgesetzt" | "fehler"; text: string; pakete: { name: string; von: string; nach: string }[];
-  neustart: boolean; probelauf: boolean; sicherung?: string | null; vorher?: string; nachher?: string;
-  images?: { image: string; alt: string; neu: string }[] };
-export type WartungStand = { an: boolean; uhrzeit: string; tage: "taeglich" | "werktags"; neustart: boolean; naechster: string | null;
-  phase: "laeuft" | "neustart" | null; laeufe: WartungLauf[]; gesperrt: { name: string; version: string; neu: string; zeit: string }[];
-  repack?: boolean; fehler?: string };
-export type HeilungAktion = { id: string; zeit: string; dienst: string; art: "start" | "neustart" | "rueckfall" | "aufraeumen"; befehl: string;
-  ok: boolean; rueckgabe: number; text: string; ausgabe: string; probelauf: boolean };
-export type HeilungStand = {
-  an: boolean; aktiv: boolean; grund: string | null; laufend?: string; gut?: string; gut_vorhanden?: boolean; gut_ist_laufend?: boolean;
-  update_laeuft?: boolean; rueckfall_moeglich?: boolean; rueckfall_versucht?: string;
-  rueckfall?: { id: string; zeit: string; quelle: string; von: string; nach: string; ok: boolean; grund: string } | null;
-  platte?: { id: string; pfad: string; bezeichnung: string; frei: number; gesamt: number } | null;
-  zaehler?: Record<string, number>; aktionen?: HeilungAktion[];
-};
-export type NotfallStand = { zeit: string; epm_version: string; datei: string; groesse: number; sha256: string;
-  mit_sicherung: boolean; sicherung: string | null; fehlt: string[]; ubuntu: string };
-type PaketDatei = { tag: string; datei: string; groesse: number; zeit: string; bis?: string };
-/** Aufträge der Wartung ohne SSH (eigene Endpunkte): Bestätigung und Beschreibung vom Backend */
-export type VerwaltungAktion = { name: string; bestaetigung: "keine" | "einfach" | "2fa"; beschreibung: string; sichern?: boolean;
-  warnen?: boolean; recht?: string; mehrfach?: boolean };
 export type SystemReiter = "uebersicht" | "wartung" | "software" | "zertifikat" | "zugang" | "notfall" | "protokolle" | "anmeldungen" | "verlauf"
   | "testphase";
 const SYSTEM_REITER: SystemReiter[] = ["uebersicht", "wartung", "software", "zertifikat", "zugang", "notfall", "protokolle", "anmeldungen", "verlauf",
   "testphase"];
-type Konto = { id: number; anzeigename: string; benutzername: string };
-export type Aktion = { code: string; name: string; bestaetigung: "keine" | "einfach" | "2fa"; beschreibung: string; sichern: boolean;
-  warnen: boolean; erlaubt: boolean };
-type Aufgabe = { code: string; name: string; bestaetigung: "keine" | "einfach"; beschreibung: string };
-export type Sitzung = { id: number; benutzer: number; name: string; benutzername: string; rolle: string; browser: string; ip: string | null;
-  angemeldet_am: string; zuletzt_am: string; eigene: boolean };
-export type Hinweis = { id: number; text: string; art: "info" | "warnung"; gueltig_bis: string | null; angelegt_am: string;
-  angelegt_von_name: string | null; auftrag: number | null };
-export type Uebersicht = {
-  host: HostStatus | null;
-  container: { kerne: number | null; last: number[] | null; speicher: Speicher; laufzeit_s: number | null; platten: Platte[] };
-  agent: { verzeichnis: boolean; erreichbar: boolean };
-  epm: {
-    version: string; python: string; django: string; zeitzone: string;
-    datenbank: { version: string; groesse: number; verbindungen: number; letzte_wartung: string | null; tote_zeilen: number;
-      tabellen: { name: string; groesse: number; zeilen: number; tot: number }[] };
-    migrationen_offen: number;
-    schutz: { erwartet: number; vorhanden: number; fehlend: string[] };
-    patienten: { in_betreuung: number; abgeschlossen: number; testpatienten: number };
-    dokumente: { anzahl: number; groesse: number; ungeprueft: number; platz: { gesamt: number; frei: number } | null };
-    konten: { aktiv: number; gesperrt: number; ohne_2fa: number; einmal_kennwort_offen: number; admins: number;
-      zweiter_faktor?: "freiwillig" | "admins" | "alle"; ohne_2fa_konten?: Konto[]; einmal_kennwort_konten?: Konto[]; gesperrt_konten?: Konto[] };
-    /** Scans und OCR-Dienst (F167) */
-    texterkennung?: { verfahren: ScansStand["verfahren"] & { fehler?: string }; dienst: ScansStand["dienst"]; scans: ScansStand };
-  };
-  angemeldet: Sitzung[];
-  hinweis: Hinweis | null;
-  aktionen: Aktion[];
-  aufgaben: Aufgabe[];
-  minuten: number[];
-  /** Schalter der Testphase (Festlegung 03.10.2026, U27/U32) */
-  einstellungen?: Einstellungen;
-  /** „Datenbank leeren“ nur für die Rolle Admin */
-  leeren_erlaubt?: boolean;
-  verwaltung?: Record<string, VerwaltungAktion>;
-  uploads?: { upload: string; art: string; name: string; groesse: number; erhalten: number; vollstaendig: boolean; von: string;
-    begonnen_am: string | null }[];
-  upload?: { teil: number; max: Record<string, number> };
-  austausch?: boolean;
-  dienste?: string[];
-};
-type Einstellungen = { musterdaten_automatisch: boolean; import_ausgeblendet: boolean };
-type LeerenKonto = { id: number; anzeigename: string; benutzername: string; rolle: string; ist_test: boolean; nur_historisch: boolean;
-  eigene: boolean };
-type LeerenVorbereitung = { code: string; gueltig_bis: string; benutzer: LeerenKonto[];
-  umfang: { patienten: number; testpatienten: number; kontakte: number; dokumente: number; loeschprotokoll: number; versorger: number;
-    aerzte: number; importlaeufe: number; scans?: number } };
-export type Auftrag = { id: number; kennung: string; ziel: "server" | "epm"; aktion: string; name: string;
-  status: "wartet" | "laeuft" | "erledigt" | "fehler" | "abgebrochen"; status_name: string; offen: boolean;
-  parameter: { minuten?: number; pruefsummen?: boolean; quelle?: string; zeilen?: number; tag?: string; dienst?: string; upload?: string; datei?: string }; angefordert_von_name: string | null; angefordert_am: string;
-  begonnen_am: string | null; beendet_am: string | null; ergebnis: string; ausgabe: string; rueckgabe: number | null; probelauf: boolean };
 /** Spalten des Rasters der Systemseite je Fensterstufe (S16, Entwurf 2: ab 1440 px 2, ab 1920 px 3, ab 2560 px 4) */
 const SYSTEM_SPALTEN: Record<Stufe, number> = { eng: 1, schmal: 1, hd: 2, fhd: 3, qhd: 4 };
 
 // ---------------------------------------------------------------- Hilfen
-export function dauer(s: number | null | undefined) {
-  if (s == null) return "—";
-  const t = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-  return t ? `${t} T ${h} h` : h ? `${h} h ${m} min` : `${m} min`;
-}
-export function anteil(belegt: number | null | undefined, gesamt: number | null | undefined) {
-  return belegt != null && gesamt ? Math.round((100 * belegt) / gesamt) : null;
-}
-export function stufe(p: number | null): "ok" | "warn" | "fehler" {
-  return p == null || p < 75 ? "ok" : p < 90 ? "warn" : "fehler";
-}
-const STUFE_TEXT = { ok: "in Ordnung", warn: "hoch", fehler: "kritisch" };
-
-/** Kennzahl mit Balken: Status nie nur über Farbe (Text „hoch“/„kritisch“ und Symbol) */
-function Kennzahl({ titel, wert, unter, prozent, testid }: { titel: string; wert: ReactNode; unter?: ReactNode; prozent?: number | null;
-  testid?: string }) {
-  const s = stufe(prozent ?? null);
-  return (
-    <Karte className="px-4 py-3 flex flex-col gap-1.5 min-w-0" data-testid={testid}>
-      <span className="text-[0.8125rem] gedaempft">{titel}</span>
-      <span className="text-[1.375rem] font-semibold num leading-tight">{wert}</span>
-      {prozent != null ? (
-        <div className="flex items-center gap-2">
-          <div className="grow h-1.5 rounded-full bg-fein overflow-hidden" role="meter" aria-valuemin={0} aria-valuemax={100}
-            aria-valuenow={prozent} aria-label={`${titel}: ${prozent} %`}>
-            <div className={cx("h-full rounded-full", s === "ok" ? "bg-akzent" : s === "warn" ? "bg-warn" : "bg-fehler")}
-              style={{ width: `${Math.min(100, Math.max(2, prozent))}%` }} />
-          </div>
-          {s !== "ok" ? <span className={cx("text-xs flex items-center gap-1", s === "warn" ? "text-warn" : "text-fehler")}>
-            <Icon name="warnung" groesse={12} />{STUFE_TEXT[s]}</span> : null}
-        </div>
-      ) : null}
-      {unter ? <span className="text-xs gedaempft">{unter}</span> : null}
-    </Karte>
-  );
-}
-
 function Zeile({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(8.125rem,42%)_1fr] gap-3 py-1 text-sm border-b border-rand last:border-b-0">
       <dt className="gedaempft">{label}</dt>
       <dd className="m-0 min-w-0 break-words">{children}</dd>
     </div>
-  );
-}
-
-function AuftragStatus({ a }: { a: Auftrag }) {
-  const art = a.status === "erledigt" ? "ok" : a.status === "fehler" ? "fehler" : a.status === "abgebrochen" ? undefined : "warn";
-  return <Chip art={art}>{a.status === "laeuft" || a.status === "wartet" ? <Icon name="sanduhr" groesse={12} /> : null}{a.status_name}
-    {a.probelauf ? " (Probelauf)" : ""}</Chip>;
-}
-
-// ---------------------------------------------------------------- Bestätigen und ausführen
-export type Wahl = { art: "server"; aktion: Aktion } | { art: "epm"; aufgabe: Aufgabe };
-
-export function AusfuehrenDialog({ wahl, daten, onZu }: { wahl: Wahl | null; daten: Uebersicht; onZu: () => void }) {
-  const qc = useQueryClient();
-  const melden = useHinweis();
-  const ich = useIch();
-  const [kennwort, setKennwort] = useState("");
-  const zf = useZweiterFaktor();
-  const [minuten, setMinuten] = useState("0");
-  const [text, setText] = useState("");
-  const [pruefsummen, setPruefsummen] = useState(false);
-  useEffect(() => { setKennwort(""); zf.zuruecksetzen(); setMinuten(wahl && wahl.art === "server" && wahl.aktion.warnen ? "5" : "0"); setText(""); setPruefsummen(false); }, [wahl]);
-  const los = useMutation({
-    mutationFn: () => {
-      if (!wahl) throw new Error("keine Auswahl");
-      if (wahl.art === "epm") return api<Auftrag>("system/epm/", { body: { aufgabe: wahl.aufgabe.code, pruefsummen } });
-      const a = wahl.aktion;
-      return api<Auftrag>("system/auftraege/", { body: {
-        aktion: a.code, ...(a.warnen ? { minuten: Number(minuten), hinweis: text.trim() || undefined } : {}),
-        ...(a.bestaetigung === "2fa" ? { kennwort, ...zf.body } : {}),
-      } });
-    },
-    onSuccess: (a) => {
-      void qc.invalidateQueries({ queryKey: ["system"] });
-      void qc.invalidateQueries({ queryKey: ["systemhinweis"] });
-      melden(a.ziel === "epm" ? `${a.name}: ${a.ergebnis}` : `${a.name}: Auftrag an den Server übergeben.`, a.status === "fehler" ? "fehler" : undefined);
-      onZu();
-    },
-  });
-  if (!wahl) return null;
-  const f: Feldfehler = los.error instanceof ApiFehler ? los.error.felder : {};
-  const name = wahl.art === "server" ? wahl.aktion.name : wahl.aufgabe.name;
-  const a = wahl.art === "server" ? wahl.aktion : null;
-  const andere = daten.angemeldet.filter((s) => !s.eigene);
-  // je Person nur einmal nennen (eine Person kann an mehreren Geräten angemeldet sein)
-  const namen = [...new Set(andere.map((s) => s.name))];
-  const zfa = a?.bestaetigung === "2fa";
-  return (
-    <Dialog offen onOffen={(o) => { if (!o) onZu(); }} titel={name} breite={zfa ? 560 : 480}
-      beschreibung={wahl.art === "server" ? wahl.aktion.beschreibung : wahl.aufgabe.beschreibung}
-      fuss={<>
-        <Knopf onClick={onZu}>Abbrechen</Knopf>
-        <Knopf variante={zfa ? "dng" : "pri"} laedt={los.isPending} disabled={zfa && (!ich.zweiter_faktor || !kennwort || !zf.bereit)} onClick={() => los.mutate()}>
-          {zfa ? "Bestätigen und ausführen" : "Ausführen"}</Knopf>
-      </>}>
-      <form className="flex flex-col gap-3.5" onSubmit={(e) => { e.preventDefault(); los.mutate(); }}>
-        {a?.sichern ? <Meldung art="info">Vorher erstellt der Server automatisch eine Sicherung. Schlägt sie fehl, wird nichts verändert.</Meldung> : null}
-        {a && !daten.agent.erreichbar ? (
-          <Meldung art="warn">Der Systemagent auf dem Server meldet sich gerade nicht. Der Auftrag wartet, bis er wieder läuft.</Meldung>
-        ) : null}
-        {a?.warnen ? (
-          <>
-            <Feld label="Beginn" hinweis={namen.length ? `Angemeldet: ${namen.join(", ")} – sie sehen den Hinweis oben auf jeder Seite.`
-              : "Gerade ist niemand sonst angemeldet."}>
-              {(p) => (
-                <Auswahl {...p} value={minuten} onChange={(e) => setMinuten(e.target.value)}>
-                  {daten.minuten.map((m) => <option key={m} value={m}>{m === 0 ? "sofort" : `in ${m} Minuten`}</option>)}
-                </Auswahl>
-              )}
-            </Feld>
-            <Feld label="Hinweis an die Benutzer" hinweis="leer = Standardtext; Uhrzeit des Beginns wird angehängt" fehler={f.hinweis}>
-              {(p) => <Textfeld {...p} rows={2} maxLength={400} value={text} onChange={(e) => setText(e.target.value)} />}
-            </Feld>
-          </>
-        ) : null}
-        {wahl.art === "epm" && wahl.aufgabe.code === "dokumente_pruefen" ? (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={pruefsummen} onChange={(e) => setPruefsummen(e.target.checked)} />
-            mit Prüfsummen (liest jede Datei vollständig, dauert bei vielen Dokumenten länger)
-          </label>
-        ) : null}
-        {wahl.art === "epm" && wahl.aufgabe.code === "alle_abmelden" ? (
-          <Meldung art="warn">{andere.length} andere Anmeldungen werden beendet. Was diese Benutzer nicht gespeichert haben, geht verloren.</Meldung>
-        ) : null}
-        {zfa ? (
-          <>
-            <ZweiFaktorFehlt />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-              <Feld label="Ihr Passwort" fehler={f.kennwort} pflicht>
-                {(p) => <Eingabe {...p} type="password" autoComplete="current-password" value={kennwort} onChange={(e) => setKennwort(e.target.value)} />}
-              </Feld>
-              {zf.feld(f.code)}
-            </div>
-          </>
-        ) : null}
-        {los.error && !Object.keys(f).length ? <Meldung art="fehler">{los.error.message}</Meldung> : null}
-        {f.minuten ? <Meldung art="fehler">{f.minuten}</Meldung> : null}
-        <button type="submit" hidden />
-      </form>
-    </Dialog>
   );
 }
 
@@ -349,179 +103,6 @@ function Taetigkeiten({ daten, offen, onWahl }: { daten: Uebersicht; offen: Set<
         </div>
       </div>
     </Karte>
-  );
-}
-
-// ---------------------------------------------------------------- Testphase und Go-live (Festlegung 03.10.2026, U27/U32)
-function GoLiveKarte({ daten, laeuft, onLeeren }: { daten: Uebersicht; laeuft: boolean; onLeeren: () => void }) {
-  const qc = useQueryClient();
-  const { neuLaden } = useAuth();
-  const melden = useHinweis();
-  const e = daten.einstellungen;
-  const setzen = useMutation({
-    mutationFn: (wert: Partial<Einstellungen>) => api<Einstellungen>("system/einstellungen/", { body: wert }),
-    onSuccess: (neu, wert) => {
-      qc.setQueryData(["system", "uebersicht"], (alt: Uebersicht | undefined) => (alt ? { ...alt, einstellungen: neu } : alt));
-      void neuLaden();   // Menü (Import) sofort anpassen
-      melden("import_ausgeblendet" in wert ? (neu.import_ausgeblendet ? "Menüpunkt „Import“ ausgeblendet." : "Menüpunkt „Import“ wieder eingeblendet.")
-        : neu.musterdaten_automatisch ? "Musterdaten werden beim Start wieder angelegt." : "Musterdaten werden nicht mehr automatisch angelegt.");
-    },
-  });
-  if (!e) return null;
-  return (
-    <Karte className="px-5 py-4 flex flex-col gap-3" data-testid="golive-karte">
-      <KartenKopf titel="Testphase und Go-live" unter="Vor der Übernahme der Altdaten: Testdaten entfernen, danach den Import ausblenden." />
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5" checked={e.musterdaten_automatisch} disabled={setzen.isPending}
-          onChange={(ev) => setzen.mutate({ musterdaten_automatisch: ev.target.checked })} />
-        <span><span className="font-medium">Musterdaten automatisch anlegen</span>
-          <span className="block text-xs gedaempft">Testpatienten und Testkonten beim Start von EPM anlegen bzw. ergänzen. Aus: nur Auswahllisten und
-            Präparate. „Datenbank leeren“ schaltet das aus.</span></span>
-      </label>
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-0.5" checked={e.import_ausgeblendet} disabled={setzen.isPending}
-          onChange={(ev) => setzen.mutate({ import_ausgeblendet: ev.target.checked })} />
-        <span><span className="font-medium">Menüpunkt „Import“ ausblenden</span>
-          <span className="block text-xs gedaempft">Nach der Übernahme der Altdaten. Die Seite bleibt erreichbar:{" "}
-            <Link to="/admin/import">Import öffnen</Link>.</span></span>
-      </label>
-      {setzen.error ? <Meldung art="fehler">{setzen.error.message}</Meldung> : null}
-      {daten.leeren_erlaubt ? (
-        <div className="flex items-start justify-between gap-3 pt-3 border-t border-rand" data-testid="leeren-zeile">
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="text-sm font-medium">Datenbank leeren</span>
-            <span className="text-xs gedaempft">Entfernt alle Akten (auch echte), Dokumente, Versorger, Ärzte, nicht ausgewählte Benutzer und
-              das Audit-Log. Präparate, Auswahllisten, Vorlagen und Einstellungen bleiben. Vorher wird automatisch gesichert.</span>
-            <span className="flex gap-1.5 flex-wrap">
-              <Chip art="warn"><Icon name="schloss" groesse={11} />Passwort + 2FA + Bestätigungscode</Chip>
-              <Chip><Icon name="backup" groesse={11} />vorher Sicherung</Chip>
-              <Chip>nur Rolle Admin</Chip>
-            </span>
-          </div>
-          <Knopf klein variante="dng" disabled={laeuft || !daten.agent.verzeichnis} laedt={laeuft} onClick={onLeeren}>
-            {laeuft ? "läuft" : "Datenbank leeren …"}</Knopf>
-        </div>
-      ) : null}
-    </Karte>
-  );
-}
-
-function LeerenDialog({ offen, daten, onZu }: { offen: boolean; daten: Uebersicht; onZu: () => void }) {
-  const qc = useQueryClient();
-  const melden = useHinweis();
-  const ich = useIch();
-  const [behalten, setBehalten] = useState<Set<number>>(new Set());
-  const [bestaetigung, setBestaetigung] = useState("");
-  const [kennwort, setKennwort] = useState("");
-  const zf = useZweiterFaktor();
-  const [minuten, setMinuten] = useState("5");
-  const [frage, setFrage] = useState(false);
-  const vorbereiten = useMutation({
-    mutationFn: () => api<LeerenVorbereitung>("system/leeren/vorbereiten/", { method: "POST" }),
-    // Vorschlag: echte, aktive Konten bleiben; Testkonten und nur historische Einträge gehen
-    onSuccess: (v) => setBehalten(new Set(v.benutzer.filter((b) => b.eigene || (!b.ist_test && !b.nur_historisch)).map((b) => b.id))),
-  });
-  const { mutate: holen, reset: zuruecksetzen } = vorbereiten;
-  useEffect(() => {
-    setBestaetigung(""); setKennwort(""); zf.zuruecksetzen(); setMinuten("5"); setFrage(false);
-    if (offen) holen(); else zuruecksetzen();
-  }, [offen, holen, zuruecksetzen]);
-  const los = useMutation({
-    mutationFn: () => api<Auftrag>("system/leeren/", { body: {
-      bestaetigung, wirklich: true, behalten: [...behalten], minuten: Number(minuten), kennwort, ...zf.body } }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["system"] });
-      void qc.invalidateQueries({ queryKey: ["systemhinweis"] });
-      melden("Datenbank leeren: Auftrag an den Server übergeben. Vorher wird gesichert.");
-      onZu();
-    },
-    onError: () => setFrage(false),
-  });
-  if (!offen) return null;
-  const v = vorbereiten.data;
-  const f: Feldfehler = los.error instanceof ApiFehler ? los.error.felder : {};
-  const codeOk = !!v && bestaetigung.replace(/\s/g, "").toUpperCase() === v.code;
-  const bereit = codeOk && !!ich.zweiter_faktor && !!kennwort && zf.bereit;
-  const u = v?.umfang;
-  const weg = v ? v.benutzer.filter((b) => !behalten.has(b.id)).length : 0;
-  return (
-    <Dialog offen onOffen={(o) => { if (!o) onZu(); }} titel={frage ? "Wollen Sie wirklich die Datenbank löschen?" : "Datenbank leeren"} breite={640}
-      beschreibung={frage ? "Alle Akten, Dokumente, Versorger, Ärzte, die nicht ausgewählten Benutzer und das Audit-Log werden entfernt. "
-        + "Zurück geht es nur über die Sicherung, die vorher erstellt wird."
-        : "Ende der Testphase: EPM wird für die Übernahme der Altdaten geleert."}
-      fuss={frage ? <>
-        <Knopf onClick={() => setFrage(false)}>Nein, zurück</Knopf>
-        <Knopf variante="dng" laedt={los.isPending} onClick={() => los.mutate()}>Ja, Datenbank leeren</Knopf>
-      </> : <>
-        <Knopf onClick={onZu}>Abbrechen</Knopf>
-        <Knopf variante="dng" disabled={!bereit} onClick={() => setFrage(true)}>Weiter …</Knopf>
-      </>}>
-      {frage ? (
-        <div className="flex flex-col gap-2" data-testid="leeren-frage">
-          <Meldung art="fehler">Entfernt werden {u ? `${zahl(u.patienten)} echte Akten, ${zahl(u.testpatienten)} Testpatienten, ${zahl(u.dokumente)} Dokumente, `
-            + `${zahl(u.scans ?? 0)} Scans, was die Texterkennung gelernt hat, `
-            + `${zahl(u.versorger)} Versorger, ${zahl(u.aerzte)} Ärzte und ${weg} Benutzer` : ""}. Das Audit-Log beginnt neu.</Meldung>
-          <span className="text-sm">Es bleiben {behalten.size} Benutzer, Präparate, Auswahllisten, Vorlagen, Einstellungen und die Sicherungen.</span>
-        </div>
-      ) : (
-      <form className="flex flex-col gap-3.5" onSubmit={(ev) => { ev.preventDefault(); if (bereit) setFrage(true); }}>
-        {vorbereiten.error ? <Meldung art="fehler">{vorbereiten.error.message}</Meldung> : !v ? <Laden /> : (
-          <>
-            <Meldung art="warn"><span data-testid="leeren-umfang">Entfernt werden: {zahl(v.umfang.patienten)} echte Akten, {zahl(v.umfang.testpatienten)} Testpatienten
-              ({zahl(v.umfang.kontakte)} Kontakte), {zahl(v.umfang.dokumente)} Dokumente, {zahl(v.umfang.scans ?? 0)} Scans (auch nicht zugeordnete), was die Texterkennung gelernt hat, {zahl(v.umfang.versorger)} Versorger, {zahl(v.umfang.aerzte)} Ärzte,
-              {" "}{zahl(v.umfang.loeschprotokoll)} Einträge im Löschprotokoll, {zahl(v.umfang.importlaeufe)} Importläufe und das Audit-Log.
-              Präparate, Auswahllisten, Vorlagen und Einstellungen bleiben.</span></Meldung>
-            <Meldung art="info">Vorher erstellt der Server automatisch eine Sicherung. Schlägt sie fehl, wird nichts verändert. Musterdaten werden danach
-              nicht mehr automatisch angelegt; alle anderen Anmeldungen werden beendet.</Meldung>
-            <fieldset className="m-0 p-0 border-0 flex flex-col gap-1">
-              <legend className="text-sm font-semibold mb-1">Diese Konten bleiben</legend>
-              <div className="max-h-56 overflow-y-auto border border-rand rounded-md px-3 py-1.5 flex flex-col" data-testid="leeren-konten">
-                {v.benutzer.map((b) => (
-                  <label key={b.id} className="flex items-center gap-2 text-sm py-1">
-                    <input type="checkbox" checked={b.eigene || behalten.has(b.id)} disabled={b.eigene}
-                      aria-label={`${b.anzeigename} behalten`}
-                      onChange={(ev) => setBehalten((alt) => { const n = new Set(alt); if (ev.target.checked) n.add(b.id); else n.delete(b.id); return n; })} />
-                    <span className="min-w-0 truncate">{b.anzeigename} <span className="gedaempft">({b.benutzername})</span></span>
-                    <span className="ml-auto flex gap-1">
-                      <Chip>{ROLLEN[b.rolle as keyof typeof ROLLEN] ?? b.rolle}</Chip>
-                      {b.ist_test ? <Chip art="warn">Test</Chip> : null}
-                      {b.nur_historisch ? <Chip>ohne Login</Chip> : null}
-                      {b.eigene ? <Chip art="ok">eigenes Konto</Chip> : null}
-                    </span>
-                  </label>
-                ))}
-              </div>
-              <span className="text-xs gedaempft">{behalten.size} bleiben, {weg} werden entfernt. Das eigene Konto bleibt immer.</span>
-            </fieldset>
-            <Feld label="Beginn" hinweis="Angemeldete Benutzer sehen den Hinweis oben auf jeder Seite.">
-              {(p) => (
-                <Auswahl {...p} value={minuten} onChange={(ev) => setMinuten(ev.target.value)}>
-                  {daten.minuten.map((m) => <option key={m} value={m}>{m === 0 ? "sofort" : `in ${m} Minuten`}</option>)}
-                </Auswahl>
-              )}
-            </Feld>
-            <div className="flex flex-col gap-1">
-              <span className="text-sm">Bestätigungscode zum Abtippen (10 Minuten gültig):</span>
-              <span className="num text-2xl font-semibold tracking-[.3em] select-none" data-testid="leeren-code" aria-label={`Bestätigungscode ${v.code.split("").join(" ")}`}>{v.code}</span>
-            </div>
-            <Feld label="Bestätigungscode eingeben" fehler={f.bestaetigung} pflicht>
-              {(p) => <Eingabe {...p} autoComplete="off" value={bestaetigung} onChange={(ev) => setBestaetigung(ev.target.value)} />}
-            </Feld>
-            <ZweiFaktorFehlt />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-              <Feld label="Ihr Passwort" fehler={f.kennwort} pflicht>
-                {(p) => <Eingabe {...p} type="password" autoComplete="current-password" value={kennwort} onChange={(ev) => setKennwort(ev.target.value)} />}
-              </Feld>
-              {zf.feld(f.code)}
-            </div>
-          </>
-        )}
-        {los.error && !Object.keys(f).length ? <Meldung art="fehler">{los.error.message}</Meldung> : null}
-        {f.minuten || f.behalten || f.wirklich ? <Meldung art="fehler">{f.minuten || f.behalten || f.wirklich}</Meldung> : null}
-        <button type="submit" hidden />
-      </form>
-      )}
-    </Dialog>
   );
 }
 
@@ -605,53 +186,6 @@ function Angemeldet({ liste }: { liste: Sitzung[] }) {
   );
 }
 
-function Auftraege({ liste }: { liste: Auftrag[] }) {
-  const qc = useQueryClient();
-  const melden = useHinweis();
-  const [auf, setAuf] = useState<number | null>(null);
-  const zurueck = useMutation({
-    mutationFn: (a: Auftrag) => api<Auftrag>(`system/auftraege/${a.kennung}/abbrechen/`, { method: "POST" }),
-    onSuccess: (a) => { void qc.invalidateQueries({ queryKey: ["system"] }); void qc.invalidateQueries({ queryKey: ["systemhinweis"] }); melden(`${a.name} zurückgezogen.`); },
-    onError: (e) => melden(e.message, "fehler"),
-  });
-  return (
-    <Karte className="px-5 py-4 flex flex-col gap-2 overflow-x-auto" data-testid="auftraege">
-      <KartenKopf titel="Verlauf der Tätigkeiten" unter="Die letzten 30 – vollständig im Audit-Log (Gruppe „System“)." />
-      {liste.length === 0 ? <Leer>Noch keine Tätigkeiten.</Leer> : (
-        <table className="tabelle">
-          <thead><tr><th className="th">Zeit</th><th className="th">Tätigkeit</th><th className="th">von</th><th className="th">Status</th><th className="th">Ergebnis</th><th className="th" /></tr></thead>
-          <tbody>
-            {liste.map((a) => (
-              <Fragment key={a.id}>
-                <tr data-testid="auftrag">
-                  <td className="td text-[0.8125rem] whitespace-nowrap">{relativ(a.angefordert_am, true)}</td>
-                  <td className="td"><span className="font-medium">{a.name}</span> <span className="text-xs gedaempft">{a.ziel === "server" ? "Server" : "EPM"}</span>
-                    {a.parameter.minuten ? <span className="text-xs gedaempft"> · Beginn nach {a.parameter.minuten} Min.</span> : null}</td>
-                  <td className="td text-[0.8125rem]">{a.angefordert_von_name ?? "—"}</td>
-                  <td className="td"><AuftragStatus a={a} /><AuftragFortschritt a={a} liste={liste} className="mt-1.5" /></td>
-                  <td className="td text-[0.8125rem] max-w-[26.25rem]">{a.ergebnis || (a.status === "wartet" ? "wartet, bis der Server den Auftrag abholt" : "—")}</td>
-                  <td className="td text-right whitespace-nowrap">
-                    {a.status === "wartet" ? <Knopf klein laedt={zurueck.isPending} onClick={() => zurueck.mutate(a)}>Zurückziehen</Knopf> : null}
-                    {a.ausgabe ? <Knopf klein variante="geist" onClick={() => setAuf(auf === a.id ? null : a.id)} aria-expanded={auf === a.id}>
-                      {auf === a.id ? "Ausgabe zu" : "Ausgabe"}</Knopf> : null}
-                  </td>
-                </tr>
-                {auf === a.id ? (
-                  <tr>
-                    <td colSpan={6} className="td">
-                      <pre className="m-0 max-h-[22.5rem] overflow-auto text-[0.75rem] leading-snug bg-grund rounded-lg p-3 whitespace-pre-wrap" data-testid="auftrag-ausgabe">{a.ausgabe}</pre>
-                    </td>
-                  </tr>
-                ) : null}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Karte>
-  );
-}
-
 /** Direkter Weg zu den betroffenen Konten (Fehlerliste 02.10.2026, 4.2): das eigene Konto führt zu „Mein Konto“
  *  (dort wird die Zwei-Faktor-Anmeldung eingerichtet), alle anderen in die Benutzerverwaltung zu dieser Person. */
 function KontenLinks({ konten, ich, zweifaktor }: { konten?: Konto[]; ich: number; zweifaktor?: boolean }) {
@@ -709,6 +243,12 @@ function TexterkennungKarte({ t }: { t: NonNullable<Uebersicht["epm"]["texterken
 
 export function System() {
   const ich = useIch();
+  const { darf } = useAuth();
+  // Sicherung in Ampel und Aktionen nur mit Recht „Sicherungen verwalten“ (früher Seite „Systemverwaltung“)
+  const backupRecht = darf("backup_verwalten");
+  const backup = useQuery({ queryKey: ["backup"], queryFn: () => api<BackupDaten>("backup/", { hintergrund: true }), refetchInterval: 60_000,
+    enabled: backupRecht, retry: false });
+  const [sichern, setSichern] = useState(false);
   const daten = useQuery({ queryKey: ["system", "uebersicht"], queryFn: () => api<Uebersicht>("system/uebersicht/", { hintergrund: true }), refetchInterval: 60_000 });
   const auftraege = useQuery({
     queryKey: ["system", "auftraege"],
@@ -757,7 +297,15 @@ export function System() {
   const laufzeit = h?.laufzeit_s ?? d.container.laufzeit_s;
   const updates = h?.updates;
   const sicherung = h?.sicherung;
-  const letzteSicherungAlt = sicherung?.letzte_am ? Date.now() - new Date(sicherung.letzte_am).getTime() > 36 * 3600 * 1000 : true;
+  const sicherungLaeuft = !!backup.data?.auftraege.some((a) => a.offen && a.aktion === "sicherung");
+  /** echte Aktionen der Übersicht; alles andere steht in den Reitern */
+  const aktionKnopf = (code: string, text: string) => {
+    const a = d.aktionen.find((x) => x.code === code);
+    if (!a) return null;
+    const laeuft = offen.has(`server:${code}`);
+    return <Knopf klein variante={a.bestaetigung === "2fa" ? "dng" : "sec"} disabled={!a.erlaubt || !d.agent.verzeichnis || laeuft}
+      laedt={laeuft} onClick={() => setWahl({ art: "server", aktion: a })}>{text}</Knopf>;
+  };
 
   const offeneFehler = (auftraege.data ?? []).filter((a) => a.status === "fehler" && Date.now() - Date.parse(a.angefordert_am) < 86400_000).length;
   const zt = h?.zertifikat?.tage;
@@ -782,8 +330,9 @@ export function System() {
   const updateAktion = d.aktionen.find((a) => a.code === "epm_update");
 
   return (
-    <Seite pfad={[{ text: "Administration", zu: "/admin" }, { text: "System" }]}>
-      <Seitenkopf titel="System" unter="Server und EPM: Zustand, Wartung, Software, Zertifikat und Protokolle – ohne SSH. Standardmäßig nur für die Administration (Vertretung unter Benutzer › Rechte)."
+    <Seite pfad={[{ text: "Administration" }, { text: "System" }]}>
+      <Seitenkopf titel="System" unter={<>Server und EPM: Zustand, Wartung, Software, Zertifikat und Protokolle – ohne SSH, ausgeführt vom{" "}
+        <Begriff name="systemagent">Systemagenten</Begriff> auf dem Server. Standardmäßig nur für die Administration (Vertretung unter Benutzer › Rechte).</>}
         rechts={<Knopf icon="neustart" laedt={daten.isFetching} onClick={() => { void daten.refetch(); void auftraege.refetch(); void qc.invalidateQueries({ queryKey: ["system", "verlauf"] }); }}>
           Neu laden</Knopf>} />
       {/* laufende Tätigkeiten mit geschätztem Fortschritt (Wunsch 08.10.2026) */}
@@ -810,23 +359,22 @@ export function System() {
 
       {reiter === "uebersicht" ? (
         <ReiterInhalt testid="reiter-uebersicht">
-        <div className="stapel grid grid-cols-2 lg:grid-cols-3 hd:grid-cols-6 gap-3" data-testid="kennzahlen">
-          <Kennzahl titel="CPU" testid="kennzahl-cpu" prozent={cpu} wert={cpu != null ? `${zahl(cpu, 0)} %` : last ? zahl(last[0]) : "—"}
-            unter={`Last ${last ? last.map((x) => zahl(x)).join(" · ") : "—"} bei ${kerne ?? "?"} Kernen`} />
-          <Kennzahl titel="Arbeitsspeicher" testid="kennzahl-ram" prozent={ram} wert={ram != null ? `${ram} %` : "—"}
-            unter={sp?.gesamt ? `${dateigroesse((sp.gesamt ?? 0) - (sp.verfuegbar ?? 0))} von ${dateigroesse(sp.gesamt)}` : undefined} />
-          <Kennzahl titel={`Platte (${daten_platte?.bezeichnung ?? "Daten"})`} testid="kennzahl-platte" prozent={platte}
-            wert={platte != null ? `${platte} %` : "—"} unter={daten_platte ? `${dateigroesse(daten_platte.frei)} frei von ${dateigroesse(daten_platte.gesamt)}` : undefined} />
-          <Kennzahl titel="Laufzeit seit Neustart" wert={dauer(laufzeit)} unter={h?.system ?? undefined} />
-          <Kennzahl titel="Ubuntu-Updates" testid="kennzahl-updates"
-            wert={updates?.verfuegbar ? zahl(updates.anzahl ?? 0) : "—"}
-            unter={updates?.verfuegbar ? <>{updates.sicherheit ? <span className="text-fehler font-medium">{updates.sicherheit} Sicherheitsupdates · </span> : null}
-              Paketlisten {relativ(updates.listen_am, true)}{h?.wartung?.naechster ? <> · automatisch {relativ(h.wartung.naechster, true)}</> : null}</>
-              : h ? updates?.hinweis || "nicht ermittelt" : "kommt vom Systemagenten"} />
-          <Kennzahl titel="Letzte Sicherung" wert={sicherung?.letzte_am ? relativ(sicherung.letzte_am, true) : "—"}
-            unter={sicherung?.letzte_am ? <>{dateigroesse(sicherung.letzte_groesse ?? 0)} · {zahl(sicherung.anzahl)} Sicherungen
-              {letzteSicherungAlt ? <span className="text-warn"> · älter als 36 h</span> : null}</> : h ? "keine Sicherung gefunden" : "kommt vom Systemagenten"} />
-        </div>
+          {backupRecht ? <Fehleranzeige fehler={backup.error} /> : null}
+          {/* Ampeln statt Kennzahlen (früher Seite „Systemverwaltung“, zusammengelegt 04.12.2026) */}
+          <Ampeln sys={d} backup={backup.data} auftraege={auftraege.data ?? []} />
+          <Karte className="px-5 py-4 flex flex-col gap-3" data-testid="aufgaben">
+            <KartenKopf titel="Aktionen" unter="Gefährliches verlangt Passwort und zweiten Faktor; alles steht im Audit-Log. Alles Weitere steht in den Reitern." />
+            <span className="text-xs gedaempft">Ubuntu: {updates?.verfuegbar ? `${zahl(updates.anzahl ?? 0)} Updates ausstehend` : "—"} · EPM: Version {d.epm.version}</span>
+            <div className="flex gap-2 flex-wrap">
+              {backupRecht && backup.data ? (
+                <Knopf klein icon="backup" laedt={sicherungLaeuft} disabled={sicherungLaeuft || !backup.data.agent.verzeichnis}
+                  onClick={() => setSichern(true)}>Jetzt sichern</Knopf>
+              ) : null}
+              {aktionKnopf("updates_installieren", "Ubuntu-Updates")}
+              {aktionKnopf("epm_update", "EPM aktualisieren")}
+              {aktionKnopf("server_neustart", "Server neu starten")}
+            </div>
+          </Karte>
 
           {/* Karten im Raster (S16, Entwurf 2: ab 1440 px 2, ab 1920 px 3, ab 2560 px 4 Spalten); Breite und Höhe jeder
               Karte über das Größen-Menü einstellbar, je Person gespeichert (Fehlerliste 02.10.2026, 4.1) */}
@@ -838,6 +386,11 @@ export function System() {
               <dl className="m-0">
                 <Zeile label="Rechner">{h?.rechner ?? "—"}</Zeile>
                 <Zeile label="Betriebssystem">{h?.system ?? "—"}{h?.kernel ? <span className="gedaempft"> · Kernel {h.kernel}</span> : null}</Zeile>
+                <Zeile label="CPU">Last {last ? last.map((x) => zahl(x)).join(" · ") : "—"} bei {kerne ?? "?"} Kernen</Zeile>
+                <Zeile label="Laufzeit seit Neustart">{dauer(laufzeit)}</Zeile>
+                <Zeile label="Letzte Sicherung">{sicherung?.letzte_am ? <>{relativ(sicherung.letzte_am, true)} · {dateigroesse(sicherung.letzte_groesse ?? 0)}
+                  {" "}· {zahl(sicherung.anzahl)} Sicherungen{Date.now() - new Date(sicherung.letzte_am).getTime() > 36 * 3600 * 1000
+                    ? <span className="text-warn"> · älter als 36 h</span> : null}</> : h ? "keine Sicherung gefunden" : "kommt vom Systemagenten"}</Zeile>
                 <Zeile label="Swap">{sp?.swap_gesamt ? `${dateigroesse((sp.swap_gesamt ?? 0) - (sp.swap_frei ?? 0))} von ${dateigroesse(sp.swap_gesamt)} belegt` : "keiner"}</Zeile>
                 {platten.map((p) => (
                   <Zeile key={p.pfad} label={`Platte ${p.bezeichnung}`}><span className="num">{dateigroesse(p.frei)}</span> frei von {dateigroesse(p.gesamt)}
@@ -951,7 +504,13 @@ export function System() {
           <Angemeldet liste={d.angemeldet} />
         </ReiterInhalt>
       ) : null}
-      {reiter === "verlauf" ? <ReiterInhalt testid="reiter-verlauf"><Auftraege liste={auftraege.data ?? []} /></ReiterInhalt> : null}
+      {reiter === "verlauf" ? (
+        <ReiterInhalt testid="reiter-verlauf">
+          <AuftragsTabelle liste={auftraege.data ?? []} bereich="system" probelauf className="overflow-x-auto" titel="Verlauf der Tätigkeiten"
+            unter="Die letzten 30 – vollständig im Audit-Log (Gruppe „System“)."
+            zusatz={(a) => <> <span className="text-xs gedaempft">{a.ziel === "server" ? "Server" : "EPM"}</span></>} />
+        </ReiterInhalt>
+      ) : null}
       {reiter === "testphase" && d.einstellungen ? (
         <ReiterInhalt testid="reiter-testphase">
           <GoLiveKarte daten={d} laeuft={offen.has("server:datenbank_leeren")} onLeeren={() => setLeeren(true)} />
@@ -960,6 +519,10 @@ export function System() {
       <span className="text-xs gedaempft">Angemeldet als {ich.anzeigename}. Werte vom Server werden jede Minute aktualisiert.</span>
       <AusfuehrenDialog wahl={wahl} daten={d} onZu={() => setWahl(null)} />
       <LeerenDialog offen={leeren} daten={d} onZu={() => setLeeren(false)} />
+      {backup.data ? (
+        <Rueckfrage offen={sichern} titel="Sicherung jetzt erstellen" knopf="Jetzt sichern" pfad="backup/jetzt/" onZu={() => setSichern(false)}
+          text={<p className="m-0">Datenbank, Dokumente und Löschliste werden jetzt gesichert – wie die nächtliche Sicherung. EPM bleibt dabei erreichbar.</p>} />
+      ) : null}
     </Seite>
   );
 }
