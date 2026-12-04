@@ -18,6 +18,7 @@ import { Auswahl, Chip, Eingabe, Fehleranzeige, Feld, Karte, Knopf, Laden, Meldu
 import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
+import { Erklaerung } from "@/components/ui/erklaerung";
 
 type Rechte = {
   rechte: { code: string; name: string; beschreibung: string }[];
@@ -115,12 +116,14 @@ function RechteMatrix() {
     <Karte className="px-5 py-[1.125rem] flex flex-col gap-3 overflow-x-auto" data-testid="rechte">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex flex-col gap-1">
-          <h2 className="lbl m-0">Was die Rollen dürfen</h2>
-          <span className="text-[0.8125rem] gedaempft leading-normal max-w-[70ch]">Je Gruppe einstellbar. Mediziner sind dem Admin gleichgestellt, außer bei Benutzern,
-            dem Wiederöffnen abgeschlossener Akten, Sicherungen, Testdaten und der Systemverwaltung. Admins dürfen alles, Patientendaten schreiben sie aber nur
-            bei Testpatienten – ausgenommen: Akten abschließen, Dokumente einem anderen Patienten zuordnen und endgültig löschen, das geht auch bei echten Akten.
-            Die Rolle „Keine Berechtigung“ (Konten ohne Login) hat nie Rechte und steht deshalb nicht in der Tabelle. Die Systemverwaltung (Server und EPM) hat standardmäßig nur der Admin; für eine Urlaubsvertretung kann sie hier einer Gruppe freigeschaltet werden. Testbenutzer erhalten nie Rechte über
-            Testpatienten hinaus.</span>
+          <h2 className="lbl m-0 flex items-center gap-1.5">Was die Rollen dürfen
+            <Erklaerung titel="Was die Rollen dürfen">Mediziner sind dem Admin gleichgestellt, außer bei Benutzern, dem Wiederöffnen
+              abgeschlossener Akten, Sicherungen, Testdaten und der Systemverwaltung. Admins dürfen alles, Patientendaten schreiben sie aber nur
+              bei Testpatienten – ausgenommen: Akten abschließen, Dokumente einem anderen Patienten zuordnen und endgültig löschen, das geht auch bei echten Akten.
+              Die Rolle „Keine Berechtigung“ (Konten ohne Login) hat nie Rechte und steht deshalb nicht in der Tabelle. Die Systemverwaltung (Server und EPM) hat
+              standardmäßig nur der Admin; für eine Urlaubsvertretung kann sie hier einer Gruppe freigeschaltet werden. Testbenutzer erhalten nie Rechte über
+              Testpatienten hinaus.</Erklaerung></h2>
+          <span className="text-[0.8125rem] gedaempft leading-normal max-w-[70ch]">Je Gruppe einstellbar: Admins dürfen alles, Mediziner fast alles – Einzelheiten hinter dem „?“.</span>
         </div>
         <div className="flex gap-2">
           <Knopf klein onClick={standard}>Standard</Knopf>
@@ -179,7 +182,6 @@ function RechteMatrix() {
         })}
       </div>
       <Fehleranzeige fehler={speichern.error} />
-      <span className="text-xs gedaempft">Jede Änderung steht mit Person und Zeitpunkt im Audit-Log.</span>
     </Karte>
   );
 }
@@ -241,7 +243,7 @@ function AnmeldungKarte({ onBenutzer }: { onBenutzer: (id: number) => void }) {
       ) : <span className="text-[0.8125rem] gedaempft">Alle aktiven Konten haben die Zwei-Faktor-Anmeldung eingerichtet.</span>}
       <Fehleranzeige fehler={speichern.error} />
       <span className="text-xs gedaempft">Bestätigungen (endgültig löschen, Wiederherstellen, Updates, Sicherung, Import) verlangen immer Passwort und
-        Code – dafür muss die Person die Zwei-Faktor-Anmeldung eingerichtet haben, auch wenn sie freiwillig ist. Jede Änderung steht im Audit-Log.</span>
+        Code – dafür muss die Person die Zwei-Faktor-Anmeldung eingerichtet haben, auch wenn sie freiwillig ist.</span>
     </Karte>
   );
 }
@@ -259,7 +261,7 @@ function RollenChips({ b }: { b: BenutzerTyp }) {
     <span className="inline-flex flex-col items-start gap-1">
       {rollen.map((r) => (
         <Chip key={r.firma.kuerzel} art="akzent" title={r.firma.name}>
-          <span className="font-mono text-[0.625rem]">{r.firma.kurzname}</span> {ROLLEN[r.rolle as keyof typeof ROLLEN] ?? r.rolle}
+          <span className="font-mono text-[0.6875rem]">{r.firma.kurzname}</span> {ROLLEN[r.rolle as keyof typeof ROLLEN] ?? r.rolle}
         </Chip>
       ))}
     </span>
@@ -471,10 +473,11 @@ function Detail({ benutzer, neu, onGewaehlt, kennwortAnzeige, setKennwortAnzeige
           <Knopf type="submit" variante="pri" className={neu ? "" : "ml-auto"} laedt={speichern.isPending}>{neu ? (f.ohne_login ? "Ohne Login anlegen" : "Anlegen und Einmal-Passwort erzeugen") : "Speichern"}</Knopf>
         </div>
       </form>
-      <div className="meldung info flex gap-2.5 items-start text-[0.8125rem] leading-normal">
-        <Icon name="info" />
-        <span>EPM verschickt keine E-Mails, der Server braucht dafür keinen Zugang nach außen. Zugangsdaten übergibst du persönlich. Jede Änderung an Benutzern steht im Audit-Log.</span>
-      </div>
+      {neu ? (
+        <div className="meldung info flex gap-2.5 items-start text-[0.8125rem] leading-normal">
+          <Icon name="info" />
+          <span>EPM verschickt keine E-Mails, der Server braucht dafür keinen Zugang nach außen. Zugangsdaten übergibst du persönlich.</span>
+        </div>) : null}
       <Dialog offen={!!frage} onOffen={(o) => { if (!o) setFrage(""); }} titel={frage ? fragen[frage][0] : ""} breite={480}
         beschreibung={frage ? fragen[frage][1] : undefined}
         fuss={<><Knopf onClick={() => setFrage("")}>Abbrechen</Knopf>
@@ -535,7 +538,7 @@ export function Benutzer() {
   const waehlen = (id: number) => { setNeu(false); setGewaehlt(id); detailZeigen("benutzer-detail"); };
   return (
     <Seite pfad={[{ text: "Administration" }, { text: "Benutzer" }]}>
-      <Seitenkopf titel="Benutzer" unter="Wer darf was im EPM. Benutzer werden nie gelöscht, nur gesperrt, damit ihre Einträge zuordenbar bleiben."
+      <Seitenkopf titel="Benutzer" unter="Wer darf was im EPM. Benutzer werden nie gelöscht, nur gesperrt, damit ihre Einträge zuordenbar bleiben. Jede Änderung steht mit Person und Zeitpunkt im Audit-Log."
         rechts={<>
           <label className="flex items-center gap-1.5 text-sm cursor-pointer">
             <input type="checkbox" checked={mitAusgeblendeten} onChange={(e) => setMitAusgeblendeten(e.target.checked)} />Ausgeblendete zeigen
@@ -557,13 +560,13 @@ export function Benutzer() {
           <Karte className="overflow-x-auto max-xl:order-1">
             {liste.isLoading ? <Laden /> : (
               <table className="tabelle" data-testid="benutzerliste">
-                <thead><tr><th className="th w-12"><span className="sr-only">Kürzel</span></th><th className="th">Name</th><th className="th">Rolle</th><th className="th">Anmeldung</th><th className="th">Status</th></tr></thead>
+                <thead><tr><th className="th w-14"><span className="sr-only">Kürzel</span></th><th className="th">Name</th><th className="th">Rolle</th><th className="th">Anmeldung</th><th className="th">Status</th></tr></thead>
                 <tbody>
                   {benutzer.map((b) => {
                     const z = zustand(b);
                     return (
                       <tr key={b.id} className={cx("cursor-pointer", aktiv?.id === b.id && "gewaehlt")} onClick={() => waehlen(b.id)}>
-                        <td className="td"><span className="w-8 h-8 rounded-full bg-akzent-weich text-akzent-text inline-flex items-center justify-center text-xs font-semibold">{b.kuerzel || "—"}</span></td>
+                        <td className="td"><span className="min-w-8 h-8 px-1 rounded-full bg-akzent-weich text-akzent-text inline-flex items-center justify-center text-xs font-semibold whitespace-nowrap">{b.kuerzel || "—"}</span></td>
                         <td className="td">
                           <button type="button" className="bg-transparent border-0 p-0 font-medium text-akzent-text cursor-pointer text-left"
                             onClick={(e) => { e.stopPropagation(); waehlen(b.id); }}>{b.anzeigename}</button>

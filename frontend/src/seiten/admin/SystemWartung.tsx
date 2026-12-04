@@ -688,6 +688,19 @@ export function SoftwareBereich({ daten, offen, onAktualisieren }: { daten: Uebe
   const ps = h?.paket_schluessel;
   const update = daten.aktionen.find((a) => a.code === "epm_update");
   const ocr = daten.epm.texterkennung?.verfahren?.paddle;
+  // die neuesten drei, die laufende und die gute Version; ältere aufklappbar
+  const liste = v?.liste ?? [];
+  const vorne = liste.filter((x, i) => i < 3 || x.aktiv || x.tag === h?.heilung?.gut);
+  const aeltere = liste.filter((x) => !vorne.includes(x));
+  const zeile = (x: (typeof liste)[number]) => (
+    <tr key={x.tag} data-testid={`version-${x.tag}`}>
+      <td className="td num text-[0.8125rem]">{x.tag}</td>
+      <td className="td text-[0.8125rem] gedaempft">{x.erstellt.slice(0, 16)}</td>
+      <td className="td text-right">{x.tag === h?.heilung?.gut ? <Chip className="mr-1.5" title="gute Version: Rückfall der Selbstheilung">gut</Chip> : null}
+        {x.aktiv ? <Chip art="ok">läuft</Chip> : !x.vollstaendig ? <Chip>unvollständig</Chip>
+        : <Knopf klein disabled={offen.has("server:epm_zurueck")} onClick={() => setZurueck(x.tag)} aria-label={`Auf ${x.tag} zurückschalten`}>Zurückschalten</Knopf>}</td>
+    </tr>);
+  const kopf = <thead><tr><th className="th">Version</th><th className="th">gebaut</th><th className="th" /></tr></thead>;
   return (
     <div className="stapel grid grid-cols-1 hd:grid-cols-2 gap-4 items-start">
       <Karte className="px-5 py-4 flex flex-col gap-3" data-testid="versionen-karte">
@@ -697,17 +710,14 @@ export function SoftwareBereich({ daten, offen, onAktualisieren }: { daten: Uebe
         {v?.quelle === "paket" ? <Meldung art="info">Dieser Server bekommt Updates nur als Paket von der Test-VM (kein Internet) – rechts „Update-Paket einspielen“.</Meldung> : null}
         {!h ? <span className="text-sm gedaempft">Die Liste der Versionen kommt vom Systemagenten.</span>
           : !v?.verfuegbar ? <Meldung art="warn">Versionen nicht abrufbar{v?.hinweis ? `: ${v.hinweis}` : ""}.</Meldung> : (
-          <table className="tabelle" data-testid="versionen">
-            <thead><tr><th className="th">Version</th><th className="th">gebaut</th><th className="th" /></tr></thead>
-            <tbody>{v.liste.map((x) => (
-              <tr key={x.tag} data-testid={`version-${x.tag}`}>
-                <td className="td num text-[0.8125rem]">{x.tag}</td>
-                <td className="td text-[0.8125rem] gedaempft">{x.erstellt.slice(0, 16)}</td>
-                <td className="td text-right">{x.tag === h?.heilung?.gut ? <Chip className="mr-1.5" title="gute Version: Rückfall der Selbstheilung">gut</Chip> : null}
-                  {x.aktiv ? <Chip art="ok">läuft</Chip> : !x.vollstaendig ? <Chip>unvollständig</Chip>
-                  : <Knopf klein disabled={offen.has("server:epm_zurueck")} onClick={() => setZurueck(x.tag)} aria-label={`Auf ${x.tag} zurückschalten`}>Zurückschalten</Knopf>}</td>
-              </tr>))}</tbody>
-          </table>
+          <div className="flex flex-col gap-2" data-testid="versionen">
+            <table className="tabelle">{kopf}<tbody>{vorne.map(zeile)}</tbody></table>
+            {aeltere.length ? (
+              <details>
+                <summary className="cursor-pointer text-sm gedaempft">ältere Versionen ({aeltere.length})</summary>
+                <table className="tabelle mt-1">{kopf}<tbody>{aeltere.map(zeile)}</tbody></table>
+              </details>) : null}
+          </div>
         )}
         <span className="text-xs gedaempft">Der Server behält die Images der letzten Versionen und immer die gute Version („gut“, Rückfall der Selbstheilung).
           Zurückschalten dreht Datenbank-Migrationen nicht zurück – deshalb sichert der Server vorher.</span>
