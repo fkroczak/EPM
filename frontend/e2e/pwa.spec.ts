@@ -29,7 +29,7 @@ test("Manifest und Symbole: installierbar mit Name, Startadresse, Farben und Kur
   expect(m.short_name).toBe("EPM");
   expect(m.start_url).toBe("/");
   expect(m.display).toBe("standalone");
-  expect(m.theme_color).toBe("#251F53");
+  expect(m.theme_color).toBe("#24353D");
   expect(m.shortcuts.map((s: { url: string }) => s.url)).toContain("/infusionsplaene?gruppe=entwuerfe");
   for (const icon of m.icons as { src: string; purpose: string }[]) {
     const bild = await page.request.get(icon.src);
