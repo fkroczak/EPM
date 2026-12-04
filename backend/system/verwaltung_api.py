@@ -32,6 +32,9 @@ POST   /api/system/zugang/filter/                 {an, kennwort, code} → Netzf
 POST   /api/system/zugang/entsperren/             {jail, ip} → von Fail2ban gesperrte Adresse freigeben
 POST   /api/system/heilung/bestaetigen/           laufende Version als gute Version eintragen (Selbstheilung, 13.10.2026)
 POST   /api/system/heilung/schalten/              {an: true|false} → Wächter der Selbstheilung ein- oder ausschalten
+POST   /api/system/wartung/                       {an, uhrzeit, tage, neustart, kennwort, code} → automatische Wartung
+POST   /api/system/wartung/jetzt/                 {minuten, hinweis?, kennwort, code} → Wartung jetzt ausführen
+POST   /api/system/wartung/freigeben/             zurückgehaltene Pakete wieder freigeben
 
 Schlüssel (und das Zertifikat selbst) gehen nur in die Auftragsdatei an den Server (0600, der Agent löscht sie sofort) –
 nie in die Datenbank oder das Audit-Log; dort stehen nur Inhaber, Aussteller, Ablauf und Fingerabdruck.
@@ -776,3 +779,49 @@ class HeilungSchaltenView(APIView):
             return _fehler("an", "Bitte ein- oder ausschalten angeben.")
         return auftrag_anlegen(request, "heilung_schalten", parameter={"an": an}, objekt="Selbstheilung",
                                protokoll_details={"an": an})
+
+
+# ------------------------------------------------------------------ Automatische Wartung (04.12.2026)
+# Nachts alle Ubuntu-Updates samt Docker, bei Bedarf Neustart; läuft EPM danach nicht, spielt der Server die alten Pakete
+# zurück (rollout/epm-systemagent.py, wartung). Den Stand meldet der Agent unter host.wartung.
+class WartungView(APIView):
+    permission_classes = [SystemRecht]
+
+    def post(self, request):
+        d = request.data
+        an, uhrzeit, tage, neustart = d.get("an"), d.get("uhrzeit"), d.get("tage", "taeglich"), d.get("neustart")
+        if not isinstance(an, bool):
+            return _fehler("an", "Bitte ein- oder ausschalten angeben.")
+        if not isinstance(neustart, bool):
+            return _fehler("neustart", "Bitte angeben, ob der Server danach selbst neu starten darf.")
+        if not isinstance(uhrzeit, str) or not host.ZEIT_MUSTER.match(uhrzeit):
+            return _fehler("uhrzeit", "Bitte die Uhrzeit als HH:MM angeben, z. B. 03:30.")
+        if tage not in host.ZEITPLAN_TAGE:
+            return _fehler("tage", "Bitte täglich oder werktags wählen.")
+        werte = {"an": an, "uhrzeit": uhrzeit, "tage": tage, "neustart": neustart}
+        return auftrag_anlegen(request, "wartung_einstellen", parameter=werte, objekt="Automatische Wartung",
+                               protokoll_details=werte)
+
+
+class WartungJetztView(APIView):
+    permission_classes = [SystemRecht]
+
+    def post(self, request):
+        fehler = _agent_aktuell()
+        if fehler:
+            return fehler
+        if ((host.host_status() or {}).get("wartung") or {}).get("phase"):
+            return _fehler("fehler", "Eine Wartung läuft bereits.", status.HTTP_409_CONFLICT)
+        return auftrag_anlegen(request, "wartung_jetzt", objekt="Automatische Wartung")
+
+
+class WartungFreigebenView(APIView):
+    permission_classes = [SystemRecht]
+
+    def post(self, request):
+        gesperrt = ((host.host_status() or {}).get("wartung") or {}).get("gesperrt") or []
+        if not gesperrt:
+            return _fehler("fehler", "Es sind keine Pakete zurückgehalten.", status.HTTP_409_CONFLICT)
+        namen = [str(g.get("name"))[:100] for g in gesperrt if isinstance(g, dict)][:100]
+        return auftrag_anlegen(request, "wartung_freigeben", objekt="Zurückgehaltene Pakete",
+                               protokoll_details={"pakete": namen})

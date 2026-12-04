@@ -32,7 +32,7 @@ import { Icon } from "@/components/ui/icon";
 import { Reiter, ReiterInhalt, useReiter } from "@/components/ui/reiter";
 import type { ReiterEintrag } from "@/components/ui/reiter";
 import { AuslastungKarte } from "./auslastung";
-import { AufraeumenKarte, DiensteKarte, HeilungKarte, NotfallBereich, ProtokolleBereich, SoftwareBereich, UhrKarte, ZertifikatBereich } from "./SystemWartung";
+import { AufraeumenKarte, AutoWartungKarte, DiensteKarte, HeilungKarte, NotfallBereich, ProtokolleBereich, SoftwareBereich, UhrKarte, ZertifikatBereich } from "./SystemWartung";
 import { ZugangBereich } from "./SystemZugang";
 import type { ZugangStand } from "./SystemZugang";
 
@@ -75,7 +75,15 @@ export type HostStatus = {
   zugang?: ZugangStand;
   /** Selbstheilung (13.10.2026): Wächter im Status-Lauf des Systemagenten */
   heilung?: HeilungStand;
+  /** Automatische Wartung (04.12.2026): nachts alle Updates, Neustart, Zurückspielen bei Fehlern */
+  wartung?: WartungStand;
 };
+export type WartungLauf = { id: string; beginn: string; ende: string | null; art: "nachts" | "von_hand";
+  ergebnis: "laeuft" | "ok" | "nichts" | "zurueckgesetzt" | "fehler"; text: string; pakete: { name: string; von: string; nach: string }[];
+  neustart: boolean; probelauf: boolean; sicherung?: string | null; vorher?: string; nachher?: string };
+export type WartungStand = { an: boolean; uhrzeit: string; tage: "taeglich" | "werktags"; neustart: boolean; naechster: string | null;
+  phase: "laeuft" | "neustart" | null; laeufe: WartungLauf[]; gesperrt: { name: string; version: string; neu: string; zeit: string }[];
+  repack?: boolean; fehler?: string };
 export type HeilungAktion = { id: string; zeit: string; dienst: string; art: "start" | "neustart" | "rueckfall" | "aufraeumen"; befehl: string;
   ok: boolean; rueckgabe: number; text: string; ausgabe: string; probelauf: boolean };
 export type HeilungStand = {
@@ -755,7 +763,8 @@ export function System() {
   const nl = h?.notfall?.letztes;
   const notfallAlt = !!h && (!nl || Date.now() - Date.parse(nl.zeit) > 30 * 86400_000);
   // Selbstheilung aus oder zurückgeschaltet: als Hinweis am Reiter Wartung
-  const heilungWarnung = !!h?.heilung && (!h.heilung.an || !!h.heilung.rueckfall) ? 1 : 0;
+  const heilungWarnung = (!!h?.heilung && (!h.heilung.an || !!h.heilung.rueckfall) ? 1 : 0)
+    + (["fehler", "zurueckgesetzt"].includes(h?.wartung?.laeufe?.[0]?.ergebnis ?? "") ? 1 : 0);
   const eintraege: ReiterEintrag<SystemReiter>[] = [
     { wert: "uebersicht", text: "Übersicht" },
     { wert: "wartung", text: "Wartung", zahl: (h?.updates?.sicherheit || 0) + heilungWarnung || undefined, warn: true },
@@ -811,7 +820,8 @@ export function System() {
           <Kennzahl titel="Ubuntu-Updates" testid="kennzahl-updates"
             wert={updates?.verfuegbar ? zahl(updates.anzahl ?? 0) : "—"}
             unter={updates?.verfuegbar ? <>{updates.sicherheit ? <span className="text-fehler font-medium">{updates.sicherheit} Sicherheitsupdates · </span> : null}
-              Paketlisten {relativ(updates.listen_am, true)}</> : h ? updates?.hinweis || "nicht ermittelt" : "kommt vom Systemagenten"} />
+              Paketlisten {relativ(updates.listen_am, true)}{h?.wartung?.naechster ? <> · automatisch {relativ(h.wartung.naechster, true)}</> : null}</>
+              : h ? updates?.hinweis || "nicht ermittelt" : "kommt vom Systemagenten"} />
           <Kennzahl titel="Letzte Sicherung" wert={sicherung?.letzte_am ? relativ(sicherung.letzte_am, true) : "—"}
             unter={sicherung?.letzte_am ? <>{dateigroesse(sicherung.letzte_groesse ?? 0)} · {sicherung.anzahl} Sicherungen
               {letzteSicherungAlt ? <span className="text-warn"> · älter als 36 h</span> : null}</> : h ? "keine Sicherung gefunden" : "kommt vom Systemagenten"} />
@@ -913,6 +923,7 @@ export function System() {
       ) : null}
       {reiter === "wartung" ? (
         <ReiterInhalt testid="reiter-wartung">
+          <AutoWartungKarte daten={d} offen={offen} />
           <Taetigkeiten daten={d} offen={offen} onWahl={setWahl} />
           <DiensteKarte daten={d} offen={offen} />
           <HeilungKarte daten={d} offen={offen} />

@@ -451,6 +451,19 @@ def _system(e, d) -> str:
                 + (f"auf {d['nach']} fehlgeschlagen" if d.get("nach") else "nicht möglich (keine andere Version)"))
     if ereignis == "heilung_platte":
         return f"Selbstheilung: Platte {e.objekt.replace('Platte ', '')} fast voll ({d.get('pfad', '')}) – hängende Images entfernt, Hinweis an alle"
+    # Automatische Wartung (04.12.2026)
+    if ereignis == "angefordert" and aktion == "wartung_einstellen":
+        if not d.get("an"):
+            return "Automatische Wartung ausschalten angefordert" + _bestaetigt(d)
+        return (f"Automatische Wartung einstellen angefordert: {'werktags' if d.get('tage') == 'werktags' else 'täglich'} um "
+                f"{d.get('uhrzeit', '')} Uhr, {'mit' if d.get('neustart') else 'ohne'} automatischen Neustart" + _bestaetigt(d))
+    if ereignis == "angefordert" and aktion == "wartung_freigeben":
+        return f"Zurückgehaltene Pakete freigeben angefordert: {', '.join(d.get('pakete') or [])}"
+    if ereignis == "wartung":
+        ergebnisse = {"ok": "erfolgreich", "nichts": "nichts zu tun", "zurueckgesetzt": "fehlgeschlagen, alte Pakete zurückgespielt",
+                      "fehler": "FEHLGESCHLAGEN"}
+        return (f"Automatische Wartung{' (Probelauf)' if d.get('probelauf') else ''} {ergebnisse.get(d.get('ergebnis'), d.get('ergebnis', ''))}"
+                f"{' mit Neustart' if d.get('neustart') else ''}: {d.get('text', '')}")
     if ereignis == "ssh_automatisch":
         return ("SSH nach Ablauf der Zeit vom Server geschlossen" if d.get("ok")
                 else "SSH nach Ablauf der Zeit nicht vollständig geschlossen – der Server versucht es weiter") + (

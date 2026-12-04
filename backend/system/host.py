@@ -282,6 +282,23 @@ AKTIONEN = {
         "beschreibung": "Ausgeschaltet startet der Server keine Dienste von selbst neu und schaltet keine Version zurück – "
                         "für Wartung von Hand. Bitte danach wieder einschalten.",
     },
+    # ---- Automatische Wartung (04.12.2026): nachts alle Ubuntu-Updates samt Docker, Neustart, Zurückspielen bei Fehlern
+    "wartung_einstellen": {
+        "name": "Automatische Wartung einstellen", "bestaetigung": "2fa", "intern": True,
+        "beschreibung": "Ein/Aus, Uhrzeit (täglich oder werktags) und ob der Server danach selbst neu starten darf.",
+    },
+    "wartung_jetzt": {
+        "name": "Automatische Wartung jetzt ausführen", "bestaetigung": "2fa", "intern": True, "warnen": True,
+        "beschreibung": "Sicherung, alle Ubuntu-Updates samt Docker, bei Bedarf Neustart – wie nachts. Läuft EPM danach "
+                        "nicht, spielt der Server die alten Pakete zurück.",
+        "hinweis": "Auf dem Server werden Updates installiert, danach startet er eventuell neu. EPM ist einige Minuten "
+                   "nicht erreichbar – bitte Eingaben vorher speichern.",
+    },
+    "wartung_freigeben": {
+        "name": "Zurückgehaltene Pakete freigeben", "bestaetigung": "einfach", "intern": True,
+        "beschreibung": "Pakete, die nach einem fehlgeschlagenen Update zurückgespielt und festgehalten wurden, wieder "
+                        "freigeben – die nächste Wartung versucht sie erneut.",
+    },
 }
 
 # Aktionen der Seite Administration › Backup (für deren Liste der Tätigkeiten)
@@ -301,11 +318,13 @@ PROTOKOLLE = {
     "db": "Container db (PostgreSQL)", "systemagent": "Systemagent", "backup": "Nächtliche Sicherung",
     "uebertragung": "Übertragung der Sicherungen", "update": "Letztes EPM-Update (/var/log/epm-update.log)",
     "ki-worker": "Container ki-worker (KI-Dienst)", "ki-modell": "Container ki-modell (KI-Modell, llama-server)",
+    "wartung": "Automatische Wartung (/var/log/epm-wartung.log)",
 }
 PROTOKOLL_ZEILEN = (100, 500, 2000)
 LOESCHEN_MAX = 200
 # Nachtrag 10.10.2026: wie im Agenten
 ZEITPLAN_TAGE = ("taeglich", "werktags")
+ZEIT_MUSTER = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 NOTFALL_MUSTER = re.compile(r"^epm-notfall-([0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{7,40})-(\d{4}-\d{2}-\d{2}_\d{4})\.tar$")
 NOTFALL_ALT_TAGE = 30          # älter: Hinweis in der Systemverwaltung
 JOURNAL_GROESSE = ("100M", "200M", "500M", "1G")
