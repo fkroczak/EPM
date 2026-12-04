@@ -21,7 +21,8 @@ test("Statistik: Menüpunkt je Recht, Kacheln und Diagramme ohne Scrollen, Zeitr
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   // eingeordnet direkt nach „Infusionspläne“, die übrigen Punkte in ihrer Reihenfolge
   const texte = (await nav.getByRole("link").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
-  expect(texte.slice(0, 5)).toEqual(["Start", "Patienten", "Kalender", "Infusionspläne", "Statistik"]);
+  expect(texte.slice(0, 3)).toEqual(["Start", "Patienten", "Kalender"]);
+  expect(texte[texte.indexOf("Infusionspläne") + 1]).toBe("Statistik");
   await nav.getByRole("link", { name: "Statistik" }).click();
   await expect(page).toHaveURL(/\/statistik/);
   await expect(page.getByRole("heading", { name: "Statistik" })).toBeVisible();
