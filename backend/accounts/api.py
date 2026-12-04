@@ -673,10 +673,11 @@ def darstellung_speichern(user, werte: dict) -> dict:
 # Klinische Kacheln sind standardmäßig für alle sichtbar außer der Rolle Admin, die Kacheln der Administration
 # (S12–S14) nur für die Rolle Admin. Jede Person kann jede Kachel ein- oder ausblenden; ob sie erscheint, entscheidet
 # zusätzlich das Recht (Sicherung: „Sicherungen verwalten“, Server/Updates/Angemeldet/Hinweis: „Systemverwaltung“,
-# Konten: „Benutzer verwalten“, Zugriffe: „Audit-Log lesen“, Testumgebung: „Testdaten zurücksetzen“).
+# Konten: „Benutzer verwalten“, Zugriffe und Administration · zuletzt: „Audit-Log lesen“, Betrieb: „Systemverwaltung“, Testumgebung: „Testdaten zurücksetzen“).
 KARTEN = {
     "termine": (2, 2, "klinik"), "wieder": (1, 2, "klinik"), "meine": (1, 1, "klinik"), "gewicht": (1, 1, "klinik"),
     "plaene": (1, 1, "klinik"), "pruefen": (1, 1, "klinik"), "aktiv": (2, 1, "klinik"),
+    "betrieb": (1, 1, "admin"), "verlauf": (1, 2, "admin"),
     "sicherung": (2, 1, "admin"), "server": (1, 1, "admin"), "updates": (1, 1, "admin"), "konten": (1, 1, "admin"),
     "angemeldet": (1, 1, "admin"), "hinweis": (1, 1, "admin"), "zugriffe": (1, 1, "admin"),
     "testumgebung": (1, 1, "admin"),

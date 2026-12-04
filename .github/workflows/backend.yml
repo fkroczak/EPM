@@ -92,7 +92,7 @@ jobs:
       # ganze Umgebung statt nur der Downloads: spart das Installieren (~20 s); neu bei geänderten Abhängigkeiten
       - name: Python-Umgebung (Zwischenspeicher)
         id: venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/venv
           key: venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/requirements.txt') }}
@@ -107,7 +107,7 @@ jobs:
           /home/runner/venv/bin/pip freeze > /tmp/versionen.txt
 
       - name: Modelle der zweiten Texterkennung (Zwischenspeicher)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/ocr-modelle
           key: ocr-modelle-${{ hashFiles('backend/scans/modelle/modelle.json') }}
@@ -231,9 +231,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Lockfile erzeugen bzw. bei neuen Paketen ergänzen
         id: npm
@@ -274,9 +274,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
 
       # während die Images gebaut werden: Abhängigkeiten, Browser, Programme für Sicherung und Übertragung
       - name: Vorbereitungen (im Hintergrund)
@@ -300,12 +300,12 @@ jobs:
           sudo systemctl restart docker
           docker info -f '{{.DriverStatus}}'
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
         with:
           driver: docker
 
       - name: Images bauen (Zwischenspeicher)
-        uses: docker/bake-action@v6
+        uses: docker/bake-action@v7
         with:
           source: .
           files: werkzeuge/ci-bilder.hcl

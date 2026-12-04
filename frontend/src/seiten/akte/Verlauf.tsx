@@ -33,6 +33,8 @@ const BEREICHE: { wert: string; text: string }[] = [
   { wert: "medikamente", text: "Medikamente" },
   // Eingriffe der RGC (21.11.2026)
   { wert: "eingriffe", text: "Eingriffe" },
+  // Katheter-Historie (F196)
+  { wert: "katheter", text: "Katheter" }, { wert: "katheter_komplikationen", text: "Katheter-Komplikationen" },
   // weggeklickte Hinweise (F119)
   { wert: "hinweisruhe", text: "Hinweise ausgeblendet" },
 ];
@@ -44,6 +46,8 @@ const BEREICH_EINZELN: Record<string, string> = {
   // Wünsche aus der Praxis vom 06.10.2026 (F112–F117)
   diagnosen: "Diagnose (ICD)", laborbefunde: "Laborbefund", bia_messungen: "BIA-Messung", berichte: "Bericht", korrespondenz: "Schreiben",
   medikamente: "Medikament", faelle: "Fall", falldokumente: "Dokument eines Falls", eingriffe: "Eingriff",
+  // Katheter-Historie (F196)
+  katheter: "Katheter", katheter_komplikationen: "Katheter-Komplikation",
 };
 
 const FELDER: Record<string, string> = {
@@ -101,6 +105,8 @@ const FELDER: Record<string, string> = {
   konsil_beurteilung: "Beurteilung (Konsil)", freitext: "Text des Dokuments", rechnungsnummer: "Rechnungsnummer",
   rechnungsdatum: "Rechnungsdatum", zahlungsziel_tage: "Zahlungsziel (Tage)", unterzeichner: "Unterschrift",
   final_weg: "Weg zur finalen Fassung", final_am: "final am", aus_paket: "aus dem Paket", storno_zu: "storniert Rechnung",
+  // Katheter-Historie (F196)
+  lage: "Lage/Zugang", anlage_am: "Anlagedatum", entfernt_am: "Entfernt am", entfernungsgrund: "Entfernungsgrund",
 };
 /** technische Felder, die sich bei jeder Aktion mitändern */
 const VERBORGEN = new Set(["geaendert_am", "erfasst_am", "angelegt_am", "hochgeladen_am", "freigegeben_am", "freigegeben_von",
@@ -129,7 +135,7 @@ function useWertAnzeige() {
     if (TEXTFELDER.has(feld)) return klartext(wert) || "—";
     if (feld === "versorger") return versorger.data?.find((v) => String(v.id) === wert)?.name ?? wert;
     if (feld === "ansprechpartner") return versorger.data?.flatMap((v) => v.ansprechpartner).find((a) => String(a.id) === wert)?.name ?? wert;
-    if (["katheter", "ort", "typ", "beziehung"].includes(feld) || (feld === "art" && /^\d+$/.test(wert))) return auswahl.data?.find((a) => String(a.id) === wert)?.wert ?? wert;
+    if (["katheter", "ort", "typ", "beziehung", "entfernungsgrund"].includes(feld) || (feld === "art" && /^\d+$/.test(wert))) return auswahl.data?.find((a) => String(a.id) === wert)?.wert ?? wert;
     if (feld === "arzt") return aerzte.data?.find((a) => String(a.id) === wert)?.name ?? wert;
     if (feld === "rolle") return ARZTROLLEN[wert] ?? wert;
     if (feld.endsWith("_praeparat") || feld === "spurenelemente" || feld === "katheterschutz") return praeparate.data?.find((p) => String(p.id) === wert)?.anzeige ?? wert;

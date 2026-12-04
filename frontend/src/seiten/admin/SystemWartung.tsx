@@ -229,6 +229,11 @@ const WARTUNG_ERGEBNIS: Record<WartungLauf["ergebnis"], { text: string; art?: "o
   zurueckgesetzt: { text: "zurückgespielt", art: "warn" }, fehler: { text: "fehlgeschlagen", art: "fehler" },
 };
 
+/** „openssl 3.0.13-0ubuntu3.4“ bzw. für ein Container-Image „postgres:18-alpine (neues Image übersprungen)“ */
+function gesperrtText(g: { name: string; version: string }) {
+  return g.name.startsWith("image:") ? `${g.name.slice(6)} (neues Image übersprungen)` : `${g.name} ${g.version}`;
+}
+
 export function AutoWartungKarte({ daten, offen }: { daten: Uebersicht; offen: Set<string> }) {
   const h = daten.host && daten.host.aktuell ? daten.host : null;
   const w = h?.wartung;
@@ -259,15 +264,15 @@ export function AutoWartungKarte({ daten, offen }: { daten: Uebersicht; offen: S
           ) : null}
           {w.gesperrt.length ? (
             <Meldung art="warn">
-              <span data-testid="wartung-gesperrt">Zurückgehalten nach fehlgeschlagenem Update: {w.gesperrt.map((g) => `${g.name} ${g.version}`).join(", ")}.
+              <span data-testid="wartung-gesperrt">Zurückgehalten nach fehlgeschlagenem Update: {w.gesperrt.map(gesperrtText).join(", ")}.
                 Sie bleiben auf dem alten Stand, bis sie freigegeben werden.</span>
             </Meldung>
           ) : null}
           <dl className="m-0">
             <Zeile label="Zeitplan">{plan}</Zeile>
             <Zeile label="Nächster Lauf">{w.naechster ? zeitpunkt(w.naechster) : "—"}</Zeile>
-            <Zeile label="Ablauf">Sicherung · alte Pakete aufbewahren · alle Updates · EPM prüfen (15 Minuten) · bei Bedarf Neustart und erneut prüfen ·
-              läuft EPM nicht: alte Pakete zurückspielen, festhalten, Hinweis an alle</Zeile>
+            <Zeile label="Ablauf">Sicherung · alte Pakete aufbewahren · alle Updates · EPM prüfen (15 Minuten) · Sicherheitsupdates des
+              PostgreSQL-Images · bei Bedarf Neustart und erneut prüfen · läuft EPM nicht: alten Stand zurückspielen, festhalten, Hinweis an alle</Zeile>
           </dl>
           {w.laeufe.length ? (
             <div className="flex flex-col gap-1" data-testid="wartung-laeufe">
@@ -280,6 +285,7 @@ export function AutoWartungKarte({ daten, offen }: { daten: Uebersicht; offen: S
                     <span className="min-w-0 flex-1">{l.text || (l.ergebnis === "laeuft" ? "…" : "")}{l.art === "von_hand" ? <span className="gedaempft"> · von Hand</span> : null}</span>
                     {l.pakete.length ? <button type="button" className="text-xs underline bg-transparent border-0 p-0 cursor-pointer"
                       aria-expanded={details === l.id} onClick={() => setDetails(details === l.id ? null : l.id)}>{l.pakete.length} Pakete</button> : null}
+                    {l.images?.length ? <span className="text-xs gedaempft">Image {l.images.map((i) => i.image).join(", ")}</span> : null}
                   </div>
                   {details === l.id ? (
                     <table className="tabelle"><tbody>{l.pakete.map((p) => (
@@ -317,7 +323,7 @@ export function AutoWartungKarte({ daten, offen }: { daten: Uebersicht; offen: S
         pfad="system/wartung/jetzt/" daten={daten} knopf="Jetzt ausführen" onZu={() => setJetzt(false)} />
       <AuftragDialog offen={freigeben} titel="Zurückgehaltene Pakete freigeben" aktion={daten.verwaltung?.wartung_freigeben}
         pfad="system/wartung/freigeben/" daten={daten} knopf="Freigeben" onZu={() => setFreigeben(false)}>
-        <Meldung art="warn">Die nächste Wartung installiert {w?.gesperrt.map((g) => g.name).join(", ")} erneut. Geht EPM wieder nicht, spielt der Server sie wieder zurück.</Meldung>
+        <Meldung art="warn">Die nächste Wartung installiert {w?.gesperrt.map((g) => g.name.replace(/^image:/, "")).join(", ")} erneut. Geht EPM wieder nicht, spielt der Server sie wieder zurück.</Meldung>
       </AuftragDialog>
     </Karte>
   );

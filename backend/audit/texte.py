@@ -41,6 +41,24 @@ def gruppe_name(art: str) -> str:
     return GRUPPEN[GRUPPE_JE_ART[art]][0] if art in GRUPPE_JE_ART else ""
 
 
+def stufe(e) -> str:
+    """„fehler“, „warn“ oder „“ – für die Hervorhebung im Audit-Log und auf der Startseite (Administration · zuletzt):
+    fehlgeschlagene Aufträge und Wartungen, Eingriffe der Selbstheilung, gesperrte Anmeldungen."""
+    d = e.details if isinstance(e.details, dict) else {}
+    ereignis = d.get("ereignis")
+    if e.art == A.ANMELDUNG_GESPERRT:
+        return "warn"
+    if ereignis == "abgeschlossen":
+        return "fehler" if d.get("status") == "fehler" else ""
+    if ereignis == "wartung":
+        return {"fehler": "fehler", "zurueckgesetzt": "warn"}.get(d.get("ergebnis"), "")
+    if ereignis in ("heilung", "heilung_rueckfall"):
+        return "warn" if d.get("ok") else "fehler"
+    if ereignis in ("heilung_platte", "passwort_falsch"):
+        return "warn"
+    return ""
+
+
 def _dokument(e) -> str:
     """„Dokument „Titel““ – nach dem endgültigen Löschen (Art. 17 DSGVO) nur noch Nummer, Typ und Prüfsumme."""
     from patienten.loeschung import PLATZHALTER

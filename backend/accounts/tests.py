@@ -368,7 +368,7 @@ class MeinKonto(TestCase):
         self.assertEqual(r.status_code, 200, r.content)
         karten = r.json()["startseite"]["karten"]
         self.assertEqual([k["id"] for k in karten][:2], ["gewicht", "termine"])
-        self.assertEqual(len(karten), 15)  # fehlende Kacheln werden mit ihrem Standard angehängt (S11)
+        self.assertEqual(len(karten), 17)  # fehlende Kacheln werden mit ihrem Standard angehängt (S11)
         self.assertFalse(karten[0]["sichtbar"])
         self.assertEqual((karten[1]["breite"], karten[1]["hoehe"]), (2, 2))  # Standardgröße der Termine
         doppelt = {"karten": [{"id": "termine"}, {"id": "termine"}]}
@@ -875,7 +875,9 @@ class MitarbeiterErweitert(TestCase):
 
         admin = admin_in_allen_firmen(benutzer("admin", Rolle.ADMIN))
         plus = benutzer("plus", Rolle.MITARBEITER_PLUS)
-        self.assertEqual(STANDARD[Rolle.MITARBEITER_PLUS] - STANDARD[Rolle.MITARBEITER], {"plaene_anlegen"})
+        # Festlegung 16.10.2026 (F197): zusätzlich „Statistik ansehen“ ab „Mitarbeiter (erweitert)“
+        self.assertEqual(STANDARD[Rolle.MITARBEITER_PLUS] - STANDARD[Rolle.MITARBEITER],
+                         {"plaene_anlegen", "statistik_ansehen"})
         self.assertTrue(plus.hat_recht("plaene_anlegen"))
         self.assertFalse(plus.hat_recht("plaene_freigeben"))
         c = client_fuer(admin)
