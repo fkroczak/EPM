@@ -53,14 +53,14 @@ test("System: Standard nur Admin, Vertretung je Gruppe freischaltbar und wieder 
 
 test("System: Auslastung und Status vom Systemagenten, Wartung des EPM", async ({ page }) => {
   await page.goto("/admin/system");
-  await expect(page.getByTestId("kennzahl-cpu")).toBeVisible();
-  await expect(page.getByTestId("kennzahl-ram")).toContainText("%");
-  await expect(page.getByTestId("kennzahl-platte")).toContainText("frei von");
+  // Ampeln statt Kennzahlen (04.12.2026: Systemverwaltung in System zusammengelegt)
+  await expect(page.getByTestId("ampel-platte")).toContainText("% belegt");
+  await expect(page.getByTestId("server-karte")).toContainText("Laufzeit seit Neustart");
   // CI: der Systemagent läuft im Probelauf (werkzeuge/ci-stack.sh)
   await expect(page.getByText("Probelauf: Der Systemagent simuliert")).toBeVisible();
   await expect(page.getByTestId("agent-fehlt")).toHaveCount(0);
   await expect(page.getByTestId("container")).toContainText("backend");
-  await expect(page.getByTestId("kennzahl-updates")).toContainText("Paketlisten");
+  await expect(page.getByTestId("ampel-updates")).toContainText("Paketlisten");
   await expect(page.getByTestId("epm-karte")).toContainText("vollständig");
   await expect(page.getByTestId("epm-karte")).toContainText("Tabellen geschützt");
   // Auslastung kompakt (Wunsch 10.10.2026): Kennzahl mit kleinem Verlauf, das große Diagramm erst im Dialog
@@ -208,17 +208,21 @@ test("System: eigener Hinweis an alle Benutzer und Eintrag im Audit-Log", async 
   await expect(page.getByText("Server neu starten angefordert, Beginn in 15 Min., mit Passwort und 2FA bestätigt").first()).toBeVisible();
 });
 
-test("Systemverwaltung: Ampel, häufige Aufgaben, Graph im Dialog; Wartung ohne SSH (Dienste, Software, Zertifikat, Protokolle)", async ({ page }) => {
-  // Wunsch 10.10.2026 (F179): alles aus der Oberfläche, nichts mehr per SSH
-  await page.goto("/");
-  await (await adminNavigation(page)).getByRole("link", { name: "Systemverwaltung" }).click();
-  await expect(page.getByRole("heading", { name: "Systemverwaltung", level: 1 })).toBeVisible();
+test("System-Übersicht: Ampel, Aktionen, Graph im Dialog; Wartung ohne SSH (Dienste, Software, Zertifikat, Protokolle)", async ({ page }) => {
+  // Wunsch 10.10.2026 (F179): alles aus der Oberfläche, nichts mehr per SSH; die frühere Seite „Systemverwaltung“
+  // ist seit 04.12.2026 der Reiter „Übersicht“ von System, /admin leitet dorthin weiter
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/system$/);
+  await expect(page.getByRole("heading", { name: "System", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("kennzahl-cpu")).toHaveCount(0);
   for (const id of ["agent", "dienste", "platte", "updates", "zertifikat", "sicherung", "uebertragung", "auftraege"]) {
     await expect(page.getByTestId(`ampel-${id}`)).toBeVisible();
   }
   await expect(page.getByTestId("ampel-agent")).toHaveAttribute("data-stand", "ok");
   await expect(page.getByTestId("ampel-dienste")).toContainText("laufen");
   await expect(page.getByTestId("aufgaben")).toContainText("Jetzt sichern");
+  await expect(page.getByTestId("aufgaben").getByRole("button", { name: "Server neu starten" })).toBeVisible();
+  await expect(page.getByTestId("aufgaben").getByRole("link")).toHaveCount(0);  // reine Links entfallen, die Reiter decken sie ab
   // Graph klein, groß erst im Dialog
   await page.getByTestId("auslastung-gross").click();
   await expect(page.getByRole("dialog").getByTestId("verlauf")).toBeVisible();
@@ -289,7 +293,7 @@ test("Wartung: Journal aufräumen, alte Versionen löschen (laufende und vorheri
 
 test("Notfallpaket: Ampel, Reiter Notfall, Plan lesen, Paket erstellen (Probelauf)", async ({ page }) => {
   // F188 (10.10.2026): Wiederaufbau ohne Internet, Plan in EPM abrufbar
-  await page.goto("/admin");
+  await page.goto("/admin/system");
   const kachel = page.getByTestId("ampel-notfall");
   await expect(kachel).toBeVisible();
   await expect(kachel).toContainText("Notfallpaket");

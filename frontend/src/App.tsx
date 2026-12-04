@@ -19,10 +19,17 @@ function NichtGefunden() {
 
 /** Seite nur mit dem passenden Recht (die API prüft zusätzlich jede Anfrage). Ohne Recht gibt es die Seite für
  *  diese Person nicht: weiter zur Startseite, ohne Hinweis auf Rechte (Festlegung 01.10.2026). */
-function MitRecht({ recht, children }: { recht: Recht | Recht[]; titel?: string; children: ReactNode }) {
+function MitRecht({ recht, children, sonst = "/" }: { recht: Recht | Recht[]; titel?: string; children: ReactNode; sonst?: string }) {
   const { darf } = useAuth();
   if ((Array.isArray(recht) ? recht : [recht]).some(darf)) return <>{children}</>;
-  return <Navigate to="/" replace />;
+  return <Navigate to={sonst} replace />;
+}
+
+/** /admin war bis 04.12.2026 die Seite „Systemverwaltung“; sie ist im Reiter „Übersicht“ von System aufgegangen.
+ *  Weiter zu System, wer nur „Sicherungen verwalten“ darf, zu Backup – sonst zur Startseite. */
+function AdminWeiche() {
+  const { darf } = useAuth();
+  return <Navigate to={darf("system_verwalten") ? "/admin/system" : darf("backup_verwalten") ? "/admin/backup" : "/"} replace />;
 }
 
 /** Jede Seite als eigene Datei, geladen beim ersten Aufruf (Lighthouse 09.10.2026: vorher ein Paket mit 1,7 MB für
@@ -94,8 +101,8 @@ const router = createBrowserRouter([
       { path: "konto", ...seite(() => import("./seiten/Konto").then(({ Konto }) => <Konto />)) },
       { path: "design", ...seite(() => import("./seiten/Konto").then(({ Design }) => <Design />)) },
       { path: "hilfe", ...seite(() => import("./seiten/Hilfe").then(({ Hilfe }) => <Hilfe />)) },
-      // Systemverwaltung: Zustand auf einen Blick und häufige Aufgaben (Wunsch 10.10.2026, F179)
-      { path: "admin", ...seite(() => import("./seiten/admin/Verwaltung").then(({ Verwaltung }) => <MitRecht recht={["system_verwalten", "backup_verwalten"]} titel="Systemverwaltung"><Verwaltung /></MitRecht>)) },
+      // frühere Systemverwaltung (F179): jetzt Reiter „Übersicht“ von System; nur noch Weiche je nach Recht
+      { path: "admin", element: <AdminWeiche /> },
       { path: "admin/backup", ...seite(() => import("./seiten/admin/Backup").then(({ Backup }) => <MitRecht recht="backup_verwalten" titel="Backup"><Backup /></MitRecht>)) },
       { path: "admin/benutzer", ...seite(() => import("./seiten/admin/Benutzer").then(({ Benutzer }) => <MitRecht recht="benutzer_verwalten" titel="Benutzer"><Benutzer /></MitRecht>)) },
       { path: "admin/vorlagen", ...seite(() => import("./seiten/admin/Vorlagen").then(({ Vorlagen }) => <MitRecht recht="vorlagen_pflegen" titel="Vorlagen"><Vorlagen /></MitRecht>)) },
@@ -103,7 +110,7 @@ const router = createBrowserRouter([
       { path: "admin/abrechnung", ...seite(() => import("./seiten/admin/Abrechnung").then(({ Abrechnung }) => <MitRecht recht="vorlagen_pflegen" titel="Fälle und Abrechnung"><Abrechnung /></MitRecht>)) },
       { path: "admin/vorlagen/dokumente", ...seite(() => import("./seiten/admin/Vorlagen").then(({ Vorlagen }) => <MitRecht recht="vorlagen_pflegen" titel="Dokumentvorlagen"><Vorlagen /></MitRecht>)) },
       { path: "admin/audit-log", ...seite(() => import("./seiten/admin/AuditLog").then(({ AuditLog }) => <MitRecht recht="audit_lesen" titel="Audit-Log"><AuditLog /></MitRecht>)) },
-      { path: "admin/system", ...seite(() => import("./seiten/admin/System").then(({ System }) => <MitRecht recht="system_verwalten" titel="System"><System /></MitRecht>)) },
+      { path: "admin/system", ...seite(() => import("./seiten/admin/System").then(({ System }) => <MitRecht recht="system_verwalten" titel="System" sonst="/admin"><System /></MitRecht>)) },
       { path: "admin/ki", ...seite(() => import("./seiten/admin/KiVerwaltung").then(({ KiVerwaltung }) => <MitRecht recht="ki_verwalten" titel="KI (Experimentell)"><KiVerwaltung /></MitRecht>)) },
       { path: "admin/import", ...seite(() => import("./seiten/admin/import/Import").then(({ Import }) => <MitRecht recht="altdaten_importieren" titel="Import"><Import /></MitRecht>)) },
       { path: "*", element: <NichtGefunden /> },

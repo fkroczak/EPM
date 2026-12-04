@@ -130,7 +130,7 @@ export function ServerKachel() {
           </>
         )}
       </KachelInhalt>
-      <KachelFuss zu="/admin">Zur Systemverwaltung</KachelFuss>
+      <KachelFuss zu="/admin/system">Zu System</KachelFuss>
     </>
   );
 }

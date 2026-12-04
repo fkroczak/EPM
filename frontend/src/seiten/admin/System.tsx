@@ -29,9 +29,13 @@ import { useZweiterFaktor } from "@/components/ZweiterFaktor";
 import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
+import { Begriff } from "@/components/ui/Begriff";
 import { Reiter, ReiterInhalt, useReiter } from "@/components/ui/reiter";
 import type { ReiterEintrag } from "@/components/ui/reiter";
 import { AuslastungKarte } from "./auslastung";
+import { Ampeln } from "./SystemAmpeln";
+import { Rueckfrage } from "./Backup";
+import type { Daten as BackupDaten } from "./Backup";
 import { AufraeumenKarte, AutoWartungKarte, DiensteKarte, HeilungKarte, NotfallBereich, ProtokolleBereich, SoftwareBereich, UhrKarte, ZertifikatBereich } from "./SystemWartung";
 import { ZugangBereich } from "./SystemZugang";
 import type { ZugangStand } from "./SystemZugang";
@@ -169,32 +173,6 @@ export function anteil(belegt: number | null | undefined, gesamt: number | null 
 export function stufe(p: number | null): "ok" | "warn" | "fehler" {
   return p == null || p < 75 ? "ok" : p < 90 ? "warn" : "fehler";
 }
-const STUFE_TEXT = { ok: "in Ordnung", warn: "hoch", fehler: "kritisch" };
-
-/** Kennzahl mit Balken: Status nie nur über Farbe (Text „hoch“/„kritisch“ und Symbol) */
-function Kennzahl({ titel, wert, unter, prozent, testid }: { titel: string; wert: ReactNode; unter?: ReactNode; prozent?: number | null;
-  testid?: string }) {
-  const s = stufe(prozent ?? null);
-  return (
-    <Karte className="px-4 py-3 flex flex-col gap-1.5 min-w-0" data-testid={testid}>
-      <span className="text-[0.8125rem] gedaempft">{titel}</span>
-      <span className="text-[1.375rem] font-semibold num leading-tight">{wert}</span>
-      {prozent != null ? (
-        <div className="flex items-center gap-2">
-          <div className="grow h-1.5 rounded-full bg-fein overflow-hidden" role="meter" aria-valuemin={0} aria-valuemax={100}
-            aria-valuenow={prozent} aria-label={`${titel}: ${prozent} %`}>
-            <div className={cx("h-full rounded-full", s === "ok" ? "bg-akzent" : s === "warn" ? "bg-warn" : "bg-fehler")}
-              style={{ width: `${Math.min(100, Math.max(2, prozent))}%` }} />
-          </div>
-          {s !== "ok" ? <span className={cx("text-xs flex items-center gap-1", s === "warn" ? "text-warn" : "text-fehler")}>
-            <Icon name="warnung" groesse={12} />{STUFE_TEXT[s]}</span> : null}
-        </div>
-      ) : null}
-      {unter ? <span className="text-xs gedaempft">{unter}</span> : null}
-    </Karte>
-  );
-}
-
 function Zeile({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[minmax(8.125rem,42%)_1fr] gap-3 py-1 text-sm border-b border-rand last:border-b-0">
@@ -708,6 +686,12 @@ function TexterkennungKarte({ t }: { t: NonNullable<Uebersicht["epm"]["texterken
 
 export function System() {
   const ich = useIch();
+  const { darf } = useAuth();
+  // Sicherung in Ampel und Aktionen nur mit Recht „Sicherungen verwalten“ (früher Seite „Systemverwaltung“)
+  const backupRecht = darf("backup_verwalten");
+  const backup = useQuery({ queryKey: ["backup"], queryFn: () => api<BackupDaten>("backup/", { hintergrund: true }), refetchInterval: 60_000,
+    enabled: backupRecht, retry: false });
+  const [sichern, setSichern] = useState(false);
   const daten = useQuery({ queryKey: ["system", "uebersicht"], queryFn: () => api<Uebersicht>("system/uebersicht/", { hintergrund: true }), refetchInterval: 60_000 });
   const auftraege = useQuery({
     queryKey: ["system", "auftraege"],
@@ -756,7 +740,15 @@ export function System() {
   const laufzeit = h?.laufzeit_s ?? d.container.laufzeit_s;
   const updates = h?.updates;
   const sicherung = h?.sicherung;
-  const letzteSicherungAlt = sicherung?.letzte_am ? Date.now() - new Date(sicherung.letzte_am).getTime() > 36 * 3600 * 1000 : true;
+  const sicherungLaeuft = !!backup.data?.auftraege.some((a) => a.offen && a.aktion === "sicherung");
+  /** echte Aktionen der Übersicht; alles andere steht in den Reitern */
+  const aktionKnopf = (code: string, text: string) => {
+    const a = d.aktionen.find((x) => x.code === code);
+    if (!a) return null;
+    const laeuft = offen.has(`server:${code}`);
+    return <Knopf klein variante={a.bestaetigung === "2fa" ? "dng" : "sec"} disabled={!a.erlaubt || !d.agent.verzeichnis || laeuft}
+      laedt={laeuft} onClick={() => setWahl({ art: "server", aktion: a })}>{text}</Knopf>;
+  };
 
   const offeneFehler = (auftraege.data ?? []).filter((a) => a.status === "fehler" && Date.now() - Date.parse(a.angefordert_am) < 86400_000).length;
   const zt = h?.zertifikat?.tage;
@@ -781,8 +773,9 @@ export function System() {
   const updateAktion = d.aktionen.find((a) => a.code === "epm_update");
 
   return (
-    <Seite pfad={[{ text: "Administration", zu: "/admin" }, { text: "System" }]}>
-      <Seitenkopf titel="System" unter="Server und EPM: Zustand, Wartung, Software, Zertifikat und Protokolle – ohne SSH. Standardmäßig nur für die Administration (Vertretung unter Benutzer › Rechte)."
+    <Seite pfad={[{ text: "Administration" }, { text: "System" }]}>
+      <Seitenkopf titel="System" unter={<>Server und EPM: Zustand, Wartung, Software, Zertifikat und Protokolle – ohne SSH, ausgeführt vom{" "}
+        <Begriff name="systemagent">Systemagenten</Begriff> auf dem Server. Standardmäßig nur für die Administration (Vertretung unter Benutzer › Rechte).</>}
         rechts={<Knopf icon="neustart" laedt={daten.isFetching} onClick={() => { void daten.refetch(); void auftraege.refetch(); void qc.invalidateQueries({ queryKey: ["system", "verlauf"] }); }}>
           Neu laden</Knopf>} />
       {/* laufende Tätigkeiten mit geschätztem Fortschritt (Wunsch 08.10.2026) */}
@@ -809,23 +802,22 @@ export function System() {
 
       {reiter === "uebersicht" ? (
         <ReiterInhalt testid="reiter-uebersicht">
-        <div className="stapel grid grid-cols-2 lg:grid-cols-3 hd:grid-cols-6 gap-3" data-testid="kennzahlen">
-          <Kennzahl titel="CPU" testid="kennzahl-cpu" prozent={cpu} wert={cpu != null ? `${zahl(cpu, 0)} %` : last ? zahl(last[0]) : "—"}
-            unter={`Last ${last ? last.map((x) => zahl(x)).join(" · ") : "—"} bei ${kerne ?? "?"} Kernen`} />
-          <Kennzahl titel="Arbeitsspeicher" testid="kennzahl-ram" prozent={ram} wert={ram != null ? `${ram} %` : "—"}
-            unter={sp?.gesamt ? `${dateigroesse((sp.gesamt ?? 0) - (sp.verfuegbar ?? 0))} von ${dateigroesse(sp.gesamt)}` : undefined} />
-          <Kennzahl titel={`Platte (${daten_platte?.bezeichnung ?? "Daten"})`} testid="kennzahl-platte" prozent={platte}
-            wert={platte != null ? `${platte} %` : "—"} unter={daten_platte ? `${dateigroesse(daten_platte.frei)} frei von ${dateigroesse(daten_platte.gesamt)}` : undefined} />
-          <Kennzahl titel="Laufzeit seit Neustart" wert={dauer(laufzeit)} unter={h?.system ?? undefined} />
-          <Kennzahl titel="Ubuntu-Updates" testid="kennzahl-updates"
-            wert={updates?.verfuegbar ? zahl(updates.anzahl ?? 0) : "—"}
-            unter={updates?.verfuegbar ? <>{updates.sicherheit ? <span className="text-fehler font-medium">{updates.sicherheit} Sicherheitsupdates · </span> : null}
-              Paketlisten {relativ(updates.listen_am, true)}{h?.wartung?.naechster ? <> · automatisch {relativ(h.wartung.naechster, true)}</> : null}</>
-              : h ? updates?.hinweis || "nicht ermittelt" : "kommt vom Systemagenten"} />
-          <Kennzahl titel="Letzte Sicherung" wert={sicherung?.letzte_am ? relativ(sicherung.letzte_am, true) : "—"}
-            unter={sicherung?.letzte_am ? <>{dateigroesse(sicherung.letzte_groesse ?? 0)} · {zahl(sicherung.anzahl)} Sicherungen
-              {letzteSicherungAlt ? <span className="text-warn"> · älter als 36 h</span> : null}</> : h ? "keine Sicherung gefunden" : "kommt vom Systemagenten"} />
-        </div>
+          {backupRecht ? <Fehleranzeige fehler={backup.error} /> : null}
+          {/* Ampeln statt Kennzahlen (früher Seite „Systemverwaltung“, zusammengelegt 04.12.2026) */}
+          <Ampeln sys={d} backup={backup.data} auftraege={auftraege.data ?? []} />
+          <Karte className="px-5 py-4 flex flex-col gap-3" data-testid="aufgaben">
+            <KartenKopf titel="Aktionen" unter="Gefährliches verlangt Passwort und zweiten Faktor; alles steht im Audit-Log. Alles Weitere steht in den Reitern." />
+            <span className="text-xs gedaempft">Ubuntu: {updates?.verfuegbar ? `${zahl(updates.anzahl ?? 0)} Updates ausstehend` : "—"} · EPM: Version {d.epm.version}</span>
+            <div className="flex gap-2 flex-wrap">
+              {backupRecht && backup.data ? (
+                <Knopf klein icon="backup" laedt={sicherungLaeuft} disabled={sicherungLaeuft || !backup.data.agent.verzeichnis}
+                  onClick={() => setSichern(true)}>Jetzt sichern</Knopf>
+              ) : null}
+              {aktionKnopf("updates_installieren", "Ubuntu-Updates")}
+              {aktionKnopf("epm_update", "EPM aktualisieren")}
+              {aktionKnopf("server_neustart", "Server neu starten")}
+            </div>
+          </Karte>
 
           {/* Karten im Raster (S16, Entwurf 2: ab 1440 px 2, ab 1920 px 3, ab 2560 px 4 Spalten); Breite und Höhe jeder
               Karte über das Größen-Menü einstellbar, je Person gespeichert (Fehlerliste 02.10.2026, 4.1) */}
@@ -837,6 +829,11 @@ export function System() {
               <dl className="m-0">
                 <Zeile label="Rechner">{h?.rechner ?? "—"}</Zeile>
                 <Zeile label="Betriebssystem">{h?.system ?? "—"}{h?.kernel ? <span className="gedaempft"> · Kernel {h.kernel}</span> : null}</Zeile>
+                <Zeile label="CPU">Last {last ? last.map((x) => zahl(x)).join(" · ") : "—"} bei {kerne ?? "?"} Kernen</Zeile>
+                <Zeile label="Laufzeit seit Neustart">{dauer(laufzeit)}</Zeile>
+                <Zeile label="Letzte Sicherung">{sicherung?.letzte_am ? <>{relativ(sicherung.letzte_am, true)} · {dateigroesse(sicherung.letzte_groesse ?? 0)}
+                  {" "}· {zahl(sicherung.anzahl)} Sicherungen{Date.now() - new Date(sicherung.letzte_am).getTime() > 36 * 3600 * 1000
+                    ? <span className="text-warn"> · älter als 36 h</span> : null}</> : h ? "keine Sicherung gefunden" : "kommt vom Systemagenten"}</Zeile>
                 <Zeile label="Swap">{sp?.swap_gesamt ? `${dateigroesse((sp.swap_gesamt ?? 0) - (sp.swap_frei ?? 0))} von ${dateigroesse(sp.swap_gesamt)} belegt` : "keiner"}</Zeile>
                 {platten.map((p) => (
                   <Zeile key={p.pfad} label={`Platte ${p.bezeichnung}`}><span className="num">{dateigroesse(p.frei)}</span> frei von {dateigroesse(p.gesamt)}
@@ -959,6 +956,10 @@ export function System() {
       <span className="text-xs gedaempft">Angemeldet als {ich.anzeigename}. Werte vom Server werden jede Minute aktualisiert.</span>
       <AusfuehrenDialog wahl={wahl} daten={d} onZu={() => setWahl(null)} />
       <LeerenDialog offen={leeren} daten={d} onZu={() => setLeeren(false)} />
+      {backup.data ? (
+        <Rueckfrage offen={sichern} titel="Sicherung jetzt erstellen" knopf="Jetzt sichern" pfad="backup/jetzt/" onZu={() => setSichern(false)}
+          text={<p className="m-0">Datenbank, Dokumente und Löschliste werden jetzt gesichert – wie die nächtliche Sicherung. EPM bleibt dabei erreichbar.</p>} />
+      ) : null}
     </Seite>
   );
 }
