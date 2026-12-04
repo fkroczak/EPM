@@ -2,14 +2,10 @@
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api, apiDatei } from "@/lib/api";
-import { datum } from "@/lib/format";
+import { dateigroesse, datum } from "@/lib/format";
 import type { Anlage } from "@/lib/typen";
 import { Chip, Eingabe, Fehleranzeige, Feld, Karte, Knopf, Laden, Meldung } from "@/components/ui/basis";
 import { useHinweis } from "@/components/ui/hinweise";
-
-function groesse(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
 
 export function useAnlagen(alle = false) {
   return useQuery({ queryKey: ["anlagen", alle], queryFn: () => api<Anlage[]>(`anlagen/${alle ? "?alle=1" : ""}`) });
@@ -62,7 +58,7 @@ export function AnlagenBereich() {
             <li key={a.id} className="py-2.5 flex items-center gap-3 flex-wrap">
               <div className="flex flex-col min-w-0 flex-1">
                 <span className="font-medium">{a.name} {a.aktiv ? null : <Chip>deaktiviert</Chip>}</span>
-                <span className="text-xs gedaempft">{[a.beschreibung, a.dateiname, groesse(a.groesse),
+                <span className="text-xs gedaempft">{[a.beschreibung, a.dateiname, dateigroesse(a.groesse),
                   a.mitgeliefert ? "mitgeliefert" : `${datum(a.hochgeladen_am)}${a.hochgeladen_von ? ` · ${a.hochgeladen_von}` : ""}`]
                   .filter(Boolean).join(" · ")}</span>
               </div>

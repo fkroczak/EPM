@@ -3,21 +3,18 @@
  *
  * Links die Fassungen mit Datum, rechts der Text: Die aktuelle Fassung ist bearbeitbar, ältere sind nur lesbar.
  * Jede gespeicherte Fassung bleibt mit Person, Datum und Uhrzeit erhalten; gelöscht wird nichts.
- *
- * ``Textkopf`` ist der Einzeleintrag für Reiter, die den Text neben anderen Einträgen führen (Diagnosen ›
- * Notizen); ``TextfassungsListe`` ist die ganze Spalte für Reiter, die nur aus einem Text bestehen.
  */
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiFehler } from "@/lib/api";
-import { datum, uhrzeit, zeitpunkt } from "@/lib/format";
+import { zeitpunkt } from "@/lib/format";
 import type { Patient } from "@/lib/typen";
 import { Fehleranzeige, Knopf, Laden } from "@/components/ui/basis";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Editor, Richtext } from "@/components/Editor";
 import { useAkte } from "./Akte";
-import { Detail, Eintrag } from "./Aktenseite";
+import { Detail } from "./Aktenseite";
 
 export type Textfeld = "diagnose" | "therapie" | "empfehlung" | "befunde" | "bemerkung";
 type Fassung = { version: number; zeitpunkt: string; person: string | null; text: string };
@@ -34,45 +31,6 @@ export function useFassungen(feld: Textfeld, an = true) {
     queryFn: () => api<Fassungen>(`patienten/${patient.id}/versionen/?feld=${feld}`),
     enabled: an,
   });
-}
-
-/** Ein Eintrag in der Liste links für einen Text, der neben anderen Einträgen steht (Diagnosen › Notizen). */
-export function Textkopf({ feld, titel, aktiv, onWahl }: {
-  feld: Textfeld; titel?: string; aktiv: boolean; onWahl: () => void;
-}) {
-  const { patient } = useAkte();
-  const v = patient.kopf?.versionen[feld];
-  return (
-    <Eintrag aktiv={aktiv} onWahl={onWahl}
-      datum={v ? datum(v.zeitpunkt) : "—"}
-      merkmal={v ? <span className="text-xs gedaempft">Fassung {v.version}</span> : null}
-      zeile={titel ?? TITEL[feld]}
-      unten={v ? (v.person ?? "") : "noch nicht bearbeitet"} />
-  );
-}
-
-/** Die ganze linke Spalte für einen Reiter, der nur aus einem Text besteht (Therapie, Empfehlung). */
-export function TextfassungsListe({ feld, gewaehlt, onWahl }: {
-  feld: Textfeld; gewaehlt: number | null; onWahl: (version: number) => void;
-}) {
-  const daten = useFassungen(feld);
-  const liste = daten.data?.fassungen ?? [];
-  if (daten.isPending) return <Laden />;
-  if (!liste.length) {
-    return <Eintrag aktiv onWahl={() => undefined} datum="—" zeile={TITEL[feld]} unten="noch nicht bearbeitet" />;
-  }
-  const aktuell = liste[0].version;
-  return (
-    <>
-      {liste.map((f) => (
-        <Eintrag key={f.version} aktiv={(gewaehlt ?? aktuell) === f.version} onWahl={() => onWahl(f.version)}
-          datum={datum(f.zeitpunkt)}
-          merkmal={f.version === aktuell ? <span className="text-xs gedaempft">aktuell</span> : null}
-          zeile={`Fassung ${f.version}`}
-          unten={`${uhrzeit(f.zeitpunkt)} Uhr · ${f.person ?? "—"}`} />
-      ))}
-    </>
-  );
 }
 
 /**

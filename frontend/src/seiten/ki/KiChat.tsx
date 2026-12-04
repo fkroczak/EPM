@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, abfrage, alle, api } from "@/lib/api";
-import { datum, nummer, zeitpunkt } from "@/lib/format";
+import { dateigroesse, datum, nummer, zeitpunkt } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import type { KiStand } from "@/lib/ki";
 import type { Dokument, PatientZeile } from "@/lib/typen";
@@ -143,7 +143,7 @@ export function KiChat() {
           {anhaenge ? (
             <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5" aria-label="Anhänge" data-testid="ki-chat-anhaenge-neu">
               {dateien.map((d, i) => (
-                <li key={`d${i}`}><AnhangChip name={d.name} zusatz={groesse(d.size)} onWeg={() => setDateien(dateien.filter((_, j) => j !== i))} /></li>))}
+                <li key={`d${i}`}><AnhangChip name={d.name} zusatz={dateigroesse(d.size)} onWeg={() => setDateien(dateien.filter((_, j) => j !== i))} /></li>))}
               {aktenDoks.map((d) => (
                 <li key={`a${d.id}`}><AnhangChip name={d.titel} zusatz={d.patient} onWeg={() => setAktenDoks(aktenDoks.filter((x) => x.id !== d.id))} /></li>))}
             </ul>
@@ -167,10 +167,6 @@ export function KiChat() {
         onWahl={(d) => setAktenDoks(aktenDoks.some((x) => x.id === d.id) ? aktenDoks.filter((x) => x.id !== d.id) : [...aktenDoks, d])} />
     </div>
   );
-}
-
-function groesse(bytes: number) {
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 function AnhangChip({ name, zusatz, onWeg }: { name: string; zusatz?: string; onWeg?: () => void }) {

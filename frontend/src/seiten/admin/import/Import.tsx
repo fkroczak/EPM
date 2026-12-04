@@ -48,7 +48,7 @@ function Zaehltabelle({ zahlen }: { zahlen: Zahlen }) {
       <tbody>
         {zeilen.map(([name, z]) => z ? (
           <tr key={name}>
-            <td className="td font-medium">{name}{name === "Patienten" && z.abgeschlossen ? <span className="font-normal gedaempft"> · {z.abgeschlossen} als abgeschlossene Akten</span> : null}</td>
+            <td className="td font-medium">{name}{name === "Patienten" && z.abgeschlossen ? <span className="font-normal gedaempft"> · {zahl(z.abgeschlossen)} als abgeschlossene Akten</span> : null}</td>
             <td className="td num text-right">{zahl(z.alt)}</td>
             <td className="td num text-right">{zahl(z.neu)}</td>
             <td className="td text-[0.8125rem]">{Object.entries(z.nicht ?? {}).map(([k, n]) => `${zahl(n)} ${NICHT[k] ?? k}`).join(" · ") || "—"}</td>
@@ -57,8 +57,8 @@ function Zaehltabelle({ zahlen }: { zahlen: Zahlen }) {
         <tr>
           <td className="td font-medium">Neu angelegt</td>
           <td className="td" colSpan={3}>
-            <span className="text-[0.8125rem]">{zahlen.benutzer?.neu ?? 0} Benutzer ({zahlen.benutzer?.konten ?? 0} Konten) · {zahlen.versorger?.neu ?? 0} Versorger ·{" "}
-              {zahlen.versorger?.ansprechpartner_neu ?? 0} Ansprechpartner · {zahlen.auswahlwerte_neu ?? 0} Katheter in der Auswahlliste · {zahlen.praeparate_neu ?? 0} Präparate</span>
+            <span className="text-[0.8125rem]">{zahl(zahlen.benutzer?.neu ?? 0)} Benutzer ({zahl(zahlen.benutzer?.konten ?? 0)} Konten) · {zahl(zahlen.versorger?.neu ?? 0)} Versorger ·{" "}
+              {zahl(zahlen.versorger?.ansprechpartner_neu ?? 0)} Ansprechpartner · {zahl(zahlen.auswahlwerte_neu ?? 0)} Katheter in der Auswahlliste · {zahl(zahlen.praeparate_neu ?? 0)} Präparate</span>
           </td>
         </tr>
       </tbody>
@@ -95,8 +95,8 @@ function LaufErgebnis({ lauf }: { lauf: Lauf }) {
           {lauf.art_name} vom {zeitpunkt(lauf.begonnen_am)}: {lauf.erfolgreich ? "erfolgreich" : "nicht erfolgreich"}
           {lauf.art === "probelauf" && lauf.erfolgreich ? " – es wurde nichts gespeichert" : ""}</span>
         {lauf.fehler ? <span className="whitespace-pre-line text-[0.8125rem]">{lauf.fehler}</span> : null}
-        {g ? <span className="text-[0.8125rem]">Geschrieben{lauf.art === "probelauf" ? " und wieder zurückgerollt" : ""}: {g.patienten} Akten ({g.abgeschlossen} abgeschlossen) · {g.gewichte} Gewichte ·{" "}
-          {g.kontakte} Kontakte · {g.plaene} Infusionspläne · {g.benutzer} Benutzer · {g.versorger} Versorger · {g.praeparate} Präparate</span> : null}
+        {g ? <span className="text-[0.8125rem]">Geschrieben{lauf.art === "probelauf" ? " und wieder zurückgerollt" : ""}: {zahl(g.patienten)} Akten ({zahl(g.abgeschlossen)} abgeschlossen) · {zahl(g.gewichte)} Gewichte ·{" "}
+          {zahl(g.kontakte)} Kontakte · {zahl(g.plaene)} Infusionspläne · {zahl(g.benutzer)} Benutzer · {zahl(g.versorger)} Versorger · {zahl(g.praeparate)} Präparate</span> : null}
       </div>
       <Zaehltabelle zahlen={lauf.zahlen} />
       {lauf.protokoll ? <Protokoll zeilen={lauf.protokoll} /> : null}

@@ -98,8 +98,6 @@ export const ABSCHLUSSANLAESSE: Record<string, string> = {
 
 export const GESCHLECHTER: Record<string, string> = { w: "weiblich", m: "männlich", d: "divers", "": "—" };
 
-export const NICKEL: Record<string, string> = { ja: "ja", nein: "nein", unbekannt: "unbekannt" };
-
 /** Protonenpumpenhemmer als Kurzinfusion; Codes wie im Altsystem (Feld pantozol) */
 export const PROTONENPUMPENHEMMER: [number, string][] = [[0, "kein"], [1, "Pantozol® 40 mg"], [3, "Pantozol® 20 mg"], [2, "Nexium®"]];
 /** Gabezeiten als Bitmaske wie im Altsystem (Feld panzeit): morgens 4, mittags 2, abends 1 */
