@@ -55,7 +55,7 @@ WORKDIR /app
 COPY --from=quelle --chown=root:root /app /app
 # pip braucht EPM im Betrieb nicht; seine mitgelieferten Bibliotheken (urllib3, msgpack, pkg_resources) hinken oft hinterher
 # und tauchen sonst als Schwachstellen auf. Die installierten Versionen stehen in /opt/venv/versionen.txt.
-RUN python -m pip uninstall -y -q pip && /opt/venv/bin/python -m pip uninstall -y -q pip
+RUN /usr/local/bin/python -m pip uninstall -y -q pip && /opt/venv/bin/python -m pip uninstall -y -q pip
 RUN sed -i "s/\r$//" /app/entrypoint.sh \
  && python -m compileall -q /app /opt/venv \
  && mkdir -p /app/staticfiles && chown 10001:10001 /app/staticfiles \
