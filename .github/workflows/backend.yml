@@ -92,7 +92,7 @@ jobs:
       # ganze Umgebung statt nur der Downloads: spart das Installieren (~20 s); neu bei geänderten Abhängigkeiten
       - name: Python-Umgebung (Zwischenspeicher)
         id: venv
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/venv
           key: venv-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/requirements.txt') }}
@@ -107,7 +107,7 @@ jobs:
           /home/runner/venv/bin/pip freeze > /tmp/versionen.txt
 
       - name: Modelle der zweiten Texterkennung (Zwischenspeicher)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/ocr-modelle
           key: ocr-modelle-${{ hashFiles('backend/scans/modelle/modelle.json') }}
@@ -231,7 +231,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
 
@@ -274,7 +274,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
 
