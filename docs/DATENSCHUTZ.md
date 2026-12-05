@@ -188,10 +188,14 @@ Programm. Erledigtes bitte mit Datum abhaken (`[x] … – erledigt TT.MM.JJJJ`)
 - [ ] 3. Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO) um EPM ergänzen: Zwecke, Kategorien, Empfänger
   (Versorger, Praxis), Auftragsverarbeiter (Netcup, Hetzner), Löschfristen.
 - [ ] 4. Geheimhaltungsverpflichtung der Dienstleister (O6) klären.
-- [ ] 5. Sicherungs-Passwort unter Administration › Backup festlegen, Passwortblatt drucken und im Tresor verwahren;
-  Aufbewahrung auf NAS/Nextcloud festlegen (O7). **Im Betrieb zusätzlich:** eine Sicherung zur Probe wiederherstellen
-  (auf der Test-VM, nicht auf dem Produktivserver) und das Datum hier vermerken.
-- [ ] 6. Nach dem Import der Altdaten (F65): Altsystem abschalten und seine Daten löschen – Datenbank, Dumps, Kopien auf
+- [ ] 5. Sicherung:
+  - [x] Sicherungs-Passwort unter Administration › Backup festgelegt – erledigt (bestätigt 05.12.2026).
+  - [ ] Passwortblatt drucken und im Tresor verwahren.
+  - [ ] Aufbewahrung auf NAS/Nextcloud festlegen (O7).
+  - [ ] Eine Sicherung zur Probe wiederherstellen (auf der Test-VM, nicht auf dem Produktivserver), Datum hier vermerken.
+- [ ] 6. **Import der Altdaten durchgeführt (bestätigt 05.12.2026).** Offen: „Abschließen“ im Import, Ordner
+  `data/import/PatData` löschen, Altsystem abschalten und löschen (siehe unten).
+  Nach dem Import der Altdaten (F65): Altsystem abschalten und seine Daten löschen – Datenbank, Dumps, Kopien auf
   Arbeitsrechnern und die Test-VM. Solange dort Daten liegen, gelten Löschungen in EPM dort nicht.
   Im EPM selbst liegt der Dump (mit den Daten aller Patienten des Altsystems, auch der nicht übernommenen und der dort
   gelöschten) bis zum „Abschließen“ in der Datenbank; mit dem Abschließen werden Dump, Zuordnungen und die Nummern in
@@ -201,7 +205,8 @@ Programm. Erledigtes bitte mit Datum abhaken (`[x] … – erledigt TT.MM.JJJJ`)
   NAS aus der Nextcloud spiegelt, folgt deren Einstellung). Wird später eine Sicherung aus der Zeit vor dem Abschließen
   zurückgespielt, sind Dump und Zuordnungen wieder da und die Übernahme gilt wieder als vorläufig – dann erneut
   „Abschließen“. Kennwörter des Altsystems werden nie gespeichert.
-- [ ] 7. Ende der Testphase: Administration › System › „Datenbank leeren“ entfernt alle Akten, Dokumente, Versorger,
+- [x] 7. Ende der Testphase – erledigt mit dem Import der Altdaten (bestätigt 05.12.2026; der Import setzt eine
+  Datenbank ohne echte Akten aus der Testphase voraus, U27): Administration › System › „Datenbank leeren“ entfernt alle Akten, Dokumente, Versorger,
   Ärzte, nicht ausgewählte Benutzer und das Audit-Log (Festlegung 03.10.2026, F107). Die Sicherung, die der Server davor
   anlegt, enthält den Stand der Testphase und läuft wie jede andere nach der Aufbewahrung ab.
   **Seit dem Go-live nicht mehr ausführen** – es würde die echten Akten löschen.
