@@ -176,30 +176,38 @@ Löschungen zurück, die nach dieser Sicherung lagen.
 | O9 | Nachweis bei Freigabe per Telefon oder persönlich | bei E-Mail und schriftlich ist der Nachweis Pflicht; bei Telefon/persönlich gibt es kein Schriftstück. Der genannte Mediziner wird von EPM nicht benachrichtigt – er sieht den Plan mit Vermerk in der Akte, im Verlauf und im Audit-Log | ohne Nachweis möglich, Weg und Datum stehen im Vermerk |
 | O11 | Statistik: Reicht k = 5 mit Rundung des Bestands? Sollen frei gewählte Zeiträume eingeschränkt werden (z. B. nur ganze Monate)? | Differenzangriffe über viele, sich überlappende frei gewählte Zeiträume lassen sich mit Zellunterdrückung allein nicht ausschließen; die Stiftung bzw. der/die Datenschutzbeauftragte sollte die Regel bestätigen | k = 5, „< 5“ und Rundung des Bestands auf 5 (F193); freie Zeiträume tagesgenau; jeder Export im Audit-Log |
 
-## 6. Vor der Inbetriebnahme (organisatorisch, nicht im Programm)
+## 6. Inbetriebnahme – Nachweise (EPM produktiv, Stand 05.12.2026)
 
-1. Antwort der Stiftung zu O1 einholen; Aufbewahrung in Vorlagen › Grenzwerte danach bestätigen oder anpassen.
-2. Die drei Vordrucke ausfüllen, rechtlich prüfen lassen und veröffentlichen (Vorlagen › Dokumentvorlagen).
-3. Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO) um EPM ergänzen: Zwecke, Kategorien, Empfänger (Versorger,
-   Praxis), Auftragsverarbeiter (Netcup, Hetzner), Löschfristen.
-4. Geheimhaltungsverpflichtung der Dienstleister (O6) klären.
-5. Sicherungs-Passwort unter Administration › Backup festlegen, Passwortblatt drucken und im Tresor verwahren; Aufbewahrung auf NAS/Nextcloud festlegen (O7).
-6. Nach dem Import der Altdaten (F65): Altsystem abschalten und seine Daten löschen – Datenbank, Dumps, Kopien auf
-   Arbeitsrechnern und die Test-VM. Solange dort Daten liegen, gelten Löschungen in EPM dort nicht.
-   Im EPM selbst liegt der Dump (mit den Daten aller Patienten des Altsystems, auch der nicht übernommenen und der dort
-   gelöschten) bis zum „Abschließen“ in der Datenbank; mit dem Abschließen werden Dump, Zuordnungen und die Nummern in
-   den Importprotokollen gelöscht. Getrennt zu löschen bleiben: der Dokumentenordner `data/import/PatData` auf dem
-   Server und Sicherungen aus der Zeit vor dem Abschließen (auf dem Server laufen sie nach 30 Tagen ab, im
-   Übertragungsziel entfernt der Server sie nach dessen Aufbewahrung – Standard 30 Tage, Festlegung 03.10.2026; was die
-   NAS aus der Nextcloud spiegelt, folgt deren Einstellung). Wird später eine Sicherung aus der Zeit vor dem Abschließen
-   zurückgespielt, sind Dump und Zuordnungen wieder da und die Übernahme gilt wieder als vorläufig – dann erneut
-   „Abschließen“. Kennwörter des Altsystems werden nie gespeichert.
-7. Ende der Testphase: Administration › System › „Datenbank leeren“ entfernt alle Akten, Dokumente, Versorger, Ärzte,
-   nicht ausgewählte Benutzer und das Audit-Log (Festlegung 03.10.2026, F107). Die Sicherung, die der Server davor
-   anlegt, enthält den Stand der Testphase und läuft wie jede andere nach der Aufbewahrung ab.
-8. Freigabe-E-Mails für Infusionspläne: nur Patienten- und Plannummer nennen, keine Namen oder Diagnosen.
-9. Bestehende Patienten: vorhandene Einwilligungen und Schweigepflichtentbindungen nach und nach in der Akte erfassen
-   (Startseite „Erklärungen fehlen“).
+EPM ist produktiv. Die folgenden Punkte waren vor der Inbetriebnahme vorgesehen; ob sie erledigt sind, steht nicht im
+Programm. Erledigtes bitte mit Datum abhaken (`[x] … – erledigt TT.MM.JJJJ`), Offenes bleibt hier sichtbar.
+
+- [ ] 1. Antwort der Stiftung zu O1 einholen; Aufbewahrung in Vorlagen › Grenzwerte danach bestätigen oder anpassen.
+- [ ] 2. Die drei Vordrucke ausfüllen, rechtlich prüfen lassen und veröffentlichen (Vorlagen › Dokumentvorlagen).
+  **Im Betrieb dringlich:** Solange ein Vordruck im Entwurfsmodus ist, tragen ausgegebene Exemplare das Wasserzeichen
+  „ENTWURF“.
+- [ ] 3. Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO) um EPM ergänzen: Zwecke, Kategorien, Empfänger
+  (Versorger, Praxis), Auftragsverarbeiter (Netcup, Hetzner), Löschfristen.
+- [ ] 4. Geheimhaltungsverpflichtung der Dienstleister (O6) klären.
+- [ ] 5. Sicherungs-Passwort unter Administration › Backup festlegen, Passwortblatt drucken und im Tresor verwahren;
+  Aufbewahrung auf NAS/Nextcloud festlegen (O7). **Im Betrieb zusätzlich:** eine Sicherung zur Probe wiederherstellen
+  (auf der Test-VM, nicht auf dem Produktivserver) und das Datum hier vermerken.
+- [ ] 6. Nach dem Import der Altdaten (F65): Altsystem abschalten und seine Daten löschen – Datenbank, Dumps, Kopien auf
+  Arbeitsrechnern und die Test-VM. Solange dort Daten liegen, gelten Löschungen in EPM dort nicht.
+  Im EPM selbst liegt der Dump (mit den Daten aller Patienten des Altsystems, auch der nicht übernommenen und der dort
+  gelöschten) bis zum „Abschließen“ in der Datenbank; mit dem Abschließen werden Dump, Zuordnungen und die Nummern in
+  den Importprotokollen gelöscht. Getrennt zu löschen bleiben: der Dokumentenordner `data/import/PatData` auf dem
+  Server und Sicherungen aus der Zeit vor dem Abschließen (auf dem Server laufen sie nach 30 Tagen ab, im
+  Übertragungsziel entfernt der Server sie nach dessen Aufbewahrung – Standard 30 Tage, Festlegung 03.10.2026; was die
+  NAS aus der Nextcloud spiegelt, folgt deren Einstellung). Wird später eine Sicherung aus der Zeit vor dem Abschließen
+  zurückgespielt, sind Dump und Zuordnungen wieder da und die Übernahme gilt wieder als vorläufig – dann erneut
+  „Abschließen“. Kennwörter des Altsystems werden nie gespeichert.
+- [ ] 7. Ende der Testphase: Administration › System › „Datenbank leeren“ entfernt alle Akten, Dokumente, Versorger,
+  Ärzte, nicht ausgewählte Benutzer und das Audit-Log (Festlegung 03.10.2026, F107). Die Sicherung, die der Server davor
+  anlegt, enthält den Stand der Testphase und läuft wie jede andere nach der Aufbewahrung ab.
+  **Seit dem Go-live nicht mehr ausführen** – es würde die echten Akten löschen.
+- [ ] 8. Freigabe-E-Mails für Infusionspläne: nur Patienten- und Plannummer nennen, keine Namen oder Diagnosen.
+- [ ] 9. Bestehende Patienten: vorhandene Einwilligungen und Schweigepflichtentbindungen nach und nach in der Akte
+  erfassen (Startseite „Erklärungen fehlen“) – laufende Aufgabe im Betrieb.
 
 ## 7. KI (Experimentell) – Datenschutz und Sicherheit (14.10.2026)
 

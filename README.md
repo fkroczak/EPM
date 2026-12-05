@@ -1,5 +1,11 @@
 # EPM – Elektronisches Patienten-Management
 
+> **Betriebsstatus: produktiv** (Stand 05.12.2026). Auf dem Server liegen echte Patientendaten; die Testphase ist beendet.
+> - **Nicht mehr benutzen:** Administration › System › „Testphase und Go-live“ › **Datenbank leeren** (F107) – löscht alle
+>   Akten, Dokumente und das Audit-Log. Ebenso kein „Zurücknehmen“ des Altdaten-Imports.
+> - Ausprobieren und Schulung nur auf der Test-VM bzw. an Testpatienten.
+> - Offene organisatorische Nachweise aus dem Go-live: `docs/DATENSCHUTZ.md`, Abschnitt 6.
+
 | Ordner | Inhalt |
 |---|---|
 | `backend/` | Django-Backend (siehe `backend/README.md`) |
