@@ -4004,7 +4004,7 @@ Erledigt nach der Gegenprüfung vom 02.10.2026: O-27 abgebrochene Sicherung hint
 
 | Nr. | Was fehlt | Warum | Betroffene Dateien | Abhängigkeiten | Nächster Schritt |
 |---|---|---|---|---|---|
-| O-25 | Altdaten übernehmen (Rollout-Schritt 7) | Werkzeug ist fertig (F65); die Übernahme selbst steht aus | – | frischer Dump des Altsystems, Dokumentenordner `PatData` auf dem Server | nach `docs/ALTDATEN-IMPORT.md`: Dump laden, Zuordnungen prüfen, Probelauf, Import, Dokumente, Akten prüfen, Abschließen. **Import durchgeführt (bestätigt 05.12.2026), EPM produktiv.** Offen nur noch: Abschließen und das Löschen von Dump, `data/import/PatData` und Altsystem bestätigen (`docs/DATENSCHUTZ.md`, Abschnitt 6, Punkt 6) |
+| O-25 | Altdaten übernehmen (Rollout-Schritt 7) | Werkzeug ist fertig (F65); die Übernahme selbst steht aus | – | frischer Dump des Altsystems, Dokumentenordner `PatData` auf dem Server | nach `docs/ALTDATEN-IMPORT.md`: Dump laden, Zuordnungen prüfen, Probelauf, Import, Dokumente, Akten prüfen, Abschließen. **Import durchgeführt und abgeschlossen (bestätigt 05.12.2026), EPM produktiv.** Offen nur noch organisatorisch: `data/import/PatData` löschen, Altsystem abschalten und löschen (`docs/DATENSCHUTZ.md`, Abschnitt 6, Punkt 6) |
 
 ## Unklarheiten (nicht eigenmächtig entschieden)
 

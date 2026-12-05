@@ -188,13 +188,20 @@ Programm. Erledigtes bitte mit Datum abhaken (`[x] … – erledigt TT.MM.JJJJ`)
 - [ ] 3. Verzeichnis von Verarbeitungstätigkeiten (Art. 30 DSGVO) um EPM ergänzen: Zwecke, Kategorien, Empfänger
   (Versorger, Praxis), Auftragsverarbeiter (Netcup, Hetzner), Löschfristen.
 - [ ] 4. Geheimhaltungsverpflichtung der Dienstleister (O6) klären.
-- [ ] 5. Sicherung:
+- [ ] 5. Sicherung (offen nur noch O7):
   - [x] Sicherungs-Passwort unter Administration › Backup festgelegt – erledigt (bestätigt 05.12.2026).
-  - [ ] Passwortblatt drucken und im Tresor verwahren.
+  - [x] Passwortblatt gedruckt und im Tresor verwahrt – erledigt (bestätigt 05.12.2026).
   - [ ] Aufbewahrung auf NAS/Nextcloud festlegen (O7).
-  - [ ] Eine Sicherung zur Probe wiederherstellen (auf der Test-VM, nicht auf dem Produktivserver), Datum hier vermerken.
-- [ ] 6. **Import der Altdaten durchgeführt (bestätigt 05.12.2026).** Offen: „Abschließen“ im Import, Ordner
-  `data/import/PatData` löschen, Altsystem abschalten und löschen (siehe unten).
+  - [x] Eine Sicherung zur Probe wiederhergestellt – erledigt (bestätigt 05.12.2026). Regelmäßig wiederholen
+    (Vorschlag: einmal im Quartal und nach jedem Wechsel des Sicherungs-Passworts).
+- [ ] 6. **Import der Altdaten durchgeführt und abgeschlossen (bestätigt 05.12.2026)** – Dump, Zuordnungen und Nummern
+  in den Importprotokollen sind damit in EPM gelöscht. Offen:
+  - [ ] Ordner `data/import/PatData` auf dem Server löschen (enthält Dokumente aller Patienten des Altsystems, auch der
+    nicht übernommenen).
+  - [ ] Altsystem abschalten (geplant, Stand 05.12.2026) und seine Daten löschen – Datenbank, Dumps, Kopien auf
+    Arbeitsrechnern, Test-VM.
+  - [ ] Sicherungen aus der Zeit vor dem Abschließen laufen nach der Aufbewahrung (30 Tage) von selbst ab; auf der NAS
+    nach deren Spiegelungs-Einstellung prüfen.
   Nach dem Import der Altdaten (F65): Altsystem abschalten und seine Daten löschen – Datenbank, Dumps, Kopien auf
   Arbeitsrechnern und die Test-VM. Solange dort Daten liegen, gelten Löschungen in EPM dort nicht.
   Im EPM selbst liegt der Dump (mit den Daten aller Patienten des Altsystems, auch der nicht übernommenen und der dort
