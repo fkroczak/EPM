@@ -4518,3 +4518,16 @@ Erledigt nach der Gegenprüfung vom 02.10.2026: O-27 abgebrochene Sicherung hint
   PDF, Audit-Log, Mitarbeiter und Betrachter ohne Menüpunkt und mit 403). **Nicht gelaufen:** Django, npm und
   Playwright waren bei der Umsetzung nicht installierbar; geprüft nur mit `python3 -m py_compile`. CI-Lauf steht aus.
 - **Status:** TEILWEISE ABGESCHLOSSEN – Lauf der Backend- und Browsertests sowie Typprüfung stehen aus
+
+### F198 „Datenbank leeren“ im Echtbetrieb gesperrt (Festlegung 05.12.2026)
+- **Anlass:** EPM läuft produktiv; „Datenbank leeren“ (F107) würde alle echten Akten und das Audit-Log entfernen.
+- **Sperre** `Einstellungen.leeren_gesperrt` (mit Historie). Gesetzt beim **Abschließen** des Altdaten-Imports
+  (`altimport.dienst.abschliessen`) und per Migration `stammdaten/0031_leeren_gesperrt` auf allen Servern, auf denen die
+  Übernahme bereits abgeschlossen ist – der Produktivserver ist also mit dem nächsten `epm-update` gesperrt.
+- **Wirkung:** `POST /api/system/leeren/vorbereiten/` und `/api/system/leeren/` antworten 409; `system.leeren.datenbank_leeren`
+  bricht ab (`LeerenGesperrt`), damit auch ein schon erteilter Auftrag des Systemagenten nichts löscht. `GET
+  /api/system/uebersicht/` liefert `leeren_gesperrt`; die Karte „Testphase und Go-live“ zeigt statt des Knopfs „gesperrt“.
+- **Aufheben nur auf dem Server**, nicht in der Oberfläche (z. B. für die Test-VM):
+  `docker compose exec backend python manage.py epm_leeren_sperre --aufheben` (`--setzen` sperrt, ohne Angabe: Stand);
+  jede Änderung steht im Audit-Log.
+- **Tests:** `system.test_leeren.DatenbankLeeren.test_sperre_im_echtbetrieb`, `altimport.tests` (`test_abschliessen`).

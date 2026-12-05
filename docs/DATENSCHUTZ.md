@@ -216,7 +216,7 @@ Programm. Erledigtes bitte mit Datum abhaken (`[x] … – erledigt TT.MM.JJJJ`)
   Datenbank ohne echte Akten aus der Testphase voraus, U27): Administration › System › „Datenbank leeren“ entfernt alle Akten, Dokumente, Versorger,
   Ärzte, nicht ausgewählte Benutzer und das Audit-Log (Festlegung 03.10.2026, F107). Die Sicherung, die der Server davor
   anlegt, enthält den Stand der Testphase und läuft wie jede andere nach der Aufbewahrung ab.
-  **Seit dem Go-live nicht mehr ausführen** – es würde die echten Akten löschen.
+  **Seit dem Go-live gesperrt** (F198): Die Oberfläche bietet es nicht mehr an; aufheben nur auf dem Server.
 - [ ] 8. Freigabe-E-Mails für Infusionspläne: nur Patienten- und Plannummer nennen, keine Namen oder Diagnosen.
 - [ ] 9. Bestehende Patienten: vorhandene Einwilligungen und Schweigepflichtentbindungen nach und nach in der Akte
   erfassen (Startseite „Erklärungen fehlen“) – laufende Aufgabe im Betrieb.

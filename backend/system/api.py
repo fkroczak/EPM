@@ -325,7 +325,14 @@ class UebersichtView(APIView):
             "einstellungen": _einstellungen(),
             # „Datenbank leeren“ nur für die Rolle Admin (Festlegung 03.10.2026, U27)
             "leeren_erlaubt": request.user.ist_admin,
+            "leeren_gesperrt": _leeren_gesperrt(),
         })
+
+
+def _leeren_gesperrt() -> bool:
+    from stammdaten.models import Einstellungen
+
+    return Einstellungen.aktuell().leeren_gesperrt
 
 
 def _einstellungen():
@@ -380,6 +387,10 @@ class LeerenVorbereitenView(APIView):
 
         if not request.user.ist_admin:
             return Response({"fehler": "Die Datenbank leeren darf nur die Rolle Admin."}, status=status.HTTP_403_FORBIDDEN)
+        if _leeren_gesperrt():
+            from .leeren import GESPERRT_TEXT
+
+            return Response({"fehler": GESPERRT_TEXT}, status=status.HTTP_409_CONFLICT)
         code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
         bis = timezone.now() + timedelta(minutes=LEEREN_MINUTEN)
         request.session[LEEREN_SCHLUESSEL] = {"code": code, "bis": bis.isoformat()}
@@ -406,6 +417,10 @@ class LeerenView(APIView):
 
         if not request.user.ist_admin:
             return Response({"fehler": "Die Datenbank leeren darf nur die Rolle Admin."}, status=status.HTTP_403_FORBIDDEN)
+        if _leeren_gesperrt():
+            from .leeren import GESPERRT_TEXT
+
+            return Response({"fehler": GESPERRT_TEXT}, status=status.HTTP_409_CONFLICT)
         sitzung = request.session.get(LEEREN_SCHLUESSEL) or {}
         if not sitzung or datetime.fromisoformat(sitzung["bis"]) < timezone.now():
             return Response({"bestaetigung": "Der Bestätigungscode ist abgelaufen. Bitte neu anfordern."},

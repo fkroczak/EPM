@@ -51,7 +51,13 @@ export function GoLiveKarte({ daten, laeuft, onLeeren }: { daten: Uebersicht; la
             <Link to="/admin/import">Import öffnen</Link>.</span></span>
       </label>
       {setzen.error ? <Meldung art="fehler">{setzen.error.message}</Meldung> : null}
-      {daten.leeren_erlaubt ? (
+      {daten.leeren_erlaubt && daten.leeren_gesperrt ? (
+        <div className="flex flex-col gap-0.5 pt-3 border-t border-rand" data-testid="leeren-gesperrt">
+          <span className="text-sm font-medium flex items-center gap-1.5"><Icon name="schloss" groesse={13} />Datenbank leeren – gesperrt</span>
+          <span className="text-xs gedaempft">EPM läuft produktiv mit echten Akten (gesperrt mit dem Abschließen des Imports). Aufheben nur auf
+            dem Server: <code>manage.py epm_leeren_sperre --aufheben</code>.</span>
+        </div>
+      ) : daten.leeren_erlaubt ? (
         <div className="flex items-start justify-between gap-3 pt-3 border-t border-rand" data-testid="leeren-zeile">
           <div className="flex flex-col gap-0.5 min-w-0">
             <span className="text-sm font-medium">Datenbank leeren</span>

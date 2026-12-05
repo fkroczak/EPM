@@ -767,6 +767,10 @@ class ZuruecknehmenUndAbschliessen(Basis):
         self.assertEqual(r.status_code, 200, r.content)
         stand = Importstand.aktuell()
         self.assertEqual((stand.status, stand.zuordnung, stand.abgeschlossen_von), ("abgeschlossen", {}, self.admin))
+        # Echtbetrieb: „Datenbank leeren“ ist ab jetzt gesperrt (Festlegung 05.12.2026)
+        from stammdaten.models import Einstellungen
+
+        self.assertTrue(Einstellungen.aktuell().leeren_gesperrt)
         self.assertEqual((Alttabelle.objects.count(), Importobjekt.objects.count()), (0, 0))
         # die Protokolle behalten die Zählung, verlieren die Nummern – auch in den Fehlertexten früherer Läufe
         self.assertEqual(Importlauf.objects.get(id=gescheitert.id).fehler, "Nicht erfolgreich (Einzelheiten mit dem Abschließen entfernt).")

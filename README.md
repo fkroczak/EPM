@@ -1,8 +1,9 @@
 # EPM – Elektronisches Patienten-Management
 
 > **Betriebsstatus: produktiv** (Stand 05.12.2026). Auf dem Server liegen echte Patientendaten; die Testphase ist beendet.
-> - **Nicht mehr benutzen:** Administration › System › „Testphase und Go-live“ › **Datenbank leeren** (F107) – löscht alle
->   Akten, Dokumente und das Audit-Log. Ebenso kein „Zurücknehmen“ des Altdaten-Imports.
+> - **Datenbank leeren** (F107) ist im Echtbetrieb gesperrt (F198, ab dem Update mit Migration `stammdaten/0031`);
+>   aufheben nur auf dem Server mit `manage.py epm_leeren_sperre --aufheben`. „Zurücknehmen“ des Altdaten-Imports ist
+>   nach dem Abschließen ohnehin nicht mehr möglich.
 > - Ausprobieren und Schulung nur auf der Test-VM bzw. an Testpatienten.
 > - Offene organisatorische Nachweise aus dem Go-live: `docs/DATENSCHUTZ.md`, Abschnitt 6.
 
