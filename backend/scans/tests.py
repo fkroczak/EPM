@@ -512,8 +512,8 @@ class ErkennungTest(SimpleTestCase):
 # ======================================================================= API, Dienst, Rechte
 @override_settings(EPM_SCANS=SCANS)
 class ScansGrundlage(GleicheSeiteEinmalErkennen, Grundlage):
-    """Gemeinsames für die Scan-Tests mit Datenbank. In drei Klassen aufgeteilt (15.11.2026), damit der parallele
-    Testlauf sie auf mehrere Prozesse verteilen kann – jede Klasse läuft sonst am Stück in einem Prozess."""
+    """Gemeinsames für die Scan-Tests mit Datenbank. In mehrere Klassen aufgeteilt (15.11.2026, 05.12.2026), damit der
+    parallele Testlauf sie auf mehrere Prozesse verteilen kann – jede Klasse läuft sonst am Stück in einem Prozess."""
 
     @classmethod
     def setUpTestData(cls):
@@ -620,6 +620,11 @@ class ScansApiTest(ScansGrundlage):
         self.assertNotIn("titel", ereignisse[0].details)
         self.assertEqual(ereignisse[1].details["patient_id"], self.testpatient.id)
 
+
+class ScansZuordnenTest(ScansGrundlage):
+    """Eigene Klasse (05.12.2026, CI-Laufzeit): ein langer Test – der parallele Testlauf kann ihn so auf einen eigenen
+    Prozess legen."""
+
     def test_bia_und_arztbrief_zuordnen(self):
         c = client_fuer(self.mediziner)
         bild = testbilder.pdf(testbilder.seite(testbilder.BIA), testbilder.seite(testbilder.BRIEF))
@@ -665,6 +670,11 @@ class ScansApiTest(ScansGrundlage):
         # Mitarbeiter dürfen keine Diagnosen eintragen? Doch – „Akten bearbeiten“ haben sie (Standard)
         # Betrachter sehen „Scans“ gar nicht
         self.assertEqual(client_fuer(self.betrachter).get("/api/scans/").status_code, 403)
+
+
+class ScansRechteTest(ScansGrundlage):
+    """Eigene Klasse (05.12.2026, CI-Laufzeit): ein langer Test – der parallele Testlauf kann ihn so auf einen eigenen
+    Prozess legen."""
 
     def test_admin_nur_testpatienten_testzugang_nur_eigene(self):
         scan = self.hochladen(self.labor_png(nachname="Echt", vorname="Anna"), client=client_fuer(self.admin))
@@ -858,6 +868,11 @@ class ScansDienstTest(ScansGrundlage):
         self.assertEqual(dienst.stand()["abbrueche"], 1)
         self.assertEqual(scan.versuche, 0)
 
+
+class ScansDienstAbbruchTest(ScansGrundlage):
+    """Eigene Klasse (05.12.2026, CI-Laufzeit): ein langer Test – der parallele Testlauf kann ihn so auf einen eigenen
+    Prozess legen."""
+
     def test_dritter_abbruch_markiert_nur_die_seite(self):
         scan = self._zwei_seiten()
         s1, s2 = scan.seiten.order_by("nr")
@@ -869,6 +884,10 @@ class ScansDienstTest(ScansGrundlage):
         self.assertEqual(s2.status, ScanSeite.Status.FEHLER)
         self.assertIn("3-mal abgebrochen", s2.fehler)
         self.assertIsNone(s2.begonnen_am)
+
+
+class ScansDienstSparstufeTest(ScansGrundlage):
+    """Eigene Klasse (05.12.2026, CI-Laufzeit): Sparstufe, Abbrüche ohne Fortschritt, Beenden, Herzschlag."""
 
     def test_sparstufe_2_nur_tesseract(self):
         roh = laden.seiten_laden(self.labor_png(), 5)[1][0]

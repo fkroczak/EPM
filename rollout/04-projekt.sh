@@ -121,9 +121,9 @@ if ! grep -q '^EPM_OCR_THREADS=' "$B/.env"; then
   printf '# Rechenkerne der Texterkennung (aus %s Kernen ermittelt; anpassbar)\nEPM_OCR_THREADS=%s\n' "$kerne" "$threads" >> "$B/.env"
 fi
 
-echo "==> Programme für Sicherung und Übertragung (GnuPG, rclone, jq)"
+echo "==> Programme für Sicherung und Übertragung (GnuPG, rclone, jq, pigz)"
 fehlend=()
-for paar in gpg:gnupg rclone:rclone jq:jq; do
+for paar in gpg:gnupg rclone:rclone jq:jq pigz:pigz; do
   command -v "${paar%%:*}" >/dev/null 2>&1 || fehlend+=("${paar##*:}")
 done
 if [[ ${#fehlend[@]} -gt 0 && "${EPM_OFFLINE:-0}" == 1 ]]; then

@@ -1335,7 +1335,8 @@ Recht „Sicherungen verwalten“ (Standard: nur Admin; Testzugänge nie).
   `POST /api/backup/passwort/pruefen/` `{passwort}` → `{stimmt, nr, aktuell}`;
   `POST /api/backup/passwortblatt/` `{passwort}` → PDF (nur mit einem hinterlegten Passwort).
 - **Logik:** `/usr/local/sbin/epm-backup --art nachts` per systemd-Timer um **02:00** (`--art von_hand|vor_update|
-  vor_aenderung|vor_wiederherstellung`, `--von BENUTZER` bei Aufträgen): `pg_dump`, Dokumente als `.tar.gz`, Löschliste,
+  vor_aenderung|vor_wiederherstellung`, `--von BENUTZER` bei Aufträgen): `pg_dump` und gleichzeitig die Dokumente als
+  `.tar.gz` (pigz auf allen Kernen, schnelle Stufe; ohne pigz gzip), Löschliste,
   je mit GnuPG verschlüsselt (OpenPGP, AES-256, S2K SHA-512, ohne Schlüsselbund und Zwischenspeicher), dazu
   `epm_<Stempel>.sha256` und `epm_<Stempel>.json` (Zeitpunkt, Art, ausgelöst von, Passwort-Nr., EPM-Version, Dateien –
   keine Patientendaten). Ohne Passwort unverschlüsselt mit Hinweis (Oberfläche und Startseite warnen). Bricht der

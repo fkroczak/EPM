@@ -9,10 +9,13 @@
 #   einen Branch), nicht bei jedem Push auf einen Pull Request
 #
 # Laufzeit unter 5 Minuten (15.11.2026; vorher Backend 7 min, Browsertests danach 45 min):
-# - Backend-Tests in 4 Teilen auf eigenen Rechnern (EPM_TESTTEIL, nach gemessenen Laufzeiten aufgeteilt:
+# - Backend-Tests in Teilen auf eigenen Rechnern (EPM_TESTTEIL, nach gemessenen Laufzeiten aufgeteilt:
 #   backend/epm/testlauf.py), Browsertests in Teilen mit je eigenem Stack (frontend/e2e/teile.ts) – alle gleichzeitig
 # - Images der Browsertests mit Zwischenspeicher (werkzeuge/ci-bilder.hcl), Python-Umgebung zwischengespeichert,
 #   Systempakete im Hintergrund
+# - Pull Request in etwa 2 Minuten (05.12.2026; vorher gut 4): Backend-Tests in 8 Teilen, lange Scan-Testklassen
+#   aufgeteilt (backend/scans/tests.py), Testdatenbank aus dem Zwischenspeicher, solange sich keine Migration ändert
+#   (sonst wie bisher frisch migriert) – angelegt, während die Systempakete laden. Es entfällt keine Prüfung.
 # - ein Kommentar am Commit mit dem Gesamtergebnis; Einzelheiten nur bei Fehlern (je Teil)
 name: EPM
 
@@ -33,13 +36,13 @@ concurrency:
 
 jobs:
   tests:
-    name: Backend-Tests ${{ matrix.teil }}/4
+    name: Backend-Tests ${{ matrix.teil }}/8
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3, 4]
+        teil: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:18-alpine
@@ -65,7 +68,7 @@ jobs:
       # „Text erkennen“ in der Akte (F170): OCRmyPDF und Ghostscript müssen im Test bereitstehen
       EPM_OCRMYPDF_PFLICHT: "1"
       EPM_OCR_PADDLE_PFLICHT: "1"
-      EPM_TESTTEIL: ${{ matrix.teil }}/4
+      EPM_TESTTEIL: ${{ matrix.teil }}/8
       PYTHONUNBUFFERED: "1"
     defaults:
       run:
@@ -122,6 +125,31 @@ jobs:
             -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
             -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
 
+      # Testdatenbank (Migrationen dauern 30–45 s): fertig migriert aus dem Zwischenspeicher, neu bei jeder Änderung an
+      # Migrationen, Abhängigkeiten oder Einstellungen. Die Tests laufen mit --keepdb darauf – Django migriert trotzdem
+      # (dann nichts mehr offen) und legt fehlende Tabellen an. Läuft, während die Systempakete laden.
+      - name: Testdatenbank (Zwischenspeicher)
+        id: testdb
+        uses: actions/cache@v6
+        with:
+          path: /home/runner/testdb.dump
+          key: testdb-${{ steps.python.outputs.python-version }}-${{ hashFiles('backend/*/migrations/*.py', 'backend/requirements.txt', 'backend/epm/settings.py') }}
+
+      - name: Testdatenbank anlegen
+        env:
+          PG: ${{ job.services.postgres.id }}
+        run: |
+          set -o pipefail
+          docker exec "$PG" createdb -U epm test_epm
+          if [ -s /home/runner/testdb.dump ]; then
+            docker exec -i "$PG" pg_restore -U epm -d test_epm --no-owner < /home/runner/testdb.dump
+            echo "Testdatenbank aus dem Zwischenspeicher"
+          else
+            DB_NAME=test_epm python manage.py migrate --noinput --skip-checks 2>&1 | tail -3
+            docker exec "$PG" pg_dump -U epm -Fc test_epm > /home/runner/testdb.dump
+            echo "Testdatenbank frisch migriert"
+          fi
+
       - name: Systembibliotheken fertig
         run: |
           while [ ! -f /tmp/apt.fertig ]; do sleep 1; done
@@ -160,17 +188,17 @@ jobs:
           set -o pipefail
           python manage.py check 2>&1 | tee -a ci-protokoll.txt
 
-      - name: Tests gegen PostgreSQL (Teil ${{ matrix.teil }}/4)
+      - name: Tests gegen PostgreSQL (Teil ${{ matrix.teil }}/8)
         run: |
           set -o pipefail
           # parallel auf allen Kernen (12.11.2026: seriell ~19 min); Laufzeit jedes Tests für backend/epm/testzeiten.json
-          python manage.py test --noinput --parallel auto --timing --durations 0 --verbosity 2 2>&1 | tee test-ausgabe.txt
+          python manage.py test --noinput --keepdb --parallel auto --timing --durations 0 --verbosity 2 2>&1 | tee test-ausgabe.txt
 
       - name: Zusammenfassung
         if: always()
         run: |
           {
-            echo "### Backend-Tests, Teil ${{ matrix.teil }}/4"
+            echo "### Backend-Tests, Teil ${{ matrix.teil }}/8"
             echo '```'
             grep -E "^Testteil " test-ausgabe.txt || true
             # ohne die Laufzeitliste aller Tests (nur die 15 längsten) und ohne die erwarteten Warnungen
@@ -193,7 +221,7 @@ jobs:
           COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           {
-            echo "**Backend-Tests Teil ${{ matrix.teil }}/4: fehlgeschlagen** (Lauf ${{ github.run_id }}${{ github.event_name == 'pull_request' && format(', Pull Request #{0}', github.event.number) || '' }})"
+            echo "**Backend-Tests Teil ${{ matrix.teil }}/8: fehlgeschlagen** (Lauf ${{ github.run_id }}${{ github.event_name == 'pull_request' && format(', Pull Request #{0}', github.event.number) || '' }})"
             echo
             echo '```'
             if [ -s test-ausgabe.txt ]; then
@@ -450,7 +478,7 @@ jobs:
           {
             echo "**CI: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'fehlgeschlagen' || 'erfolgreich' }}** (Lauf ${{ github.run_id }}${{ github.event_name == 'pull_request' && format(', Pull Request #{0}', github.event.number) || '' }})"
             echo
-            zeile "Backend-Tests (4 Teile)" "${{ needs.tests.result }}"
+            zeile "Backend-Tests (8 Teile)" "${{ needs.tests.result }}"
             zeile "Browsertests (12 Teile, je eigener Stack)" "${{ needs.browser.result }}"
             zeile "Frontend-Lockfile" "${{ needs.lockfile.result }}"
             echo

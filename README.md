@@ -265,9 +265,10 @@ eine Liste mit Größe und Maßen; ändern sich Maße, `width`/`height` in `inha
 ## Tests
 Bei jedem Push laufen in GitHub Actions (`.github/workflows/backend.yml`), alle Teile gleichzeitig auf eigenen Rechnern
 (Ziel: der ganze Lauf in unter 5 Minuten):
-1. Backend-Tests gegen PostgreSQL 18 (`backend/*/tests.py`) in 4 Teilen (`EPM_TESTTEIL=2/4`, aufgeteilt nach den
+1. Backend-Tests gegen PostgreSQL 18 (`backend/*/tests.py`) in 8 Teilen (`EPM_TESTTEIL=2/8`, aufgeteilt nach den
    gemessenen Laufzeiten je Testklasse in `backend/epm/testzeiten.json`); fehlende Migrationen werden erzeugt und
-   eingecheckt. Laufzeiten neu erfassen: `python3 werkzeuge/testzeiten.py test-ausgabe-*.txt` (Ausgaben der Teile).
+   eingecheckt. Die migrierte Testdatenbank kommt aus dem Zwischenspeicher, bis sich eine Migration ändert. Eine Klasse
+   läuft am Stück in einem Prozess – lange Tests daher in eigene Klassen legen. Laufzeiten neu erfassen: `python3 werkzeuge/testzeiten.py test-ausgabe-*.txt` (Ausgaben der Teile).
 2. Browsertests `frontend/e2e/*.spec.ts` (nur auf main und beim manuellen Start) in 12 Teilen (`frontend/e2e/teile.ts`),
    jeder mit eigenem Stack aus `werkzeuge/ci-stack.sh start` (gleiche Compose-Datei, Nginx-Konfiguration und Images wie
    auf dem Server, mit Musterdaten und Testkonten). Eine neue Spec-Datei muss dort einem Teil zugeordnet werden.
@@ -277,4 +278,4 @@ Am Commit steht ein Kommentar mit dem Gesamtergebnis, bei Fehlern je Teil ein Ko
 
 Lokal mit Docker: `werkzeuge/ci-stack.sh start`, dann in `frontend/` `npm ci && npx playwright test` (alle Dateien
 nacheinander) oder `EPM_E2E_TEIL=3 npx playwright test` (ein Teil, frischer Stack nötig), zum Schluss
-`werkzeuge/ci-stack.sh stop`. Backend: `python manage.py test --parallel auto` (alles) bzw. mit `EPM_TESTTEIL=1/4`.
+`werkzeuge/ci-stack.sh stop`. Backend: `python manage.py test --parallel auto` (alles) bzw. mit `EPM_TESTTEIL=1/8`.

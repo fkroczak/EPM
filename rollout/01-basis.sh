@@ -43,7 +43,7 @@ else
   apt-get update
   apt-get -y full-upgrade
   apt-get -y install ca-certificates curl gnupg vim htop rsync unzip jq tree \
-    unattended-upgrades apt-listchanges needrestart openssl rclone dpkg-repack
+    unattended-upgrades apt-listchanges needrestart openssl rclone dpkg-repack pigz
 fi
 
 # Die nächtliche automatische Wartung des Systemagenten (04.12.2026, epm-wartung.timer) spielt alle Updates samt Docker ein,
