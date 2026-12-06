@@ -48,3 +48,21 @@ Die RGC arbeitet künftig auf Deutsch, Englisch und Lettisch. Festlegungen (Rüc
   *schon vorhanden*, *neuer Parameter*, *unklar* (Profile wie „Kleines Blutbild“, Funktionstests). Namen und Gruppe neuer
   bzw. unklarer Zeilen lassen sich in der Vorschau korrigieren.
 * Alles steht im Audit-Log („Laborparameter exportiert/importiert“).
+
+## Ganze Oberfläche übersetzt (06.12.2026)
+* **Alle Texte der Oberfläche** (rund 5 700) stehen sinngemäß in Englisch und Lettisch in
+  `frontend/src/lib/uebersetzungen.ts`. Umgeschaltet wird wie bisher über die Flaggen (nur in der RGC); die Flagge
+  „Deutsch“ ist senkrecht geteilt: links Deutschland, rechts Österreich.
+* **Mechanik** (`frontend/src/lib/uebersetzer.ts`): Ein MutationObserver ersetzt angezeigte Texte und die Attribute
+  `placeholder`, `title`, `aria-label`, `alt` anhand des Wörterbuchs; das Original bleibt gemerkt, zurück auf Deutsch
+  wird es wiederhergestellt. Texte mit Platzhaltern („Seite {0}“) gelten als Muster, deutsche Monats- und Tagesnamen in
+  Datumsangaben werden umgestellt, `confirm`/`alert`/`prompt` zeigen den übersetzten Text.
+* **Patientendaten werden nicht übersetzt**: Eingabefelder, Editoren, Freitext-Blöcke (`whitespace-pre-wrap/-line`)
+  und alles unter `translate="no"`, `.notranslate` oder `data-keine-uebersetzung` bleiben im Original. Sehr allgemeine
+  Muster („von {0}“, „{0} am {1}“) greifen nur, wenn ein Wert eine Zahl enthält oder selbst übersetzbar ist.
+  GROSS geschriebene Werte (Bestätigungswörter zum Eintippen) bleiben unverändert.
+* **Vollständigkeit ist geprüft**: `npm run texte` (Teil von `npm run build`) sammelt mit dem TypeScript-Compiler alle
+  Texte aus `src/` und bricht ab, wenn einer im Wörterbuch fehlt. Technisches (Pfade, CSS, Dateinamen, Platzhalter der
+  Vorlagen) wird ausgelassen; einzelne Zeilen lassen sich mit `// i18n-ignore` ausnehmen.
+* Offen: Freitext aus Patientendaten (Notizen, Befunde, Briefe) maschinell übersetzen – nur mit dem lokalen
+  KI-Modell, gekennzeichnet als „maschinell übersetzt“, Original bleibt maßgeblich. Noch nicht umgesetzt.

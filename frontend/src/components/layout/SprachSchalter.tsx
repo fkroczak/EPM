@@ -14,11 +14,14 @@ import { useHinweis } from "@/components/ui/hinweise";
 
 /** Flaggen als SVG im Verhältnis 3:2 (Lettland offiziell 2:1, hier gleiche Höhe wie die anderen) */
 const FLAGGEN: Record<Sprache, ReactNode> = {
+  // Deutsch: links Deutschland, rechts Österreich – senkrecht geteilt (06.12.2026, Variante A)
   de: (
     <>
-      <rect width="30" height="20" fill="#000" />
-      <rect y="6.667" width="30" height="6.667" fill="#DD0000" />
-      <rect y="13.333" width="30" height="6.667" fill="#FFCE00" />
+      <rect width="15" height="20" fill="#000" />
+      <rect y="6.667" width="15" height="6.667" fill="#DD0000" />
+      <rect y="13.333" width="15" height="6.667" fill="#FFCE00" />
+      <rect x="15" width="15" height="20" fill="#C8102E" />
+      <rect x="15" y="6.667" width="15" height="6.667" fill="#fff" />
     </>
   ),
   en: (

@@ -23,7 +23,7 @@ import { Chip, cx } from "@/components/ui/basis";
 import { Icon } from "@/components/ui/icon";
 import { FirmenSchalter } from "./FirmenSchalter";
 import { SprachSchalter } from "./SprachSchalter";
-import { useSpracheImDokument, useT } from "@/lib/sprache";
+import { useT } from "@/lib/sprache";
 import { Logo } from "./logo";
 import { useDiktatStand } from "@/lib/diktate";
 
@@ -97,7 +97,6 @@ function Seitenleiste({ schublade }: { schublade?: boolean }) {
   const freigabenOffen = useFreigabenOffen();
   const navigate = useNavigate();
   const t = useT();
-  useSpracheImDokument();
   const admin = [
     // System mit Ampeln in der Übersicht (bis 04.12.2026 zusätzlich „Systemverwaltung“) – oben, wie vorher die Systemverwaltung
     darf("system_verwalten") ? <NavEintrag key="s" zu="/admin/system" icon="server" text="System" /> : null,
