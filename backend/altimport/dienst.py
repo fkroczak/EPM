@@ -695,6 +695,14 @@ def abschliessen(benutzer, request=None, ohne_dokumente: bool = False) -> Import
     stand.status, stand.zuordnung, stand.dump_hinweise = S.ABGESCHLOSSEN, {}, []
     stand.abgeschlossen_am, stand.abgeschlossen_von = timezone.now(), benutzer
     stand.save()
+    # Echtbetrieb: „Datenbank leeren“ ab jetzt gesperrt (Festlegung 05.12.2026)
+    from stammdaten.models import Einstellungen
+
+    einst = Einstellungen.aktuell()
+    if not einst.leeren_gesperrt:
+        einst.leeren_gesperrt = True
+        einst._history_user = benutzer
+        einst.save()
     lauf.erfolgreich, lauf.beendet_am = True, timezone.now()
     lauf.save()
     melde(request, benutzer, "Übernahme der Altdaten abgeschlossen: Zurücknehmen gesperrt, Dump und Zuordnungen gelöscht",

@@ -104,6 +104,8 @@ export type Uebersicht = {
   einstellungen?: Einstellungen;
   /** „Datenbank leeren“ nur für die Rolle Admin */
   leeren_erlaubt?: boolean;
+  /** Echtbetrieb: „Datenbank leeren“ gesperrt (Festlegung 05.12.2026); aufheben nur auf dem Server */
+  leeren_gesperrt?: boolean;
   verwaltung?: Record<string, VerwaltungAktion>;
   uploads?: { upload: string; art: string; name: string; groesse: number; erhalten: number; vollstaendig: boolean; von: string;
     begonnen_am: string | null }[];

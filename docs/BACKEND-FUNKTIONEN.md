@@ -2307,7 +2307,8 @@ Punkt 6.4 „Testbenutzer-Schalter“ und zusätzlich „Testpatient definieren 
   Testpatienten anzulegen.“ – „Import nach dem Import ausblenden, wieder einblendbar.“ Rückfragen geklärt: alles aus der
   Testphase muss weg (Einträge, Dokumente, Benutzer, Patienten, Versorger, Ärzte), Präparate und Vorlagen bleiben;
   vorher immer sichern; welche Konten bleiben, wird im Dialog ausgewählt; das Audit-Log wird ebenfalls geleert.
-- **Karte „Testphase und Go-live“** unter Administration › System (Recht „Systemverwaltung“).
+- **Karte „Testphase und Go-live“** unter Administration › System (Recht „Systemverwaltung“). **Seit dem Go-live
+  (EPM produktiv, Stand 05.12.2026) „Datenbank leeren“ nicht mehr benutzen.**
 - **F107 Datenbank leeren** (nur Rolle Admin): `POST /api/system/leeren/vorbereiten/` liefert Umfang, alle Konten und
   einen Bestätigungscode (6 Zeichen, 10 Minuten, in der Sitzung). `POST /api/system/leeren/` mit `bestaetigung`
   (abgetippter Code), `wirklich: true` (Rückfrage „Wollen Sie wirklich die Datenbank löschen?“ – „Nein, zurück“ /
@@ -3981,6 +3982,9 @@ Antworten des Auftraggebers auf die Rückfragen aus F181, F187 und F177 (`docs/U
 
 ## Offene Backend-Funktionen
 
+> **EPM ist produktiv (Stand 05.12.2026).** Offene Unklarheiten unten laufen mit ihrer Zwischenlösung im Betrieb; sie
+> gelten erst als geklärt, wenn die Praxis sie bestätigt. Organisatorische Nachweise: `docs/DATENSCHUTZ.md`, Abschnitt 6.
+
 Erledigt in Runde 1 (01.10.2026): O-00 Migrationen im Repo (CI), O-02 Abschluss nur Mediziner, O-03 dauerhafte Sperre,
 O-04 Frist Einmal-Kennwort, O-05 Sicherheitsstatus und Sitzungen, O-06 Darstellung/Startseite prüfen, O-07 Startseite
 (ohne Backup-Status), O-08 Patientenliste, O-09 Neuer Patient, O-10 Versionen, O-11 Verlauf nach Bereichen, O-12 Kontakt
@@ -4001,7 +4005,7 @@ Erledigt nach der Gegenprüfung vom 02.10.2026: O-27 abgebrochene Sicherung hint
 
 | Nr. | Was fehlt | Warum | Betroffene Dateien | Abhängigkeiten | Nächster Schritt |
 |---|---|---|---|---|---|
-| O-25 | Altdaten übernehmen (Rollout-Schritt 7) | Werkzeug ist fertig (F65); die Übernahme selbst steht aus | – | frischer Dump des Altsystems, Dokumentenordner `PatData` auf dem Server | nach `docs/ALTDATEN-IMPORT.md`: Dump laden, Zuordnungen prüfen, Probelauf, Import, Dokumente, Akten prüfen, Abschließen |
+| O-25 | Altdaten übernehmen (Rollout-Schritt 7) | Werkzeug ist fertig (F65); die Übernahme selbst steht aus | – | frischer Dump des Altsystems, Dokumentenordner `PatData` auf dem Server | nach `docs/ALTDATEN-IMPORT.md`: Dump laden, Zuordnungen prüfen, Probelauf, Import, Dokumente, Akten prüfen, Abschließen. **Import durchgeführt und abgeschlossen (bestätigt 05.12.2026), EPM produktiv.** Offen nur noch organisatorisch: `data/import/PatData` löschen, Altsystem abschalten und löschen (`docs/DATENSCHUTZ.md`, Abschnitt 6, Punkt 6) |
 
 ## Unklarheiten (nicht eigenmächtig entschieden)
 
@@ -4515,3 +4519,16 @@ Erledigt nach der Gegenprüfung vom 02.10.2026: O-27 abgebrochene Sicherung hint
   PDF, Audit-Log, Mitarbeiter und Betrachter ohne Menüpunkt und mit 403). **Nicht gelaufen:** Django, npm und
   Playwright waren bei der Umsetzung nicht installierbar; geprüft nur mit `python3 -m py_compile`. CI-Lauf steht aus.
 - **Status:** TEILWEISE ABGESCHLOSSEN – Lauf der Backend- und Browsertests sowie Typprüfung stehen aus
+
+### F198 „Datenbank leeren“ im Echtbetrieb gesperrt (Festlegung 05.12.2026)
+- **Anlass:** EPM läuft produktiv; „Datenbank leeren“ (F107) würde alle echten Akten und das Audit-Log entfernen.
+- **Sperre** `Einstellungen.leeren_gesperrt` (mit Historie). Gesetzt beim **Abschließen** des Altdaten-Imports
+  (`altimport.dienst.abschliessen`) und per Migration `stammdaten/0031_leeren_gesperrt` auf allen Servern, auf denen die
+  Übernahme bereits abgeschlossen ist – der Produktivserver ist also mit dem nächsten `epm-update` gesperrt.
+- **Wirkung:** `POST /api/system/leeren/vorbereiten/` und `/api/system/leeren/` antworten 409; `system.leeren.datenbank_leeren`
+  bricht ab (`LeerenGesperrt`), damit auch ein schon erteilter Auftrag des Systemagenten nichts löscht. `GET
+  /api/system/uebersicht/` liefert `leeren_gesperrt`; die Karte „Testphase und Go-live“ zeigt statt des Knopfs „gesperrt“.
+- **Aufheben nur auf dem Server**, nicht in der Oberfläche (z. B. für die Test-VM):
+  `docker compose exec backend python manage.py epm_leeren_sperre --aufheben` (`--setzen` sperrt, ohne Angabe: Stand);
+  jede Änderung steht im Audit-Log.
+- **Tests:** `system.test_leeren.DatenbankLeeren.test_sperre_im_echtbetrieb`, `altimport.tests` (`test_abschliessen`).

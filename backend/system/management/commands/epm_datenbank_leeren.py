@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import User
 from audit.models import SystemEreignis, protokolliere
-from system.leeren import datenbank_leeren
+from system.leeren import LeerenGesperrt, datenbank_leeren
 
 
 class Command(BaseCommand):
@@ -28,7 +28,10 @@ class Command(BaseCommand):
             behalten = [int(x) for x in opt["behalten"].split(",") if x.strip()]
         except ValueError:
             raise CommandError("--behalten: Zahlen mit Komma getrennt") from None
-        zahlen = datenbank_leeren(von, behalten)
+        try:
+            zahlen = datenbank_leeren(von, behalten)
+        except LeerenGesperrt as fehler:
+            raise CommandError(str(fehler)) from None
         protokolliere(SystemEreignis.Art.SYSTEM, benutzer=von, objekt="Datenbank", ereignis="datenbank_geleert",
                       sicherung=opt["sicherung"], **{k: v for k, v in zahlen.items() if k != "benutzer_behalten"},
                       benutzer_behalten=len(zahlen["benutzer_behalten"]))
