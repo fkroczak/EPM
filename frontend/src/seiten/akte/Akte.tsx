@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import type { Feldfehler } from "@/lib/api";
 import { useAuth, useOhneRechtSchliessen } from "@/lib/auth";
-import { hatFunktion } from "@/lib/firma";
+import { hatFunktion, istAn } from "@/lib/firma";
 import { useAuswahl, useVersorgerListe } from "@/lib/daten";
 import { alter, datum, eingabeDatum, eingabeZahl, heuteIso, kg, nummer, prozent, tagesSchluessel, terminZeit, zahl } from "@/lib/format";
 import { ABSCHLUSSANLAESSE, DOKUMENT_REITER, ERKLAERUNGEN_KURZ, GESCHLECHTER, TERMINARTEN, VERSICHERUNGSARTEN, versicherungsartText } from "@/lib/typen";
@@ -844,17 +844,17 @@ export function Akte() {
     // Medikamentenplan (Wunsch 11.10.2026)
     { zu: `${basis}/medikamente`, text: "Medikamente", zahl: k?.zaehler.medikamente, stufe: "haupt" },
     // Katheter-Historie (F196, 15.10.2026) – in allen drei Ansichten (Kopfzeile, Seitenleiste, Karteikarte) aus dieser Liste
-    { zu: `${basis}/katheter`, text: "Katheter", zahl: k?.zaehler.katheter, stufe: "haupt" },
+    ...(istAn(ich, "katheter") ? [{ zu: `${basis}/katheter`, text: "Katheter", zahl: k?.zaehler.katheter, stufe: "haupt" }] : []),
     { zu: `${basis}/therapie`, text: "Therapie", stufe: "haupt" },
     // Eingriffe (RGC, 21.11.2026): Therapie oder Operation mit OPS- und ICD-Code
     ...(mitEingriffen ? [{ zu: `${basis}/eingriffe`, text: "Eingriffe", zahl: k?.zaehler.eingriffe, stufe: "haupt" }] : []),
     { zu: `${basis}/empfehlung`, text: "Empfehlung", stufe: "haupt" },
     { zu: `${basis}/befunde`, text: "Befunde", stufe: "haupt" },
-    { zu: `${basis}/plaene`, text: "Infusionspläne", zahl: k?.zaehler.infusionsplaene, stufe: "haupt" },
+    ...(istAn(ich, "infusionen") ? [{ zu: `${basis}/plaene`, text: "Infusionspläne", zahl: k?.zaehler.infusionsplaene, stufe: "haupt" }] : []),
     { zu: `${basis}/kontakte`, text: "Kontakte", zahl: k?.zaehler.kontakte, stufe: "haupt" },
     // Wünsche aus der Praxis vom 06.10.2026 (F112–F115)
     { zu: `${basis}/labor`, text: "Labor", zahl: k?.zaehler.laborbefunde, gruppe: "Befunde und Unterlagen", stufe: "neben" },
-    { zu: `${basis}/bia`, text: "BIA", zahl: k?.zaehler.bia_messungen, stufe: "neben" },
+    ...(istAn(ich, "bia") ? [{ zu: `${basis}/bia`, text: "BIA", zahl: k?.zaehler.bia_messungen, stufe: "neben" }] : []),
     { zu: `${basis}/berichte`, text: "Berichte", zahl: k?.zaehler.berichte, stufe: "neben" },
     // Fälle (26.10.2026): Behandlungsfall mit Dokumentenpaket und Rechnung (Funktion „Fälle und Abrechnung“)
     ...(mitFaellen ? [{ zu: `${basis}/faelle`, text: "Fälle", zahl: k?.zaehler.faelle, stufe: "neben" }] : []),

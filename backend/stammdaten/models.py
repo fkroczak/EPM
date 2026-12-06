@@ -436,6 +436,9 @@ class Firma(models.Model):
     darstellung = models.JSONField("Darstellung", default=dict, blank=True)
     # mitgeliefertes Logo, solange keins hochgeladen ist: „stiftung“, „rgc“ oder leer (neutrales Zeichen)
     logo_mitgeliefert = models.CharField("Mitgeliefertes Logo", max_length=20, blank=True)
+    # abgeschaltete Bereiche (Schlüssel aus ``ABSCHALTBAR``, Stufe 2): Standard ist „alles an“ – der Bestand bleibt so,
+    # ohne dass eine Migration etwas eintragen muss. Die zugehörigen Rechte entfallen in dieser Firma (accounts.rechte).
+    abgeschaltet = models.JSONField("Abgeschaltete Bereiche", default=list, blank=True)
 
     # zuschaltbare Funktionen: Schlüssel → Bezeichnung
     FUNKTIONEN = {
@@ -443,6 +446,18 @@ class Firma(models.Model):
         "eingriffe": "Eingriffe (Therapien und Operationen mit OPS)",
         "dokumentreiter": "Eigene Reiter je Dokumenttyp in der Akte (OP-Berichte, Röntgen, Überweisungen, Einweisungen)",
         "labor_aus_vorlagen": "Laborparameter aus den Laboranforderungen der Firma übernehmen",
+    }
+    # Bereiche, die normalerweise an sind und sich je Firma abschalten lassen
+    ABSCHALTBAR = {
+        "infusionen": "Infusionspläne (parenterale Ernährung) mit Grenzwerten und Praxisvorgabe je kg",
+        "katheter": "Katheter und Komplikationen",
+        "bia": "BIA-Messungen",
+        "versorger": "Versorger (Homecare) und Ansprechpartner",
+        "scans": "Scans und Texterkennung",
+        "diktate": "Diktate",
+        "freigaben": "Freigaben und Datenpflege",
+        "statistik": "Statistik",
+        "ki": "KI (Experimentell)",
     }
     SPRACHEN = {"de": "Deutsch", "en": "English", "lv": "Latviešu"}
     THEMEN = {"": "Standard", "salbei": "Salbeigrün und Anthrazit"}
@@ -460,6 +475,10 @@ class Firma(models.Model):
     def hat(self, funktion: str) -> bool:
         """Ist die zuschaltbare Funktion in dieser Firma eingeschaltet?"""
         return funktion in (self.funktionen or [])
+
+    def ist_an(self, bereich: str) -> bool:
+        """Ist ein abschaltbarer Bereich in dieser Firma an?"""
+        return bereich not in (self.abgeschaltet or [])
 
     def sprachen_liste(self) -> list[str]:
         return [s for s in (self.sprachen or []) if s in self.SPRACHEN] or ["de"]

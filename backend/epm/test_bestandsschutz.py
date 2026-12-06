@@ -109,3 +109,25 @@ class FirmenEigenschaften(Bestandsschutz):
 
     def test_bestand_unveraendert(self):
         pass  # läuft in der Oberklasse
+
+
+class BereicheAbschalten(Bestandsschutz):
+    """Stufe 2: abgeschaltete Bereiche einer Firma – ihre Rechte entfallen (Menü und API zu), die anderen Firmen
+    bleiben unberührt."""
+
+    def test_bestand_unveraendert(self):
+        pass  # läuft in der Oberklasse
+
+    def test_abgeschaltet_nimmt_rechte(self):
+        rg = Firma.objects.get(kuerzel="rg")
+        rg.abgeschaltet = ["scans", "ki", "infusionen"]
+        rg.save()
+        c = echte_anmeldung(self.chef, mit_zweitem_faktor(self.chef, 1)[0])
+        ich = c.post("/api/auth/firma/", {"firma": "rg"}, format="json").json()["benutzer"]
+        self.assertEqual(ich["abgeschaltet"], ["scans", "ki", "infusionen"])
+        for recht in ("scans_bearbeiten", "ki_ansehen", "plaene_freigeben"):
+            self.assertNotIn(recht, ich["rechte"])
+        self.assertEqual(c.get("/api/scans/").status_code, 403)
+        ich = c.post("/api/auth/firma/", {"firma": "dskm"}, format="json").json()["benutzer"]
+        self.assertEqual(ich["abgeschaltet"], [])
+        self.assertIn("scans_bearbeiten", ich["rechte"])

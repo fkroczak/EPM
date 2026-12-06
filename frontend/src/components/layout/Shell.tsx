@@ -12,7 +12,7 @@ import type { Seite as ApiSeite } from "@/lib/api";
 import { useKiZurPruefung } from "@/lib/ki";
 import { useFreigabenOffen } from "@/lib/freigaben";
 import { useAuth, useIch } from "@/lib/auth";
-import { hatFunktion } from "@/lib/firma";
+import { hatFunktion, istAn } from "@/lib/firma";
 import { datum, initialen, nummer, zeitpunkt } from "@/lib/format";
 import { ROLLEN } from "@/lib/typen";
 import type { Patient, PatientZeile } from "@/lib/typen";
@@ -147,19 +147,19 @@ function Seitenleiste({ schublade }: { schublade?: boolean }) {
         {darf("akten_lesen") ? <NavEintrag zu="/patienten" icon="patienten" text="Patienten" /> : null}
         {darf("akten_lesen") ? <NavEintrag zu="/kalender" icon="kalender" text="Kalender" /> : null}
         {/* Freigaben (16.11.2026): alles, was freigegeben werden muss, an einer Stelle */}
-        {darf("datenpflege_freigeben") || darf("plaene_freigeben") || darf("ki_ansehen")
+        {istAn(ich, "freigaben") && (darf("datenpflege_freigeben") || darf("plaene_freigeben") || darf("ki_ansehen"))
           ? <NavEintrag zu="/freigaben" icon="haken" text="Freigaben" zahl={freigabenOffen} testid="nav-freigaben" /> : null}
-        {darf("akten_lesen") ? <NavEintrag zu="/infusionsplaene" icon="tropfen" text="Infusionspläne" /> : null}
+        {darf("akten_lesen") && istAn(ich, "infusionen") ? <NavEintrag zu="/infusionsplaene" icon="tropfen" text="Infusionspläne" /> : null}
         {/* Statistik (F197): direkt nach Infusionspläne, nur mit „Statistik ansehen“ */}
         {darf("statistik_ansehen") ? <NavEintrag zu="/statistik" icon="statistik" text="Statistik" testid="nav-statistik" /> : null}
         {/* Rolle „Keine Berechtigung“: keine gemeinsamen Listen */}
-        {ich.rolle !== "keine" ? <NavEintrag zu="/versorger" icon="versorger" text="Versorger" /> : null}
+        {ich.rolle !== "keine" && istAn(ich, "versorger") ? <NavEintrag zu="/versorger" icon="versorger" text="Versorger" /> : null}
         {ich.rolle !== "keine" ? <NavEintrag zu="/aerzte" icon="arzt" text="Ärzte" /> : null}
         {darf("datenschutz_bearbeiten") || darf("datenschutz_entscheiden") ? <NavEintrag zu="/datenschutz" icon="schloss" text="Datenschutz" /> : null}
         {/* eigener Menüpunkt direkt nach Datenschutz (Festlegung 08.10.2026, F160 ff.) */}
         {darf("scans_bearbeiten") ? <NavEintrag zu="/scans" icon="scan" text="Scans" zahl={scansOffen} testid="nav-scans" /> : null}
         {/* Diktate (23.10.2026): fürs Sekretariat, sobald etwas abgegeben ist; wer diktiert, sieht den Punkt immer und nimmt dort auf */}
-        {darf("diktieren") || (darf("eintraege_erfassen") && diktateOffen > 0)
+        {istAn(ich, "diktate") && (darf("diktieren") || (darf("eintraege_erfassen") && diktateOffen > 0))
           ? <NavEintrag zu="/diktate" icon="mikrofon" text="Diktate" zahl={diktateOffen} testid="nav-diktate" /> : null}
         {/* KI (Experimentell, 14.10.2026): Prüf-Queue mit Zahl der Dokumente zur Prüfung */}
         {darf("ki_ansehen") ? <NavEintrag zu="/ki" icon="stern" text="KI (Experimentell)" zahl={kiZurPruefung} testid="nav-ki" /> : null}

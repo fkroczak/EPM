@@ -212,6 +212,7 @@ def firmen_daten(user):
         # Eigenschaften der aktiven Firma (Plan „EPM neutral“, Stufe 1): danach richten sich Menü, Reiter, Sprachen
         # und Aussehen – nicht mehr nach dem Kürzel
         "funktionen": list(aktiv.funktionen or []) if aktiv else [],
+        "abgeschaltet": list(aktiv.abgeschaltet or []) if aktiv else [],
         "sprachen": aktiv.sprachen_liste() if aktiv else ["de"],
         "firma_darstellung": dict(aktiv.darstellung or {}) if aktiv else {},
     }

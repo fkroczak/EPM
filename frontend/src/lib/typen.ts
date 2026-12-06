@@ -58,12 +58,16 @@ export type Ich = {
   sprache?: "de" | "en" | "lv";
   /** Eigenschaften der aktiven Firma (Plan „EPM neutral“, Stufe 1) – statt Abfragen auf das Kürzel */
   funktionen?: Funktion[];
+  /** abgeschaltete Bereiche der aktiven Firma (Standard: alle an) */
+  abgeschaltet?: Bereich[];
   sprachen?: ("de" | "en" | "lv")[];
   firma_darstellung?: FirmaDarstellung;
 };
 
 /** zuschaltbare Funktionen einer Firma (``Firma.FUNKTIONEN`` im Backend) */
 export type Funktion = "faelle" | "eingriffe" | "dokumentreiter" | "labor_aus_vorlagen";
+/** abschaltbare Bereiche (``Firma.ABSCHALTBAR``) */
+export type Bereich = "infusionen" | "katheter" | "bia" | "versorger" | "scans" | "diktate" | "freigaben" | "statistik" | "ki";
 /** Aussehen einer Firma: Farbwelt, Logo direkt auf der Leiste, Vorschlag für die Farben, Farbproben */
 export type FirmaDarstellung = {
   thema?: string;

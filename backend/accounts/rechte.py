@@ -205,6 +205,17 @@ def matrix() -> dict:
     return ergebnis
 
 
+# Rechte, die an einem abschaltbaren Bereich hängen (``Firma.ABSCHALTBAR``)
+BEREICH_RECHTE = {
+    "infusionen": {"plaene_anlegen", "plaene_freigeben", "plaene_abschliessen"},
+    "scans": {"scans_bearbeiten"},
+    "diktate": {"diktieren"},
+    "freigaben": {"datenpflege_freigeben", "sammelfreigabe"},
+    "statistik": {"statistik_ansehen"},
+    "ki": {"ki_ansehen", "ki_pruefen", "ki_uebernehmen", "ki_berichte", "ki_verwalten", "ki_training_freigeben"},
+}
+
+
 def rechte_fuer(user) -> frozenset:
     """Rechte eines Benutzers (eine kleine Abfrage; bewusst ohne Zwischenspeicher, damit
     Änderungen der Administration sofort gelten)."""
@@ -223,6 +234,10 @@ def rechte_fuer(user) -> frozenset:
     firma = getattr(user, "firma", None)
     if firma is not None and not firma.altdaten:
         rechte.discard("altdaten_importieren")
+    # abgeschaltete Bereiche der Firma (Plan „EPM neutral“, Stufe 2): ihre Rechte entfallen – damit sind Menü, Knöpfe
+    # und API zu, nicht nur die Anzeige
+    for bereich in (getattr(firma, "abgeschaltet", None) or []) if firma is not None else []:
+        rechte -= BEREICH_RECHTE.get(bereich, set())
     return frozenset(rechte)
 
 
