@@ -5,9 +5,12 @@
  * Die ganze Oberfläche übersetzt lib/uebersetzer.ts im Browser; ``t()`` braucht es nur noch für Texte, die nicht im DOM
  * landen. Vollständigkeit prüft ``node werkzeuge/texte.mjs`` (Teil von ``npm run build``).
  */
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { setzeSprache, uebersetzeText } from "@/lib/uebersetzer";
+import { ergaenzeWoerter, setzeSprache, uebersetzeText } from "@/lib/uebersetzer";
+import type { Auswahlwert } from "@/lib/typen";
 
 export type Sprache = "de" | "en" | "lv";
 
@@ -50,5 +53,24 @@ export function useSpracheImDokument(): void {
 
 export function SpracheImDokument(): null {
   useSpracheImDokument();
+  useAuswahllistenUebersetzen();
   return null;
+}
+
+/** Auswahllisten (Kontaktart, Dokumenttyp, Katheter …) in der Sprache der Person: ihre gepflegten Übersetzungen gehen
+ *  ins Wörterbuch der Oberfläche – damit erscheinen die Werte überall übersetzt (Auswahlfelder, Listen, Akte) */
+function useAuswahllistenUebersetzen() {
+  const sprache = useSprache();
+  const q = useQuery({
+    queryKey: ["auswahlwerte", "alle-uebersetzungen"],
+    queryFn: () => api<Auswahlwert[]>("auswahlwerte/"),
+    enabled: sprache !== "de",
+    staleTime: 5 * 60_000,
+  });
+  useEffect(() => {
+    if (!q.data) return;
+    const eintraege: Record<string, { en?: string; lv?: string }> = {};
+    for (const a of q.data) if (a.wert_en || a.wert_lv) eintraege[a.wert] = { en: a.wert_en, lv: a.wert_lv };
+    ergaenzeWoerter(eintraege);
+  }, [q.data]);
 }

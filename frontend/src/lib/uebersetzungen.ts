@@ -5638,4 +5638,10 @@ export const UEBERSETZUNGEN: Record<string, { en: string; lv: string }> = {
   "Das KI-Modell war {0} Minuten lang nicht bereit. Bitte später erneut übersetzen": { en: "The AI model was not ready for {0} minutes. Please translate again later", lv: "MI modelis {0} minūtes nebija gatavs. Lūdzu, tulkojiet vēlāk vēlreiz" },
   "Übersetzen gibt es nur in der Regeneration Clinic": { en: "Translation is only available at the Regeneration Clinic", lv: "Tulkošana pieejama tikai Regeneration Clinic" },
   "Unbekannte Ausgangssprache": { en: "Unknown source language", lv: "Nezināma avota valoda" },
+  "Englisch · Lettisch": { en: "English · Latvian", lv: "Angļu · latviešu" },
+  "Fehlende Übersetzungen von der KI auf dem eigenen Server vorschlagen lassen – bitte prüfen": { en: "Have the AI on our own server suggest missing translations – please check", lv: "Ļaut MI mūsu serverī ieteikt trūkstošos tulkojumus – lūdzu, pārbaudiet" },
+  "Mit KI vorschlagen": { en: "Suggest with AI", lv: "Ieteikt ar MI" },
+  "leer = deutscher Wert": { en: "empty = German value", lv: "tukšs = vācu vērtība" },
+  "Übersetzung fehlt": { en: "Translation missing", lv: "Trūkst tulkojuma" },
+  "Die KI hat (noch) keinen Vorschlag geliefert.": { en: "The AI has not (yet) provided a suggestion.", lv: "MI (vēl) nav sniedzis ieteikumu." },
 };

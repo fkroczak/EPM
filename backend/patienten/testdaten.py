@@ -18,6 +18,7 @@ from django.utils import timezone
 from accounts.models import Rolle, User
 from audit.schutz import wartungsmodus
 from infusionen.models import Infusionsplan
+from stammdaten.auswahl_uebersetzung import ergaenzen
 from stammdaten.models import (Ansprechpartner, Arzt, Auswahlwert, Einstellungen, Laborparameter,
                                Praeparat, Versorger)
 
@@ -128,7 +129,9 @@ def stammdaten_anlegen() -> dict:
     neu = {"auswahlwerte": 0, "praeparate": 0}
     for liste, werte in AUSWAHLWERTE.items():
         for i, wert in enumerate(werte):
-            _, angelegt = Auswahlwert.objects.get_or_create(liste=liste, wert=wert, defaults={"reihenfolge": (i + 1) * 10})
+            a, angelegt = Auswahlwert.objects.get_or_create(liste=liste, wert=wert, defaults={"reihenfolge": (i + 1) * 10})
+            if felder := ergaenzen(a):
+                a.save(update_fields=felder)
             neu["auswahlwerte"] += angelegt
     for eintrag in PRAEPARATE:
         kategorie, name, konz = eintrag[0], eintrag[1], eintrag[2]

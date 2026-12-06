@@ -82,5 +82,17 @@ Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), a
 * **Rückfall Deutsch**: Fehlt ein Wörterbucheintrag, steht der deutsche Text; ist die KI nicht bereit oder scheitert
   sie, bleibt das Original stehen, der Knopf versucht es erneut. Automatisch wird ein Fehlschlag nicht wiederholt.
 * Inhalte stehen nicht im Audit-Log, nur „Übersetzung angefordert“ (Anzahl, Zielsprache) beim Klick.
-* Noch nicht übersetzt: Einträge der Auswahllisten aus den Stammdaten (z. B. Kontaktarten, Dokumenttypen, Katheter),
-  soweit sie nicht wörtlich im Wörterbuch stehen, sowie die Briefvorlagen (PDF) – eigenes Thema.
+* Noch nicht übersetzt: die Briefvorlagen (PDF) und Meldungen/Beschriftungen, die das Backend selbst liefert – eigenes Thema.
+
+## Auswahllisten dreisprachig (06.12.2026)
+
+* Jeder Auswahlwert (Stammdaten, `Auswahlwert`) hat neben `wert` (Deutsch) die Felder `wert_en` und `wert_lv`.
+  Gespeichert, gefiltert und ausgewertet wird **immer der deutsche Wert** – Berichte und Statistiken bleiben gleich.
+* Angezeigt wird in der Sprache der Person: Das Frontend lädt alle Werte einmal und ergänzt damit das Wörterbuch der
+  Oberfläche (`ergaenzeWoerter`). So erscheinen die Werte überall übersetzt – in Auswahlfeldern, Tabellen, Filtern.
+  Fehlt eine Übersetzung, steht der deutsche Wert (Deutsch ist die Hauptsprache).
+* Die üblichen Werte (Katheter, Dokumenttypen, Terminorte, Beziehungen, Kontaktarten, Berichtarten, Komplikationen …)
+  sind ab Migration `stammdaten.0031` schon übersetzt; neue bzw. geänderte Werte ergänzt der Server aus derselben Liste
+  (`stammdaten/auswahl_uebersetzung.py`).
+* Verwaltung → Auswahllisten: im Dialog je Wert „Englisch“ und „Lettisch“, dazu „Mit KI vorschlagen“ (lokale KI, keine
+  externen Dienste; Vorschlag bitte prüfen). Die Tabelle zeigt die Übersetzungen bzw. „Übersetzung fehlt“.

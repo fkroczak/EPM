@@ -183,6 +183,26 @@ function alles() {
   if (titel) baum(titel);
 }
 
+/** Einträge aus der Datenbank ergänzen (Auswahllisten, 06.12.2026): ``{"Telefon (angerufen)": {en, lv}}``. Gepflegte
+ *  Übersetzungen gehen dem mitgelieferten Wörterbuch vor; fehlt eine Sprache, gilt dort der Eintrag des Wörterbuchs
+ *  bzw. der deutsche Text. */
+const ERGAENZT = new Map<string, Eintrag | undefined>();
+export function ergaenzeWoerter(eintraege: Record<string, { en?: string; lv?: string }>) {
+  let geaendert = false;
+  for (const [de, e] of Object.entries(eintraege)) {
+    const k = normal(de);
+    if (!k) continue;
+    if (!ERGAENZT.has(k)) ERGAENZT.set(k, WOERTER.get(k));  // mitgelieferten Eintrag merken
+    const basis = ERGAENZT.get(k);
+    const neu = { en: e.en || basis?.en || de, lv: e.lv || basis?.lv || de };
+    const alt = WOERTER.get(k);
+    if (alt?.en === neu.en && alt?.lv === neu.lv) continue;
+    WOERTER.set(k, neu);
+    geaendert = true;
+  }
+  if (geaendert && ziel && typeof document !== "undefined") alles();
+}
+
 /** Sprache der Oberfläche setzen; ``null`` = Deutsch (Original wiederherstellen) */
 export function setzeSprache(z: Ziel | null) {
   if (z === ziel && beobachter) return;
