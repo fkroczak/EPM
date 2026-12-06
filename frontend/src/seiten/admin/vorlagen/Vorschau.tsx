@@ -253,7 +253,7 @@ export function LiveVorschau({ art, bloecke, ausrichtung, onGeprueft, hoehe = "h
   // Sprache der Vorschau (RGC, 06.12.2026): feste Texte aus den Übersetzungen der Vorlage
   const { ich } = useAuth();
   const [sprache, setSprache] = useState("de");
-  const stand = useMemo(() => JSON.stringify({ bloecke, ausrichtung, sprache }), [bloecke, ausrichtung, sprache]);
+  const stand = useMemo(() => JSON.stringify({ bloecke, ausrichtung }), [bloecke, ausrichtung]);
   const [schluessel, setSchluessel] = useState(stand);
   useEffect(() => {
     if (stand === schluessel) return;
@@ -264,8 +264,9 @@ export function LiveVorschau({ art, bloecke, ausrichtung, onGeprueft, hoehe = "h
     if (!patient && patienten.data?.results[0]) setPatient(String(patienten.data.results[0].id));
   }, [patienten.data, patient]);
   const pdf = useQuery({
-    queryKey: ["vorlagen", art, "vorschau", patient, schluessel],
-    queryFn: () => apiDatei(`vorlagen/${art}/vorschau/`, { method: "POST", body: { patient: Number(patient), ...JSON.parse(schluessel) } }),
+    // die Sprache gehört nicht zum geprüften Stand (``onGeprueft``): sie ändert nur, wie die Vorschau gedruckt wird
+    queryKey: ["vorlagen", art, "vorschau", patient, schluessel, sprache],
+    queryFn: () => apiDatei(`vorlagen/${art}/vorschau/`, { method: "POST", body: { patient: Number(patient), sprache, ...JSON.parse(schluessel) } }),
     enabled: !!patient, gcTime: 0, retry: false, placeholderData: keepPreviousData,
   });
   const mitEmail = mitEmailArt(art) && bloecke.some((b) => b.typ === "email");
