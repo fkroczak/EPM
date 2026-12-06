@@ -1,0 +1,4005 @@
+{
+ "firmen": [
+  {
+   "absender": "",
+   "aktiv": true,
+   "altdaten": true,
+   "kuerzel": "dskm",
+   "kurzname": "DSKM",
+   "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung",
+   "reihenfolge": 1
+  },
+  {
+   "absender": "rg",
+   "aktiv": true,
+   "altdaten": false,
+   "kuerzel": "rg",
+   "kurzname": "RGC",
+   "name": "Regeneration Clinic",
+   "reihenfolge": 2
+  }
+ ],
+ "je_firma": {
+  "dskm": {
+   "briefkopf": {
+    "absender": {
+     "gug": {
+      "bankverbindung": "",
+      "email": "",
+      "fax": "",
+      "fusszeile": "",
+      "internet": "",
+      "name": "",
+      "ort": "",
+      "plz": "",
+      "strasse": "",
+      "telefon": "",
+      "vorstand": ""
+     },
+     "rg": {
+      "bankverbindung": "",
+      "email": "info@regeneration-clinic.eu",
+      "fax": "",
+      "fusszeile": "Ārstniecības iestāde · Health Institution Code 001000289 · Reg.-Nr. 40203593175",
+      "internet": "",
+      "name": "Regeneration Clinic SIA",
+      "ort": "Rīga",
+      "plz": "LV-1009",
+      "strasse": "Jāņa Asara iela 3",
+      "telefon": "+371 28717452",
+      "vorstand": ""
+     },
+     "stiftung": {
+      "bankverbindung": "DKM Darlehnskasse Münster eG · DE71 4006 0265 0017 8247 00 · BIC GENODEM1DKM",
+      "email": "kontakt@dsgme.org",
+      "fax": "0251 98 11 4019",
+      "fusszeile": "rechtsfähige gemeinnützige und mildtätige Stiftung",
+      "internet": "www.dsgme.org",
+      "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung",
+      "ort": "Altenberge",
+      "plz": "48341",
+      "strasse": "Waltrup 16",
+      "telefon": "0251 98 11 400",
+      "vorstand": "Prof. Dr. Markus Masin; Prof. Dr. Till Zech, LL.M."
+     }
+    },
+    "aktiv": "stiftung",
+    "arten": [
+     {
+      "code": "stiftung",
+      "name": "Stiftung"
+     },
+     {
+      "code": "gug",
+      "name": "gUG"
+     },
+     {
+      "code": "rg",
+      "name": "Regeneration Clinic"
+     }
+    ],
+    "firma": {
+     "absender": "stiftung",
+     "kuerzel": "dskm",
+     "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung"
+    },
+    "logo": {
+     "vorhanden": false
+    }
+   },
+   "einstellungen": {
+    "abschluss_pruefen_monate": 24,
+    "absender": "stiftung",
+    "aminosaeuren_max_g": 300.0,
+    "aminosaeuren_min_g": 0.0,
+    "aufbewahrung_jahre": 10,
+    "bia_alter_warnung_monate": 12,
+    "gewicht_fehlt_monate": 3,
+    "gewicht_max_kg": 250.0,
+    "gewicht_min_kg": 20.0,
+    "gewicht_warnung_monate": 3,
+    "gewicht_warnung_prozent": 5.0,
+    "glucose_max_g": 1000.0,
+    "glucose_min_g": 0.0,
+    "groesse_max_cm": 230.0,
+    "groesse_min_cm": 100.0,
+    "import_ausgeblendet": false,
+    "infoblatt_rhythmus": "woche",
+    "infoblatt_vorlauf_tage": 3,
+    "kalium_max_mmol": 300.0,
+    "kalium_min_mmol": 0.0,
+    "kcal_max_tag": 5000,
+    "kcal_min_tag": 0,
+    "kontakt_bald_monate": 4,
+    "kontakt_ueberfaellig_monate": 6,
+    "labor_alter_warnung_monate": 12,
+    "leeren_gesperrt": false,
+    "lipide_max_g": 200.0,
+    "lipide_min_g": 0.0,
+    "musterdaten_automatisch": true,
+    "natrium_max_mmol": 500.0,
+    "natrium_min_mmol": 0.0,
+    "ocr_fachwoerter": "",
+    "pflicht_erklaerungen": [
+     "datenschutzinformation",
+     "einwilligung",
+     "schweigepflichtentbindung"
+    ],
+    "plan_alter_warnung_monate": 12,
+    "plan_gewicht_alter_monate": 6,
+    "protokoll_aufbewahrung_jahre": 0,
+    "scans_frist_tage": 7,
+    "scans_hoechst_tage": 30,
+    "scans_max_anzahl": 300,
+    "scans_max_mb": 2000,
+    "scans_verlaengerung_tage": 7,
+    "technik_bis": null,
+    "terminbestaetigung_anbieten": true,
+    "volumen_max_ml": 9000.0,
+    "volumen_min_ml": 0.0,
+    "vordrucke_ohne_entwurf": [],
+    "vorgabe_aminosaeuren_g_kg": 1.2,
+    "vorgabe_calcium_mmol_kg": 0.15,
+    "vorgabe_glucose_g_kg": 3.5,
+    "vorgabe_kalium_mmol_kg": 0.7,
+    "vorgabe_lipide_g_kg": 1.0,
+    "vorgabe_magnesium_mmol_kg": 0.2,
+    "vorgabe_natrium_mmol_kg": 1.3,
+    "vorgabe_phosphat_mmol_kg": 0.3,
+    "wiedervorlage_tage": 14
+   },
+   "ich": {
+    "alle_firmen": [
+     {
+      "kuerzel": "dskm",
+      "kurzname": "DSKM",
+      "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung"
+     },
+     {
+      "kuerzel": "rg",
+      "kurzname": "RGC",
+      "name": "Regeneration Clinic"
+     }
+    ],
+    "anzeigename": "B. Tester",
+    "aufteilung": {},
+    "authenticator": true,
+    "benutzername": "bestand.admin",
+    "bereiche": {},
+    "darstellung": {},
+    "firma": "dskm",
+    "firmen": [
+     {
+      "altdaten": true,
+      "kuerzel": "dskm",
+      "kurzname": "DSKM",
+      "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung",
+      "rolle": "admin"
+     },
+     {
+      "altdaten": false,
+      "kuerzel": "rg",
+      "kurzname": "RGC",
+      "name": "Regeneration Clinic",
+      "rolle": "admin"
+     }
+    ],
+    "funktion": "",
+    "import_ausgeblendet": false,
+    "ist_test": false,
+    "kuerzel": null,
+    "nachname": "Tester",
+    "passkey": false,
+    "rechte": [
+     "akten_lesen",
+     "eintraege_erfassen",
+     "akten_bearbeiten",
+     "dokumente_umhaengen",
+     "dokumente_loeschen",
+     "scans_bearbeiten",
+     "plaene_anlegen",
+     "plaene_freigeben",
+     "plaene_abschliessen",
+     "berichte_freigeben",
+     "diktieren",
+     "schreiben_freigeben",
+     "dokumente_finalisieren",
+     "akten_abschliessen",
+     "akten_wieder_oeffnen",
+     "datenschutz_bearbeiten",
+     "datenschutz_entscheiden",
+     "akten_loeschen",
+     "versorger_pflegen",
+     "vorlagen_pflegen",
+     "audit_lesen",
+     "statistik_ansehen",
+     "benutzer_verwalten",
+     "backup_verwalten",
+     "testdaten_sehen",
+     "testdaten_zuruecksetzen",
+     "system_verwalten",
+     "altdaten_importieren",
+     "datenpflege_freigeben",
+     "sammelfreigabe",
+     "ki_ansehen",
+     "ki_pruefen",
+     "ki_uebernehmen",
+     "ki_berichte",
+     "ki_verwalten",
+     "ki_training_freigeben"
+    ],
+    "rolle": "admin",
+    "schreibt_nur_testpatienten": true,
+    "sprache": "de",
+    "titel": "",
+    "vorname": "Bestand.Admin",
+    "zweiter_faktor": true,
+    "zweiter_faktor_pflicht": false
+   },
+   "vorlagen": [
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "infusionsplan",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Infusionsplan",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Entsteht bei der Freigabe eines Plans; Akte › Infusionspläne › „PDF öffnen“",
+     "wofuer": "Der Infusionsplan als PDF für Patient, Versorger und Pflegedienst."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "patientendatenblatt",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Patientendatenblatt",
+     "nur_fassung_1": true,
+     "querformat_moeglich": true,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Akte als PDF“",
+     "wofuer": "Alle wichtigen Angaben zum Patienten auf einem Blatt: Anschrift, Versorgung, Katheter, Therapie, Gewicht."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "bericht",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Bericht",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Berichte › „Freigeben“ legt die PDF in der Akte ab",
+     "wofuer": "Aussehen der Berichte, z. B. Fallzusammenfassung oder Arztbrief, als PDF."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "sprechstunde",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Unterlagen für die Sprechstunde",
+     "nur_fassung_1": true,
+     "querformat_moeglich": true,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Unterlagen für die Sprechstunde“",
+     "wofuer": "Der aktuelle Stand für die Sprechstunde: Plan, letztes Labor, BIA und Empfehlung."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "quer",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "medikationsplan",
+     "ausrichtung": "quer",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Medikationsplan",
+     "nur_fassung_1": true,
+     "querformat_moeglich": true,
+     "versionen": [
+      {
+       "ausrichtung": "quer",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Medikamente › „Medikationsplan als PDF“",
+     "wofuer": "Der Medikamentenplan des Patienten zum Mitgeben: Dauer- und Bedarfsmedikation mit Dosierung morgens, mittags, abends und zur Nacht."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "patientenaufnahme",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Patientenaufnahme (benötigte Unterlagen)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“",
+     "wofuer": "Brief bzw. E-Mail an neue Patienten: welche Unterlagen wir vor dem ersten Termin brauchen."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "terminbestaetigung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Terminbestätigung Sprechstunde",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ – dort den Termin wählen",
+     "wofuer": "Bestätigt einen Sprechstundentermin mit Adresse und dem, was mitzubringen ist."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "reisebescheinigung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Reisebescheinigung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“",
+     "wofuer": "Ärztliche Bescheinigung für Reisen (deutsch und englisch); das ADAC-Attest hängt als zweite Seite an."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "patientenankuendigung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Patientenankündigung Sprechstunde",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Kalender › „Praxis informieren“ (Infoblatt an die Praxis)",
+     "wofuer": "Infoblatt an die Praxis Holtmeier: alle Patienten, die in die Sprechstunde kommen – zum Faxen oder per E-Mail."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "datenschutzinformation",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Datenschutzinformation",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Information zum Datenschutz zum Aushändigen an den Patienten."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "einwilligung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Einwilligung in die Datenverarbeitung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Einwilligung in die Datenverarbeitung zum Unterschreiben."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "schweigepflichtentbindung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Schweigepflichtentbindung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Entbindung von der Schweigepflicht (z. B. gegenüber Hausarzt oder Versorger) zum Unterschreiben."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "firmen",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "dskm",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "DSKM"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Einwilligung Austausch zwischen DSKM und Regeneration Clinic",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Einwilligung, dass DSKM und Regeneration Clinic die Akte gemeinsam führen, zum Unterschreiben."
+    }
+   ]
+  },
+  "rg": {
+   "briefkopf": {
+    "absender": {
+     "gug": {
+      "bankverbindung": "",
+      "email": "",
+      "fax": "",
+      "fusszeile": "",
+      "internet": "",
+      "name": "",
+      "ort": "",
+      "plz": "",
+      "strasse": "",
+      "telefon": "",
+      "vorstand": ""
+     },
+     "rg": {
+      "bankverbindung": "",
+      "email": "info@regeneration-clinic.eu",
+      "fax": "",
+      "fusszeile": "Ārstniecības iestāde · Health Institution Code 001000289 · Reg.-Nr. 40203593175",
+      "internet": "",
+      "name": "Regeneration Clinic SIA",
+      "ort": "Rīga",
+      "plz": "LV-1009",
+      "strasse": "Jāņa Asara iela 3",
+      "telefon": "+371 28717452",
+      "vorstand": ""
+     },
+     "stiftung": {
+      "bankverbindung": "DKM Darlehnskasse Münster eG · DE71 4006 0265 0017 8247 00 · BIC GENODEM1DKM",
+      "email": "kontakt@dsgme.org",
+      "fax": "0251 98 11 4019",
+      "fusszeile": "rechtsfähige gemeinnützige und mildtätige Stiftung",
+      "internet": "www.dsgme.org",
+      "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung",
+      "ort": "Altenberge",
+      "plz": "48341",
+      "strasse": "Waltrup 16",
+      "telefon": "0251 98 11 400",
+      "vorstand": "Prof. Dr. Markus Masin; Prof. Dr. Till Zech, LL.M."
+     }
+    },
+    "aktiv": "stiftung",
+    "arten": [
+     {
+      "code": "stiftung",
+      "name": "Stiftung"
+     },
+     {
+      "code": "gug",
+      "name": "gUG"
+     },
+     {
+      "code": "rg",
+      "name": "Regeneration Clinic"
+     }
+    ],
+    "firma": {
+     "absender": "rg",
+     "kuerzel": "rg",
+     "name": "Regeneration Clinic"
+    },
+    "logo": {
+     "vorhanden": false
+    }
+   },
+   "einstellungen": {
+    "abschluss_pruefen_monate": 24,
+    "absender": "stiftung",
+    "aminosaeuren_max_g": 300.0,
+    "aminosaeuren_min_g": 0.0,
+    "aufbewahrung_jahre": 10,
+    "bia_alter_warnung_monate": 12,
+    "gewicht_fehlt_monate": 3,
+    "gewicht_max_kg": 250.0,
+    "gewicht_min_kg": 20.0,
+    "gewicht_warnung_monate": 3,
+    "gewicht_warnung_prozent": 5.0,
+    "glucose_max_g": 1000.0,
+    "glucose_min_g": 0.0,
+    "groesse_max_cm": 230.0,
+    "groesse_min_cm": 100.0,
+    "import_ausgeblendet": false,
+    "infoblatt_rhythmus": "woche",
+    "infoblatt_vorlauf_tage": 3,
+    "kalium_max_mmol": 300.0,
+    "kalium_min_mmol": 0.0,
+    "kcal_max_tag": 5000,
+    "kcal_min_tag": 0,
+    "kontakt_bald_monate": 4,
+    "kontakt_ueberfaellig_monate": 6,
+    "labor_alter_warnung_monate": 12,
+    "leeren_gesperrt": false,
+    "lipide_max_g": 200.0,
+    "lipide_min_g": 0.0,
+    "musterdaten_automatisch": true,
+    "natrium_max_mmol": 500.0,
+    "natrium_min_mmol": 0.0,
+    "ocr_fachwoerter": "",
+    "pflicht_erklaerungen": [
+     "datenschutzinformation",
+     "einwilligung",
+     "schweigepflichtentbindung"
+    ],
+    "plan_alter_warnung_monate": 12,
+    "plan_gewicht_alter_monate": 6,
+    "protokoll_aufbewahrung_jahre": 0,
+    "scans_frist_tage": 7,
+    "scans_hoechst_tage": 30,
+    "scans_max_anzahl": 300,
+    "scans_max_mb": 2000,
+    "scans_verlaengerung_tage": 7,
+    "technik_bis": null,
+    "terminbestaetigung_anbieten": true,
+    "volumen_max_ml": 9000.0,
+    "volumen_min_ml": 0.0,
+    "vordrucke_ohne_entwurf": [],
+    "vorgabe_aminosaeuren_g_kg": 1.2,
+    "vorgabe_calcium_mmol_kg": 0.15,
+    "vorgabe_glucose_g_kg": 3.5,
+    "vorgabe_kalium_mmol_kg": 0.7,
+    "vorgabe_lipide_g_kg": 1.0,
+    "vorgabe_magnesium_mmol_kg": 0.2,
+    "vorgabe_natrium_mmol_kg": 1.3,
+    "vorgabe_phosphat_mmol_kg": 0.3,
+    "wiedervorlage_tage": 14
+   },
+   "ich": {
+    "alle_firmen": [
+     {
+      "kuerzel": "dskm",
+      "kurzname": "DSKM",
+      "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung"
+     },
+     {
+      "kuerzel": "rg",
+      "kurzname": "RGC",
+      "name": "Regeneration Clinic"
+     }
+    ],
+    "anzeigename": "B. Tester",
+    "aufteilung": {},
+    "authenticator": true,
+    "benutzername": "bestand.admin",
+    "bereiche": {},
+    "darstellung": {},
+    "firma": "rg",
+    "firmen": [
+     {
+      "altdaten": true,
+      "kuerzel": "dskm",
+      "kurzname": "DSKM",
+      "name": "Deutsche Stiftung Krankheitsbedingte Mangelernährung",
+      "rolle": "admin"
+     },
+     {
+      "altdaten": false,
+      "kuerzel": "rg",
+      "kurzname": "RGC",
+      "name": "Regeneration Clinic",
+      "rolle": "admin"
+     }
+    ],
+    "funktion": "",
+    "import_ausgeblendet": false,
+    "ist_test": false,
+    "kuerzel": null,
+    "nachname": "Tester",
+    "passkey": false,
+    "rechte": [
+     "akten_lesen",
+     "eintraege_erfassen",
+     "akten_bearbeiten",
+     "dokumente_umhaengen",
+     "dokumente_loeschen",
+     "scans_bearbeiten",
+     "plaene_anlegen",
+     "plaene_freigeben",
+     "plaene_abschliessen",
+     "berichte_freigeben",
+     "diktieren",
+     "schreiben_freigeben",
+     "dokumente_finalisieren",
+     "akten_abschliessen",
+     "akten_wieder_oeffnen",
+     "datenschutz_bearbeiten",
+     "datenschutz_entscheiden",
+     "akten_loeschen",
+     "versorger_pflegen",
+     "vorlagen_pflegen",
+     "audit_lesen",
+     "statistik_ansehen",
+     "benutzer_verwalten",
+     "backup_verwalten",
+     "testdaten_sehen",
+     "testdaten_zuruecksetzen",
+     "system_verwalten",
+     "datenpflege_freigeben",
+     "sammelfreigabe",
+     "ki_ansehen",
+     "ki_pruefen",
+     "ki_uebernehmen",
+     "ki_berichte",
+     "ki_verwalten",
+     "ki_training_freigeben"
+    ],
+    "rolle": "admin",
+    "schreibt_nur_testpatienten": true,
+    "sprache": "de",
+    "titel": "",
+    "vorname": "Bestand.Admin",
+    "zweiter_faktor": true,
+    "zweiter_faktor_pflicht": false
+   },
+   "vorlagen": [
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "infusionsplan",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Infusionsplan",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Entsteht bei der Freigabe eines Plans; Akte › Infusionspläne › „PDF öffnen“",
+     "wofuer": "Der Infusionsplan als PDF für Patient, Versorger und Pflegedienst."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "patientendatenblatt",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Patientendatenblatt",
+     "nur_fassung_1": true,
+     "querformat_moeglich": true,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Akte als PDF“",
+     "wofuer": "Alle wichtigen Angaben zum Patienten auf einem Blatt: Anschrift, Versorgung, Katheter, Therapie, Gewicht."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "bericht",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Bericht",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Berichte › „Freigeben“ legt die PDF in der Akte ab",
+     "wofuer": "Aussehen der Berichte, z. B. Fallzusammenfassung oder Arztbrief, als PDF."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "sprechstunde",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Unterlagen für die Sprechstunde",
+     "nur_fassung_1": true,
+     "querformat_moeglich": true,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Unterlagen für die Sprechstunde“",
+     "wofuer": "Der aktuelle Stand für die Sprechstunde: Plan, letztes Labor, BIA und Empfehlung."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "quer",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "medikationsplan",
+     "ausrichtung": "quer",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "plaene",
+     "naechste_fassung": 1,
+     "name": "Medikationsplan",
+     "nur_fassung_1": true,
+     "querformat_moeglich": true,
+     "versionen": [
+      {
+       "ausrichtung": "quer",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Medikamente › „Medikationsplan als PDF“",
+     "wofuer": "Der Medikamentenplan des Patienten zum Mitgeben: Dauer- und Bedarfsmedikation mit Dosierung morgens, mittags, abends und zur Nacht."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "patientenaufnahme",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Patientenaufnahme (benötigte Unterlagen)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“",
+     "wofuer": "Brief bzw. E-Mail an neue Patienten: welche Unterlagen wir vor dem ersten Termin brauchen."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "terminbestaetigung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Terminbestätigung Sprechstunde",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ – dort den Termin wählen",
+     "wofuer": "Bestätigt einen Sprechstundentermin mit Adresse und dem, was mitzubringen ist."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "reisebescheinigung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Reisebescheinigung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“",
+     "wofuer": "Ärztliche Bescheinigung für Reisen (deutsch und englisch); das ADAC-Attest hängt als zweite Seite an."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "patientenankuendigung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "schreiben",
+     "naechste_fassung": 1,
+     "name": "Patientenankündigung Sprechstunde",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Kalender › „Praxis informieren“ (Infoblatt an die Praxis)",
+     "wofuer": "Infoblatt an die Praxis Holtmeier: alle Patienten, die in die Sprechstunde kommen – zum Faxen oder per E-Mail."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "datenschutzinformation",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Datenschutzinformation",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Information zum Datenschutz zum Aushändigen an den Patienten."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "einwilligung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Einwilligung in die Datenverarbeitung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Einwilligung in die Datenverarbeitung zum Unterschreiben."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "schweigepflichtentbindung",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Schweigepflichtentbindung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Entbindung von der Schweigepflicht (z. B. gegenüber Hausarzt oder Versorger) zum Unterschreiben."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Startvorlage nach Entwurf",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "firmen",
+     "ausrichtung": "hoch",
+     "eigen": null,
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": true,
+      "aus": false,
+      "moeglich": true
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": true,
+      "name": "RGC"
+     },
+     "gruppe": "datenschutz",
+     "naechste_fassung": 1,
+     "name": "Einwilligung Austausch zwischen DSKM und Regeneration Clinic",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Startvorlage nach Entwurf",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Datenschutz › „Vordruck als PDF“",
+     "wofuer": "Einwilligung, dass DSKM und Regeneration Clinic die Akte gemeinsam führen, zum Unterschreiben."
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 10_Abtretung_formal_OEGK_mit_Vorauszahlung_V4.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f10",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "für Versicherte der Österreichischen Gesundheitskasse (ÖGK) – mit Vorauszahlung des Eigenanteils",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Abtretung ÖGK mit Vorauszahlung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 10_Abtretung_formal_OEGK_mit_Vorauszahlung_V4.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "für Versicherte der Österreichischen Gesundheitskasse (ÖGK) – mit Vorauszahlung des Eigenanteils"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 11_Anlage_K_Kostenvoranschlag_Erstattungsprognose_V2.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f11",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Verbindliche Kostenübersicht zu den Patientenerklärungen und Vereinbarungen der Regeneration Clinic SIA",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Anlage K – Kostenvoranschlag und Erstattungsprognose",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 11_Anlage_K_Kostenvoranschlag_Erstattungsprognose_V2.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Verbindliche Kostenübersicht zu den Patientenerklärungen und Vereinbarungen der Regeneration Clinic SIA"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 08_Aufklaerung_Anaesthesie_Universal_DE-LV_V3.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f08",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Informētā piekrišana anestēzijai",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Aufklärung Anästhesie (DE/LV)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 08_Aufklaerung_Anaesthesie_Universal_DE-LV_V3.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Informētā piekrišana anestēzijai"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 07_Aufklaerung_Operation_Universal_DE-LV_V3.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f07",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Informētā piekrišana operācijai",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Aufklärung Operation (DE/LV)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 07_Aufklaerung_Operation_Universal_DE-LV_V3.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Informētā piekrišana operācijai"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_14_EKG-Funktionsdiagnostik.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a14",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Klīnikas veidlapa · Klinikvorlage (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "EKG und Funktionsdiagnostik",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_14_EKG-Funktionsdiagnostik.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Klīnikas veidlapa · Klinikvorlage (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_13_Echokardiographie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a13",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Klīnikas veidlapa · Klinikvorlage (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Echokardiographie-Anforderung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_13_Echokardiographie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Klīnikas veidlapa · Klinikvorlage (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-entlassbrief-de",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Entlassungsbrief an Hausarzt bzw. weiterbehandelnde Ärzte aus dem Behandlungsfall",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Entlassungsbrief (Deutsch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Entlassungsbrief an Hausarzt bzw. weiterbehandelnde Ärzte aus dem Behandlungsfall"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-entlassbrief-en",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Entlassungsbrief an Hausarzt bzw. weiterbehandelnde Ärzte aus dem Behandlungsfall",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Entlassungsbrief (Englisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Entlassungsbrief an Hausarzt bzw. weiterbehandelnde Ärzte aus dem Behandlungsfall"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-entlassbrief-lv",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Entlassungsbrief an Hausarzt bzw. weiterbehandelnde Ärzte aus dem Behandlungsfall",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Entlassungsbrief (Lettisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Entlassungsbrief an Hausarzt bzw. weiterbehandelnde Ärzte aus dem Behandlungsfall"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-konsil-de",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Konsiliarbericht bzw. Konsilanforderung aus dem Behandlungsfall",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Konsiliarbericht (Deutsch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Konsiliarbericht bzw. Konsilanforderung aus dem Behandlungsfall"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-konsil-en",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Konsiliarbericht bzw. Konsilanforderung aus dem Behandlungsfall",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Konsiliarbericht (Englisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Konsiliarbericht bzw. Konsilanforderung aus dem Behandlungsfall"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-konsil-lv",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Konsiliarbericht bzw. Konsilanforderung aus dem Behandlungsfall",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Konsiliarbericht (Lettisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Konsiliarbericht bzw. Konsilanforderung aus dem Behandlungsfall"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_07_Allergologie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a07",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Allergologie",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_07_Allergologie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_01_Basislabor.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a01",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Basislabor",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_01_Basislabor.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_05_Diabetologie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a05",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Diabetologie",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_05_Diabetologie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_04_Endokrinologie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a04",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Endokrinologie",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_04_Endokrinologie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_02_Gerinnung_Thrombophilie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a02",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Gerinnung und Thrombophilie",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_02_Gerinnung_Thrombophilie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_06_Immunologie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a06",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Immunologie",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_06_Immunologie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_08_Mastzellaktivierung_MCAS_1.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a08",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Mastzellaktivierung (MCAS)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_08_Mastzellaktivierung_MCAS_1.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_03_Mikronaehrstoffe.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a03",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Mikronährstoffe",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_03_Mikronaehrstoffe.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_10_Onkologie_Tumormarker.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a10",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Onkologie und Tumormarker",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_10_Onkologie_Tumormarker.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_09_Rheumatologie.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a09",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laboranforderung Rheumatologie",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_09_Rheumatologie.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboratorijas nosūtījums · Laboranforderung — klīnikas veidlapa (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal01",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Jeder klinische Verdacht auf Malabsorption oder Maldigestion",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-01 – Basisprofil Malabsorption",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Jeder klinische Verdacht auf Malabsorption oder Maldigestion"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal02a",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Steatorrhoe, Gewichtsverlust, niedriges Gesamtcholesterin, pathologische Elastase",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-02A – Fettmalabsorption",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Steatorrhoe, Gewichtsverlust, niedriges Gesamtcholesterin, pathologische Elastase"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal02b",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Kurzdarmsyndrom, ausgedehnte Dünndarmresektion, chronisches Darmversagen, Zustand nach bariatrischer Operation",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-02B – Ausgeprägte oder langdauernde Malabsorption",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Kurzdarmsyndrom, ausgedehnte Dünndarmresektion, chronisches Darmversagen, Zustand nach bariatrischer Operation"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal02c",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Kurzdarmsyndrom, Verdacht auf Darmversagen, Gallensäureverlust, erhaltenes Kolon",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-02C – Kurzdarmsyndrom / Darmversagen",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Kurzdarmsyndrom, Verdacht auf Darmversagen, Gallensäureverlust, erhaltenes Kolon"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal03",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Pankreas, CED, Dünndarmfehlbesiedlung/Kohlenhydrate, Infektion und Proteinverlust (MAL-03A–D)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-03 – Ursachenbezogene Zusatzdiagnostik",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Pankreas, CED, Dünndarmfehlbesiedlung/Kohlenhydrate, Infektion und Proteinverlust (MAL-03A–D)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal04",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Gesicherte Diagnose, Erstvorstellung, Übernahme in die Betreuung",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-04 – Initialpanel (Vollpanel)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Gesicherte Diagnose, Erstvorstellung, Übernahme in die Betreuung"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal05",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Verlaufskontrolle nach Initialpanel",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-05 – Monitoring chronische intestinale Insuffizienz",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Verlaufskontrolle nach Initialpanel"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal06",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Laboranforderung Malabsorption – Refeeding-Risiko nach NICE-/ESPEN-Kriterien vor Beginn einer Ernährungstherapie",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofil MAL-06 – Refeeding-Monitoring",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Laboranforderung Malabsorption – Refeeding-Risiko nach NICE-/ESPEN-Kriterien vor Beginn einer Ernährungstherapie"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-mal00",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Übersicht der Profile MAL-01 bis MAL-06, Reflexregeln R1–R11 und Monitoring-Intervalle (Nachschlagen, Aushang)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Laborprofile Malabsorption – Übersicht und Regelwerk",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 4a2067d0-Laborprofile_Malabsorption_IT-Integration_RC.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Übersicht der Profile MAL-01 bis MAL-06, Reflexregeln R1–R11 und Monitoring-Intervalle (Nachschlagen, Aushang)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_11_MRT-Anforderung.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a11",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "MR nosūtījums · MRT-Anforderung — visi apvidi (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "MRT-Anforderung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_11_MRT-Anforderung.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "MR nosūtījums · MRT-Anforderung — visi apvidi (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-op_bericht-de",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "OP-Bericht aus den Angaben des Behandlungsfalls",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "OP-Bericht (Deutsch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "OP-Bericht aus den Angaben des Behandlungsfalls"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-op_bericht-en",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "OP-Bericht aus den Angaben des Behandlungsfalls",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "OP-Bericht (Englisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "OP-Bericht aus den Angaben des Behandlungsfalls"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-op_bericht-lv",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "OP-Bericht aus den Angaben des Behandlungsfalls",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "OP-Bericht (Lettisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "OP-Bericht aus den Angaben des Behandlungsfalls"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 03_Patientenerklaerung_BG_UV_DE_V5.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f03",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Gesetzliche Unfallversicherung · Arbeitsunfall / Berufskrankheit · Behandlung in Lettland (EU)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Patientenerklärung Deutschland BG/UV",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 03_Patientenerklaerung_BG_UV_DE_V5.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Gesetzliche Unfallversicherung · Arbeitsunfall / Berufskrankheit · Behandlung in Lettland (EU)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 02_Patientenerklaerung_GKV_ambulant.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f02",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Ambulante Versorgung und tagesstationäre Operation in Lettland · § 13 Abs. 4 SGB V · Art. 7 RL 2011/24/EU · Einwilligung · Abtretung · Vollmacht · Schweigepflichtentbindung · Datenschutz",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Patientenerklärung Deutschland GKV (ambulant/tagesstationär)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 02_Patientenerklaerung_GKV_ambulant.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Ambulante Versorgung und tagesstationäre Operation in Lettland · § 13 Abs. 4 SGB V · Art. 7 RL 2011/24/EU · Einwilligung · Abtretung · Vollmacht · Schweigepflichtentbindung · Datenschutz"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 04_Patientenerklaerung_PKV_DE_Stundung_V5.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f04",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Private Krankenversicherung · Behandlung in Lettland (EU) · § 192 VVG · MB/KK",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Patientenerklärung Deutschland PKV (Stundung)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 04_Patientenerklaerung_PKV_DE_Stundung_V5.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Private Krankenversicherung · Behandlung in Lettland (EU) · § 192 VVG · MB/KK"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 05_Patientenerklaerung_Zusatzversicherung_DE_V5.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f05",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Wahlleistungen · Krankenhaustagegeld · Behandlung in Lettland (EU)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Patientenerklärung stationäre Zusatzversicherung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 05_Patientenerklaerung_Zusatzversicherung_DE_V5.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Wahlleistungen · Krankenhaustagegeld · Behandlung in Lettland (EU)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 01_Patientenerklaerung_AT_OEGK_Stundung_V6.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f01",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Krankenversicherungsträger ÖGK · SVS · BVAEB · KFA · Behandlung in Lettland (EU)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Patientenerklärung Österreich (Stundung)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 01_Patientenerklaerung_AT_OEGK_Stundung_V6.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Krankenversicherungsträger ÖGK · SVS · BVAEB · KFA · Behandlung in Lettland (EU)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-rechnung-de",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Rechnung bzw. Stornorechnung mit den Leistungspositionen des Falls",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Rechnung (Deutsch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Rechnung bzw. Stornorechnung mit den Leistungspositionen des Falls"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-rechnung-en",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Rechnung bzw. Stornorechnung mit den Leistungspositionen des Falls",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Rechnung (Englisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Rechnung bzw. Stornorechnung mit den Leistungspositionen des Falls"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-rechnung-lv",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Rechnung bzw. Stornorechnung mit den Leistungspositionen des Falls",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "fall",
+     "naechste_fassung": 1,
+     "name": "Rechnung (Lettisch)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Fälle › Dokumente des Falls",
+     "wofuer": "Rechnung bzw. Stornorechnung mit den Leistungspositionen des Falls"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: RC_Vorlage_12_Roentgen-Anforderung.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-a12",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Rentgena nosūtījums · Röntgen-Anforderung — visi apvidi (LV / DE)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "anforderungen",
+     "naechste_fassung": 1,
+     "name": "Röntgen-Anforderung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: RC_Vorlage_12_Roentgen-Anforderung.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Anforderungen: Labor, Bildgebung, Funktionsdiagnostik“",
+     "wofuer": "Rentgena nosūtījums · Röntgen-Anforderung — visi apvidi (LV / DE)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 09_Rueckerstattung_Selbstzahler_OEGK_V3.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f09",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Selbstzahler/in mit nachgelagerter Kostenerstattung – Versicherte der ÖGK (Österreich)",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Rückerstattung Selbstzahler ÖGK",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 09_Rueckerstattung_Selbstzahler_OEGK_V3.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Selbstzahler/in mit nachgelagerter Kostenerstattung – Versicherte der ÖGK (Österreich)"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 06_Schweigepflichtentbindung_allgemein_V6.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f06",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Datenschutzfreigabe · Kommunikationsfreigabe · ergänzende Verfahrensvollmacht",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Schweigepflichtentbindung RGC (Versicherungen)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 06_Schweigepflichtentbindung_allgemein_V6.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Datenschutzfreigabe · Kommunikationsfreigabe · ergänzende Verfahrensvollmacht"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Word-Vorlage der RGC: 12_Anwaltsvollmacht_Erstattungsverfahren_V1.docx",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-f12",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Gesonderte Prozess- und Verfahrensvollmacht – Erstattungs-, Widerspruchs- und Klageverfahren",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Vollmacht zur anwaltlichen Vertretung",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Word-Vorlage der RGC: 12_Anwaltsvollmacht_Erstattungsverfahren_V1.docx",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Gesonderte Prozess- und Verfahrensvollmacht – Erstattungs-, Widerspruchs- und Klageverfahren"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-z07-adipositas",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Eingriffsspezifische Ergänzung zur Aufklärung Operation (Vorlage 07), zweisprachig",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Zusatzbogen 07 – Adipositas und Stoffwechselerkrankungen (DE/LV)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Eingriffsspezifische Ergänzung zur Aufklärung Operation (Vorlage 07), zweisprachig"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-z07-hno",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Eingriffsspezifische Ergänzung zur Aufklärung Operation (Vorlage 07), zweisprachig",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Zusatzbogen 07 – HNO (DE/LV)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Eingriffsspezifische Ergänzung zur Aufklärung Operation (Vorlage 07), zweisprachig"
+    },
+    {
+     "aktiv": {
+      "ausrichtung": "hoch",
+      "firma": null,
+      "geaendert_von": null,
+      "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+      "status": "aktiv",
+      "veroeffentlicht_von": null
+     },
+     "art": "eigen-rgc-z07-ortho",
+     "ausrichtung": "hoch",
+     "eigen": {
+      "aktiv": true,
+      "beschreibung": "Eingriffsspezifische Ergänzung zur Aufklärung Operation (Vorlage 07), zweisprachig",
+      "mit_termin": false
+     },
+     "entwurf": null,
+     "entwurfsmodus": {
+      "aktiv": false,
+      "aus": false,
+      "moeglich": false
+     },
+     "firma": {
+      "aktiv": "rg",
+      "eigene": false,
+      "gebunden": false,
+      "mehrere": true,
+      "moeglich": false,
+      "name": "RGC"
+     },
+     "gruppe": "formulare",
+     "naechste_fassung": 1,
+     "name": "Zusatzbogen 07 – Orthopädie / Traumatologie (DE/LV)",
+     "nur_fassung_1": true,
+     "querformat_moeglich": false,
+     "versionen": [
+      {
+       "ausrichtung": "hoch",
+       "firma": null,
+       "geaendert_von": null,
+       "notiz": "Mitgeliefert mit der Dokumentenautomation (26.10.2026)",
+       "status": "aktiv",
+       "veroeffentlicht_von": null
+      }
+     ],
+     "wo": "Akte › Weitere Aktionen (⋯) › „Schreiben und E-Mail …“ › „Aufklärungen, Erklärungen und Abrechnung“",
+     "wofuer": "Eingriffsspezifische Ergänzung zur Aufklärung Operation (Vorlage 07), zweisprachig"
+    }
+   ]
+  }
+ }
+}
