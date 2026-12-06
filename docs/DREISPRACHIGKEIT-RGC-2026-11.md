@@ -92,7 +92,7 @@ Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), a
   Oberfläche (`ergaenzeWoerter`). So erscheinen die Werte überall übersetzt – in Auswahlfeldern, Tabellen, Filtern.
   Fehlt eine Übersetzung, steht der deutsche Wert (Deutsch ist die Hauptsprache).
 * Die üblichen Werte (Katheter, Dokumenttypen, Terminorte, Beziehungen, Kontaktarten, Berichtarten, Komplikationen …)
-  sind ab Migration `stammdaten.0031` schon übersetzt; neue bzw. geänderte Werte ergänzt der Server aus derselben Liste
+  sind ab Migration `stammdaten.0032` schon übersetzt; neue bzw. geänderte Werte ergänzt der Server aus derselben Liste
   (`stammdaten/auswahl_uebersetzung.py`).
 * Verwaltung → Auswahllisten: im Dialog je Wert „Englisch“ und „Lettisch“, dazu „Mit KI vorschlagen“ (lokale KI, keine
   externen Dienste; Vorschlag bitte prüfen). Die Tabelle zeigt die Übersetzungen bzw. „Übersetzung fehlt“.

@@ -61,7 +61,7 @@ def fuellen(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("stammdaten", "0030_katheter_listen")]
+    dependencies = [("stammdaten", "0031_leeren_gesperrt")]
 
     operations = [
         migrations.AddField(model_name="auswahlwert", name="wert_en",
