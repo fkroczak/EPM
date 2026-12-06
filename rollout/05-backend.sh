@@ -40,6 +40,14 @@ if [[ "$status" != "healthy" ]]; then
   exit 1
 fi
 
+if [[ "${EPM_NEUINSTALLATION:-0}" == 1 ]]; then
+  # installieren.sh: nur Auswahllisten und Präparate – keine Testbenutzer mit bekannten Passwörtern auf einem neuen Server
+  echo "==> Stammdaten (Auswahllisten, Präparate)"
+  docker compose exec -T backend python manage.py epm_musterdaten --nur-stammdaten
+  docker compose ps
+  exit 0
+fi
+
 echo "==> Musterdaten (Auswahllisten, Präparate, Testbenutzer, Testpatienten)"
 docker compose exec -T backend python manage.py epm_musterdaten
 

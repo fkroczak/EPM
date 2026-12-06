@@ -11,7 +11,7 @@
 |---|---|
 | `backend/` | Django-Backend (siehe `backend/README.md`) |
 | `frontend/` | Oberfläche: React, TypeScript, Vite, Tailwind, Base UI (Bausteine im Stil von shadcn/ui), TipTap; Browsertests in `frontend/e2e/` (Playwright) |
-| `rollout/` | Server-Einrichtung: `01-basis.sh` … `05-backend.sh`, Compose, Nginx |
+| `rollout/` | Server-Einrichtung: `01-basis.sh` … `05-backend.sh`, Compose, Nginx; `installieren.sh` richtet einen neuen Server aus dem Installationspaket ein (`werkzeuge/installationspaket.sh`), danach Einrichtungsassistent im Browser unter `/einrichtung` (docs/NEUTRALISIERUNG-UND-EINRICHTUNGSASSISTENT-PLAN-2026-12.md) |
 | `werkzeuge/` | `epm-update.sh` (Update in einem Schritt), `ci-stack.sh` (kompletter Stack für die Browsertests), `epm-git-einrichten.sh`, `bauen.sh`/`bauen.ps1`, `hilfe-bilder.mjs` (Bilder der Hilfe) |
 | `docs/PERFORMANCE-PRUEFUNG-2026-11-14.md` | Ladezeiten vorher/nachher, Skelett-Platzhalter, Vorladen, weniger Datenbankabfragen; Messwerkzeuge in `werkzeuge/performance/` |
 | `docs/BACKEND-FUNKTIONEN.md` | Nachweis aller Funktionen mit API-Verträgen, Tests und Status |

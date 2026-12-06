@@ -80,6 +80,8 @@ echo "==> TLS-Zertifikat für $EPM_WEB_NAME"
 # Festlegung 08.10.2026: Zertifikat aus einer eigenen CA (rollout/epm-zertifikat.sh), damit Passkeys gehen. Ein schon
 # vorhandenes (z. B. selbst signiertes) bleibt, bis jemand „sudo epm-zertifikat einrichten“ aufruft.
 install -m 0750 epm-zertifikat.sh /usr/local/sbin/epm-zertifikat
+# Einrichtungsassistent (Plan „EPM neutral“): Code auf der Konsole; auf Servern mit Patienten lehnt EPM den Start ab
+install -m 0750 epm-einrichtung.sh /usr/local/sbin/epm-einrichtung
 if [[ ! -s "$B/nginx/certs/epm.crt" ]]; then
   if [[ "$EPM_WEB_NAME" =~ ^[0-9.]+$ ]]; then
     openssl req -x509 -newkey rsa:3072 -sha256 -days 1825 -nodes \

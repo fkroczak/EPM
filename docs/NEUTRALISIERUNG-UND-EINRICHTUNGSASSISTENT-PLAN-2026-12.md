@@ -12,6 +12,22 @@ auf DSKM und Regeneration Clinic (RGC) zugeschnitten. Ziel:
 4. **Installation so einfach wie möglich:** Datei auf einen Ubuntu Server laden, 2–3 Angaben (IP, erlaubtes Netz,
    Name), der Rest im Browser.
 
+
+## Stand der Umsetzung (06.12.2026)
+
+| Stufe | Stand | Wo |
+|---|---|---|
+| 0 Bestandsschutz | fertig: API-Schnappschuss je Firma (`epm/test_bestandsschutz.py`), Pixelvergleich alt/neu ohne Unterschied | Tests |
+| 1 Entkoppeln | fertig: Firma-Eigenschaften (`hauptfirma`, `funktionen`, `abgeschaltet`, `sprachen`, `darstellung`, `logo_mitgeliefert`) statt Kürzel; Migration schreibt für DSKM/RGC das bisherige Verhalten; Wächter-Test gegen neue Kürzel-Abfragen (`epm/test_neutral.py`) | Backend + Frontend |
+| 2 Neutrale Neuinstallation | fertig: `manage.py epm_einrichtung starten` (nur ohne echte Patienten) macht eine neutrale Firma „Meine Praxis“, neutrale Startvorlagen im Entwurfsmodus, Einrichtungscode | `backend/einrichtung/` |
+| 3 Assistent | fertig: `/einrichtung` – Code → erster Admin → Anmeldung → Firmierung, Adresse, Logo/Farben, Vorlagen, Funktionen, Praxisregeln, Server, Benutzer → Abschluss; API unter `/api/einrichtung/`; alles im Audit-Log | `einrichtung/api.py`, `seiten/Einrichtung.tsx` |
+| 4 Installation aus einer Datei | fertig (im Probelauf geprüft, noch nicht auf einer frischen VM): `werkzeuge/installationspaket.sh` → `epm-installation-X.Y.Z.tar.gz`; auf dem Server `sudo ./installieren.sh` (fragt Karte/IP, Netz, Name), Konsole: `sudo epm-einrichtung code` | `rollout/installieren.sh` |
+| 5 Einführung Privatpraxis | offen: frische Test-VM, Durchlauf, offene Entscheidungen (Abschnitt 6) | – |
+
+Bestand (DSKM/RGC): Der Assistent startet dort nie (echte Patienten); `/api/einrichtung/status/` antwortet `{"offen": false}`,
+die Oberfläche zeigt nichts davon. Kleine bekannte Restpunkte für neutrale Installationen: Hilfetexte nennen noch DSKM/RGC
+(`hilfe/inhalt.py`), Beschriftung der Briefkopf-Arten.
+
 ---
 
 ## 1. Bestandsaufnahme: Wo hängt EPM an DSKM/RGC?
