@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
 import { Editor, Richtext, klartext } from "@/components/Editor";
+import { KiUebersetzung, textAusHtml } from "@/components/KiUebersetzung";
 
 type Ergaenzung = { text: string; geaendert_am: string | null; geaendert_von: string | null; versionen: number };
 type Abschnitt = { id: string; titel: string; seiten: string[]; html: string; ergaenzung: Ergaenzung | null };
@@ -99,7 +100,7 @@ function ErgaenzungKarte({ abschnitt, darf }: { abschnitt: Abschnitt; darf: bool
             <Knopf klein onClick={() => setBearbeiten(false)}>Abbrechen</Knopf>
           </div>
         </>
-      ) : e?.text ? <Richtext html={e.text} className="text-[0.90625rem] leading-relaxed text-text2" uebersetzbar={false} />
+      ) : e?.text ? <Richtext html={e.text} className="text-[0.90625rem] leading-relaxed text-text2" />
         : <span className="text-sm gedaempft">Noch keine Ergänzung.</span>}
       {e?.text && e.geaendert_am ? <span className="text-xs gedaempft">{e.geaendert_von ?? "—"} · zuletzt geändert {zeitpunkt(e.geaendert_am)}
         {darf ? "" : " · bearbeiten mit dem Recht „Vorlagen pflegen“"}</span> : null}
@@ -167,6 +168,8 @@ export function Hilfe() {
               </div>
               <h1 className="m-0 text-2xl font-semibold" data-testid="hilfe-titel">{gewaehlt.titel}</h1>
               <div className="richtext hilfe-text text-[0.9375rem] leading-relaxed" dangerouslySetInnerHTML={{ __html: gewaehlt.html }} />
+              {/* Dreisprachigkeit der RGC (06.12.2026): Hilfetext von der lokalen KI übersetzt (kurze automatisch) */}
+              <KiUebersetzung key={`ki-${gewaehlt.id}`} text={textAusHtml(gewaehlt.html)} />
               <ErgaenzungKarte key={gewaehlt.id} abschnitt={gewaehlt} darf={d.darf_ergaenzen} />
             </Karte>
           ) : <Leer>Keine Abschnitte.</Leer>}

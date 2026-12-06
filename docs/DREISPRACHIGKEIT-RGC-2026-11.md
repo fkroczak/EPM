@@ -82,7 +82,7 @@ Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), a
 * **Rückfall Deutsch**: Fehlt ein Wörterbucheintrag, steht der deutsche Text; ist die KI nicht bereit oder scheitert
   sie, bleibt das Original stehen, der Knopf versucht es erneut. Automatisch wird ein Fehlschlag nicht wiederholt.
 * Inhalte stehen nicht im Audit-Log, nur „Übersetzung angefordert“ (Anzahl, Zielsprache) beim Klick.
-* Noch nicht übersetzt: die Briefvorlagen (PDF) und Meldungen/Beschriftungen, die das Backend selbst liefert – eigenes Thema.
+* Auch die Hilfe (mitgelieferte Abschnitte und eigene Ergänzungen) lässt sich so übersetzen.
 
 ## Auswahllisten dreisprachig (06.12.2026)
 
@@ -96,3 +96,30 @@ Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), a
   (`stammdaten/auswahl_uebersetzung.py`).
 * Verwaltung → Auswahllisten: im Dialog je Wert „Englisch“ und „Lettisch“, dazu „Mit KI vorschlagen“ (lokale KI, keine
   externen Dienste; Vorschlag bitte prüfen). Die Tabelle zeigt die Übersetzungen bzw. „Übersetzung fehlt“.
+
+## Meldungen und Bezeichnungen des Backends (06.12.2026)
+
+* Fehlermeldungen, Hinweise, Bezeichnungen der Auswahlen (`TextChoices`), Titel der Hilfe und die Eingabefehler von
+  DRF (`epm/fehlertexte.py`) stehen im Wörterbuch der Oberfläche – die Oberfläche übersetzt sie wie ihre eigenen
+  Texte; f-Strings sind Muster mit `{0}`, `{1}`.
+* **Geprüft**: `epm.test_servertexte` (läuft mit den Backend-Tests) sammelt diese Texte aus dem Python-Code
+  (`epm/servertexte.py`) und schlägt fehl, wenn einer im Wörterbuch fehlt. Ausnehmen: `# i18n-ignore` an der Zeile.
+
+## Dokumente aus Vorlagen in Englisch und Lettisch (06.12.2026)
+
+* Ein Dokument eines Behandlungsfalls aus einer **deutschen** Vorlage (Formulare 01–12, Laboranforderungen …) entsteht
+  in der **Sprache des Falls**. Ersetzt werden die festen Texte der Vorlage (Überschriften, Absätze, Bezeichnungen der
+  Felder, Spaltenköpfe, Unterschriftszeilen); die eingesetzten Daten bleiben, wie sie sind. Am Ende steht: „Übersetzung
+  des deutschen Originals – im Zweifel gilt die deutsche Fassung“ (in der Sprache des Dokuments).
+* Die Übersetzungen schlägt **nur die lokale KI** vor (`vorlagen.Vorlagentext`, KI-Dienst `epm_ki`, nachrangig nach
+  allem, worauf jemand wartet). Platzhalter (`{{Patient.Name}}`) müssen unverändert bleiben, sonst gilt die Übersetzung
+  nicht. Die Migration `vorlagen.0017` merkt die festen Texte aller aktiven RGC-Vorlagen vor; neue Texte merkt jedes
+  Veröffentlichen und jede Erzeugung vor.
+* **Prüfen und korrigieren**: Vorlagen › Dokumentvorlagen › Vorlage › Karte „Übersetzungen“ (nur in der RGC) –
+  Stand je Sprache, Tabelle Deutsch | Englisch | Lettisch, Korrektur von Hand (gilt dann, die KI überschreibt sie nicht),
+  „Fehlende von der KI übersetzen lassen“. Die Vorschau hat eine Auswahl „Sprache“.
+* **Rückfall Deutsch**: Fehlt eine Übersetzung, steht der deutsche Text; das Dokument entsteht immer.
+* **Zweisprachige Vorlagen** (Deutsch/Lettisch: Laboranforderungen, Aufklärungen 07/08, Zusatzbögen – mindestens 30 % der
+  Texte lettisch) bleiben im Lettischen, wie sie sind; ins Englische wird jede Angabe einmal übersetzt.
+* OP-Bericht, Entlassungsbrief, Konsiliarbericht und Rechnung haben weiterhin je Sprache eine eigene Vorlage.
+

@@ -24,7 +24,7 @@ from .pdf import erzeuge_aus_vorlage
 
 ADAC_ATTEST = Path(__file__).resolve().parent / "statisch" / "adac-attest.pdf"
 ATTEST_FELDER = {
-    "name": "Name des PatientenPatients namenom du patientnombre del paciente",
+    "name": "Name des PatientenPatients namenom du patientnombre del paciente",  # i18n-ignore
     "ort": "Ortplacelugar",
     "datum": "Datumdatefecha",
     "tage": ("Tage", "Days", "Jours", "Dias"),
