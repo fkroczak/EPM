@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { Icon } from "@/components/ui/icon";
 import { Editor, Richtext, klartext } from "@/components/Editor";
+import { KiUebersetzung, textAusHtml } from "@/components/KiUebersetzung";
 
 type Ergaenzung = { text: string; geaendert_am: string | null; geaendert_von: string | null; versionen: number };
 type Abschnitt = { id: string; titel: string; seiten: string[]; html: string; ergaenzung: Ergaenzung | null };
@@ -52,7 +53,7 @@ function HistorieDialog({ abschnitt, onZu }: { abschnitt: Abschnitt | null; onZu
         {(fassungen.data ?? []).map((f) => (
           <li key={f.version} className="border border-rand rounded-lg px-3.5 py-2.5 flex flex-col gap-1.5">
             <span className="text-[0.8125rem] gedaempft">Fassung {f.version} · {zeitpunkt(f.zeitpunkt)} · {f.person ?? "—"}</span>
-            {f.text ? <Richtext html={f.text} className="text-sm" /> : <span className="text-sm gedaempft">(entfernt)</span>}
+            {f.text ? <Richtext html={f.text} className="text-sm" uebersetzbar={false} /> : <span className="text-sm gedaempft">(entfernt)</span>}
           </li>
         ))}
       </ol>
@@ -167,6 +168,8 @@ export function Hilfe() {
               </div>
               <h1 className="m-0 text-2xl font-semibold" data-testid="hilfe-titel">{gewaehlt.titel}</h1>
               <div className="richtext hilfe-text text-[0.9375rem] leading-relaxed" dangerouslySetInnerHTML={{ __html: gewaehlt.html }} />
+              {/* Dreisprachigkeit der RGC (06.12.2026): Hilfetext von der lokalen KI übersetzt (kurze automatisch) */}
+              <KiUebersetzung key={`ki-${gewaehlt.id}`} text={textAusHtml(gewaehlt.html)} />
               <ErgaenzungKarte key={gewaehlt.id} abschnitt={gewaehlt} darf={d.darf_ergaenzen} />
             </Karte>
           ) : <Leer>Keine Abschnitte.</Leer>}

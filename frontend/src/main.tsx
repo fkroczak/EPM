@@ -13,6 +13,7 @@ import { ApiFehler } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
 import { HinweisProvider } from "./components/ui/hinweise";
 import { App } from "./App";
+import { SpracheImDokument } from "./lib/sprache";
 import { tabellenFuerTelefon } from "./lib/tabellen";
 import { pwaStarten } from "./lib/pwa";
 
@@ -34,6 +35,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <SpracheImDokument />
         <HinweisProvider>
           <App />
         </HinweisProvider>

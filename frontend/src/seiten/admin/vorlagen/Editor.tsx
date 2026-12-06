@@ -24,6 +24,7 @@ import type { Ansicht, Art, Aufbau, Ausrichtung, Block, Entwurf, Optionen, Ueber
 import { AnschriftfeldAnsicht, BandFlaeche, BlockAnsicht, FassungDialog, KopfbandAnsicht, LiveVorschau, TextAufDerSeite } from "./Vorschau";
 import { Feldeinfueger } from "./Wahlen";
 import { BlockEigenschaften, EmailFenster } from "./BlockEigenschaften";
+import { VorlagenUebersetzungen } from "./Uebersetzungen";
 
 export function EditorFuerArt({ art, onArt, aktionenZiel, onGeaendert }: {
   art: Art; onArt: (a: Art | null) => void; aktionenZiel: HTMLElement | null; onGeaendert: (geaendert: boolean) => void;
@@ -557,6 +558,7 @@ export function EditorFuerArt({ art, onArt, aktionenZiel, onGeaendert }: {
             <button type="button" className="self-start text-xs underline bg-transparent border-0 cursor-pointer text-akzent-text p-0 mt-1"
               onClick={() => startvorlage.mutate()} title="Aufbau, wie er mit EPM ausgeliefert wird, in den Editor laden">Mitgelieferte Startvorlage laden</button>
           </Karte>
+          <VorlagenUebersetzungen art={art} />
         </aside>
 
         <div className="flex flex-col gap-2.5 min-w-0">

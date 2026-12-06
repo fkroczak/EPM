@@ -83,7 +83,7 @@ def synthetische_seiten(grosses_pdf: int = 20) -> list[dict]:
          "text": text(testbilder.BRIEF), "laborwerte": []},
     ]
     if grosses_pdf:
-        seiten.append({"name": f"synthetisch_pdf_{grosses_pdf}_seiten", "kategorie": "grosses_pdf",
+        seiten.append({"name": f"synthetisch_pdf_{grosses_pdf}_seiten", "kategorie": "grosses_pdf",  # i18n-ignore
                        "daten": testbilder.pdf(*([labor, brief] * ((grosses_pdf + 1) // 2))[:grosses_pdf]),
                        "text": "", "laborwerte": [], "nur_zeit": True})
     return seiten

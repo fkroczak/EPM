@@ -134,6 +134,7 @@ urlpatterns = [
     path("api/vorlagen/<str:art>/versionen/<int:version>/wiederherstellen/", vorlagen.WiederherstellenView.as_view()),
     path("api/vorlagen/<str:art>/duplizieren/", vorlagen.DuplizierenView.as_view()),
     path("api/vorlagen/<str:art>/firma/", vorlagen.FirmaVorlageView.as_view()),
+    path("api/vorlagen/<str:art>/uebersetzungen/", vorlagen.UebersetzungenView.as_view()),
     path("api/vorlagen/<str:art>/vorschau/", vorlagen.VorschauView.as_view()),
     # Administration › System (nur Admin)
     path("api/system/uebersicht/", system.UebersichtView.as_view()),
@@ -213,6 +214,7 @@ urlpatterns = [
     path("api/backup/<str:stempel>/datei/", backup.DateiView.as_view()),
     # KI (Experimentell): Stand, Einstellungen, Qualität, Evaluation
     path("api/ki/stand/", ki.StandView.as_view()),
+    path("api/ki/uebersetzungen/", ki.UebersetzungView.as_view()),
     # Menü „Freigaben“ (16.11.2026): Datenpflege-Vorschläge, Plan-Entwürfe; Freigabe mit 60 s Rückgängig
     path("api/freigaben/", freigaben.FreigabenView.as_view()),
     path("api/freigaben/zaehler/", freigaben.ZaehlerView.as_view()),

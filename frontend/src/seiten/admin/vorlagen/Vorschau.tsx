@@ -9,6 +9,8 @@ import { abfrage, api, apiDatei } from "@/lib/api";
 import type { Seite as Seitenliste } from "@/lib/api";
 import { useBriefkopf } from "@/lib/daten";
 import { datum } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
+import { MEHRSPRACHIGE_FIRMA } from "@/lib/sprache";
 import { Logo } from "@/components/layout/logo";
 import { Auswahl, Fehleranzeige, Feld, Knopf, Laden, Ladekreis, Meldung, cx } from "@/components/ui/basis";
 import { Dialog } from "@/components/ui/dialog";
@@ -248,7 +250,10 @@ export function LiveVorschau({ art, bloecke, ausrichtung, onGeprueft, hoehe = "h
     queryFn: () => api<Seitenliste<Testpatient>>(`patienten/${abfrage({ test: "nur", seitengroesse: 50 })}`),
   });
   const [patient, setPatient] = useState("");
-  const stand = useMemo(() => JSON.stringify({ bloecke, ausrichtung }), [bloecke, ausrichtung]);
+  // Sprache der Vorschau (RGC, 06.12.2026): feste Texte aus den Übersetzungen der Vorlage
+  const { ich } = useAuth();
+  const [sprache, setSprache] = useState("de");
+  const stand = useMemo(() => JSON.stringify({ bloecke, ausrichtung, sprache }), [bloecke, ausrichtung, sprache]);
   const [schluessel, setSchluessel] = useState(stand);
   useEffect(() => {
     if (stand === schluessel) return;
@@ -280,6 +285,13 @@ export function LiveVorschau({ art, bloecke, ausrichtung, onGeprueft, hoehe = "h
             {(patienten.data?.results ?? []).map((t) => <option key={t.id} value={t.id}>{t.nachname}, {t.vorname} · Nr. {t.nummer}</option>)}
           </Auswahl>
         )}</Feld>
+        {ich?.firma === MEHRSPRACHIGE_FIRMA ? (
+          <Feld label="Sprache">{(p) => (
+            <Auswahl {...p} value={sprache} onChange={(e) => setSprache(e.target.value)}>
+              <option value="de">Deutsch</option><option value="en">Englisch</option><option value="lv">Lettisch</option>
+            </Auswahl>
+          )}</Feld>
+        ) : null}
         <span className="text-[0.75rem] gedaempft pb-2 flex items-center gap-1.5" data-testid="vorschau-stand">
           {pdf.isFetching || schluessel !== stand ? <><Ladekreis groesse={12} /> wird aktualisiert …</>
             : aktuell ? "Zeigt den aktuellen Stand – auch ungespeicherte Änderungen. Wasserzeichen „ENTWURF“." : null}

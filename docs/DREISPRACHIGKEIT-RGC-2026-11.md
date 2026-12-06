@@ -48,3 +48,78 @@ Die RGC arbeitet künftig auf Deutsch, Englisch und Lettisch. Festlegungen (Rüc
   *schon vorhanden*, *neuer Parameter*, *unklar* (Profile wie „Kleines Blutbild“, Funktionstests). Namen und Gruppe neuer
   bzw. unklarer Zeilen lassen sich in der Vorschau korrigieren.
 * Alles steht im Audit-Log („Laborparameter exportiert/importiert“).
+
+## Ganze Oberfläche übersetzt (06.12.2026)
+* **Alle Texte der Oberfläche** (rund 5 700) stehen sinngemäß in Englisch und Lettisch in
+  `frontend/src/lib/uebersetzungen.ts`. Umgeschaltet wird wie bisher über die Flaggen (nur in der RGC); die Flagge
+  „Deutsch“ ist senkrecht geteilt: links Deutschland, rechts Österreich.
+* **Mechanik** (`frontend/src/lib/uebersetzer.ts`): Ein MutationObserver ersetzt angezeigte Texte und die Attribute
+  `placeholder`, `title`, `aria-label`, `alt` anhand des Wörterbuchs; das Original bleibt gemerkt, zurück auf Deutsch
+  wird es wiederhergestellt. Texte mit Platzhaltern („Seite {0}“) gelten als Muster, deutsche Monats- und Tagesnamen in
+  Datumsangaben werden umgestellt, `confirm`/`alert`/`prompt` zeigen den übersetzten Text.
+* **Patientendaten werden nicht übersetzt**: Eingabefelder, Editoren, Freitext-Blöcke (`whitespace-pre-wrap/-line`)
+  und alles unter `translate="no"`, `.notranslate` oder `data-keine-uebersetzung` bleiben im Original. Sehr allgemeine
+  Muster („von {0}“, „{0} am {1}“) greifen nur, wenn ein Wert eine Zahl enthält oder selbst übersetzbar ist.
+  GROSS geschriebene Werte (Bestätigungswörter zum Eintippen) bleiben unverändert.
+* **Vollständigkeit ist geprüft**: `npm run texte` (Teil von `npm run build`) sammelt mit dem TypeScript-Compiler alle
+  Texte aus `src/` und bricht ab, wenn einer im Wörterbuch fehlt. Technisches (Pfade, CSS, Dateinamen, Platzhalter der
+  Vorlagen) wird ausgelassen; einzelne Zeilen lassen sich mit `// i18n-ignore` ausnehmen.
+
+## Freitext und Scans mit der lokalen KI übersetzen (06.12.2026)
+Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), alle anderen lesen es ohne Umweg.
+* **Nur das lokale Modell** (`ki-modell`, Qwen) übersetzt – Patientendaten verlassen den Server nicht. Ablauf wie beim
+  KI-Chat: Das Backend legt einen Auftrag an (`ki.KiUebersetzung`), der KI-Dienst (`epm_ki`) übersetzt ihn im Platz des
+  Chats (Vorrang, auch tagsüber). Schnittstelle `POST /api/ki/uebersetzungen/` (nur in der RGC).
+* **Automatisch**: Ist ein Freitext (Kontakte, Notizen, Therapie, Befund-Beurteilungen, Briefe, Terminnotizen)
+  erkennbar in einer anderen der drei Sprachen als die der Person und kürzer als 4 000 Zeichen, wird er beim Anzeigen
+  ohne Klick übersetzt. Jede Übersetzung wird gespeichert (je Text, Ziel- und Ausgangssprache) – alle Weiteren sehen
+  sie sofort. Nach `KiEinstellung.chat_tage` ohne Aufruf wird sie gelöscht.
+* **Scans und erkannte Dokumenttexte**: Knopf „Übersetzen (KI)“; lange Texte in Abschnitten („Teil 2 von 5“).
+* **Ausgangssprache**: erkennt das Modell (auch Polnisch, Tschechisch, Russisch … – 37 Sprachen zur Wahl); daneben
+  steht sie mit einer Auswahl. Eine andere Wahl übersetzt mit dieser Vorgabe neu; bei Scans lässt sie sich vorher wählen.
+* **Kennzeichnung**: Die Übersetzung steht gestrichelt umrandet unter dem Original mit „Maschinell übersetzt (lokale KI)
+  – maßgeblich ist das Original“. Zahlen/Daten, die im Original nicht stehen, werden markiert.
+* **Rückfall Deutsch**: Fehlt ein Wörterbucheintrag, steht der deutsche Text; ist die KI nicht bereit oder scheitert
+  sie, bleibt das Original stehen, der Knopf versucht es erneut. Automatisch wird ein Fehlschlag nicht wiederholt.
+* Inhalte stehen nicht im Audit-Log, nur „Übersetzung angefordert“ (Anzahl, Zielsprache) beim Klick.
+* Auch die Hilfe (mitgelieferte Abschnitte und eigene Ergänzungen) lässt sich so übersetzen.
+
+## Auswahllisten dreisprachig (06.12.2026)
+
+* Jeder Auswahlwert (Stammdaten, `Auswahlwert`) hat neben `wert` (Deutsch) die Felder `wert_en` und `wert_lv`.
+  Gespeichert, gefiltert und ausgewertet wird **immer der deutsche Wert** – Berichte und Statistiken bleiben gleich.
+* Angezeigt wird in der Sprache der Person: Das Frontend lädt alle Werte einmal und ergänzt damit das Wörterbuch der
+  Oberfläche (`ergaenzeWoerter`). So erscheinen die Werte überall übersetzt – in Auswahlfeldern, Tabellen, Filtern.
+  Fehlt eine Übersetzung, steht der deutsche Wert (Deutsch ist die Hauptsprache).
+* Die üblichen Werte (Katheter, Dokumenttypen, Terminorte, Beziehungen, Kontaktarten, Berichtarten, Komplikationen …)
+  sind ab Migration `stammdaten.0032` schon übersetzt; neue bzw. geänderte Werte ergänzt der Server aus derselben Liste
+  (`stammdaten/auswahl_uebersetzung.py`).
+* Verwaltung → Auswahllisten: im Dialog je Wert „Englisch“ und „Lettisch“, dazu „Mit KI vorschlagen“ (lokale KI, keine
+  externen Dienste; Vorschlag bitte prüfen). Die Tabelle zeigt die Übersetzungen bzw. „Übersetzung fehlt“.
+
+## Meldungen und Bezeichnungen des Backends (06.12.2026)
+
+* Fehlermeldungen, Hinweise, Bezeichnungen der Auswahlen (`TextChoices`), Titel der Hilfe und die Eingabefehler von
+  DRF (`epm/fehlertexte.py`) stehen im Wörterbuch der Oberfläche – die Oberfläche übersetzt sie wie ihre eigenen
+  Texte; f-Strings sind Muster mit `{0}`, `{1}`.
+* **Geprüft**: `epm.test_servertexte` (läuft mit den Backend-Tests) sammelt diese Texte aus dem Python-Code
+  (`epm/servertexte.py`) und schlägt fehl, wenn einer im Wörterbuch fehlt. Ausnehmen: `# i18n-ignore` an der Zeile.
+
+## Dokumente aus Vorlagen in Englisch und Lettisch (06.12.2026)
+
+* Ein Dokument eines Behandlungsfalls aus einer **deutschen** Vorlage (Formulare 01–12, Laboranforderungen …) entsteht
+  in der **Sprache des Falls**. Ersetzt werden die festen Texte der Vorlage (Überschriften, Absätze, Bezeichnungen der
+  Felder, Spaltenköpfe, Unterschriftszeilen); die eingesetzten Daten bleiben, wie sie sind. Am Ende steht: „Übersetzung
+  des deutschen Originals – im Zweifel gilt die deutsche Fassung“ (in der Sprache des Dokuments).
+* Die Übersetzungen schlägt **nur die lokale KI** vor (`vorlagen.Vorlagentext`, KI-Dienst `epm_ki`, nachrangig nach
+  allem, worauf jemand wartet). Platzhalter (`{{Patient.Name}}`) müssen unverändert bleiben, sonst gilt die Übersetzung
+  nicht. Die Migration `vorlagen.0017` merkt die festen Texte aller aktiven RGC-Vorlagen vor; neue Texte merkt jedes
+  Veröffentlichen und jede Erzeugung vor.
+* **Prüfen und korrigieren**: Vorlagen › Dokumentvorlagen › Vorlage › Karte „Übersetzungen“ (nur in der RGC) –
+  Stand je Sprache, Tabelle Deutsch | Englisch | Lettisch, Korrektur von Hand (gilt dann, die KI überschreibt sie nicht),
+  „Fehlende von der KI übersetzen lassen“. Die Vorschau hat eine Auswahl „Sprache“.
+* **Rückfall Deutsch**: Fehlt eine Übersetzung, steht der deutsche Text; das Dokument entsteht immer.
+* **Zweisprachige Vorlagen** (Deutsch/Lettisch: Laboranforderungen, Aufklärungen 07/08, Zusatzbögen – mindestens 30 % der
+  Texte lettisch) bleiben im Lettischen, wie sie sind; ins Englische wird jede Angabe einmal übersetzt.
+* OP-Bericht, Entlassungsbrief, Konsiliarbericht und Rechnung haben weiterhin je Sprache eine eigene Vorlage.
+

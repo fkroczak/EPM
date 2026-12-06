@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from accounts.permissions import StammdatenRecht, VersorgerRecht
 from audit.models import SystemEreignis, protokolliere
 
+from .auswahl_uebersetzung import ergaenzen
 from .models import (Absenderangaben, Ansprechpartner, Arzt, Auswahlwert, Diagnosevorlage, Einstellungen, Opsvorlage,
                      Laborparameter, Logo, Praeparat, Versorger)
 
@@ -108,8 +109,14 @@ def _patienten_je_ansprechpartner():
 class AuswahlwertSerializer(serializers.ModelSerializer):
     class Meta:
         model = Auswahlwert
-        fields = ["id", "liste", "wert", "reihenfolge", "aktiv", "kennung"]
+        fields = ["id", "liste", "wert", "wert_en", "wert_lv", "reihenfolge", "aktiv", "kennung"]
         read_only_fields = ["kennung"]
+
+    def save(self, **kwargs):
+        a = super().save(**kwargs)
+        if felder := ergaenzen(a):  # übliche Werte: Englisch/Lettisch vorbelegen, wenn leer gelassen
+            a.save(update_fields=felder)
+        return a
 
 
 class AuswahlwertViewSet(OhneLoeschen):

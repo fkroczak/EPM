@@ -2,10 +2,11 @@
  * Formatierter Text: Editor (TipTap, erst bei Bedarf geladen – Lighthouse 09.10.2026: TipTap und ProseMirror machten ein
  * Drittel des Startpakets aus), Anzeige und Klartext.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import { rem } from "@/lib/masse";
 import { cx } from "./ui/basis";
+import { KiUebersetzung, textAusHtml } from "./KiUebersetzung";
 
 export type EditorProps = {
   wert: string;
@@ -49,10 +50,22 @@ export function Editor(props: EditorProps) {
   return Feld ? <Feld {...props} /> : <Platzhalter {...props} />;
 }
 
-/** Gespeicherten, vom Backend bereinigten Text anzeigen */
-export function Richtext({ html, className, leer = "—" }: { html: string; className?: string; leer?: string }) {
+/** Gespeicherten, vom Backend bereinigten Text anzeigen; in der RGC darunter „Übersetzen (KI)“ (06.12.2026) */
+export function Richtext({ html, className, leer = "—", uebersetzbar = true }: {
+  html: string; className?: string; leer?: string; uebersetzbar?: boolean;
+}) {
   if (!html) return <p className={cx("m-0 gedaempft text-sm", className)}>{leer}</p>;
-  return <div className={cx("richtext", className)} dangerouslySetInnerHTML={{ __html: html }} />;
+  return (
+    <>
+      <div className={cx("richtext", className)} dangerouslySetInnerHTML={{ __html: html }} />
+      {uebersetzbar ? <KiUebersetzungHtml html={html} /> : null}
+    </>
+  );
+}
+
+function KiUebersetzungHtml({ html }: { html: string }) {
+  const text = useMemo(() => textAusHtml(html), [html]);
+  return <KiUebersetzung text={text} />;
 }
 
 /** Text ohne Formatierung (für kurze Vorschauen) */

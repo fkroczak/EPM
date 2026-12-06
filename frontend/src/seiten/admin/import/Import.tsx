@@ -282,7 +282,8 @@ function ImportSchritt({ stand, zuordnung }: { stand: Stand; zuordnung: Zuordnun
         onFertig={(lauf) => nach(lauf, "Altdaten übernommen.")}>
         <Meldung art="info">Bis zum Abschließen lässt sich die Übernahme vollständig zurücknehmen.</Meldung>
       </Bestaetigung>
-      <Bestaetigung offen={dialog === "zurueck"} onZu={() => setDialog(null)} titel="Import zurücknehmen" wort="ZURÜCKNEHMEN" knopf="Bestätigen und zurücknehmen"
+      <Bestaetigung offen={dialog === "zurueck"} onZu={() => setDialog(null)} titel="Import zurücknehmen" knopf="Bestätigen und zurücknehmen"
+        wort="ZURÜCKNEHMEN" // i18n-ignore – Bestätigungswort muss wörtlich eingetippt werden
         pfad="altimport/zuruecknehmen/"
         beschreibung="Alle übernommenen Akten werden entfernt – mit allen Einträgen, der Historie und den Dateien. Der Dump und die Zuordnungen bleiben."
         onFertig={(lauf) => nach(lauf, "Import zurückgenommen.")}>
@@ -427,7 +428,8 @@ function Abschluss({ stand }: { stand: Stand }) {
           <div><Knopf variante="dng" disabled={stand.status !== "importiert" || (offen + unlesbar > 0 && !ohne)} onClick={() => setDialog(true)}>Übernahme abschließen …</Knopf></div>
         </>
       )}
-      <Bestaetigung offen={dialog} onZu={() => setDialog(false)} titel="Übernahme abschließen" wort="ABSCHLIESSEN" knopf="Bestätigen und abschließen"
+      <Bestaetigung offen={dialog} onZu={() => setDialog(false)} titel="Übernahme abschließen" knopf="Bestätigen und abschließen"
+        wort="ABSCHLIESSEN" // i18n-ignore – Bestätigungswort muss wörtlich eingetippt werden
         pfad="altimport/abschliessen/" zusatz={{ ohne_dokumente: ohne }}
         beschreibung="Danach lässt sich die Übernahme nicht mehr zurücknehmen. Der Dump und die Zuordnungen werden gelöscht."
         onFertig={() => { neuLaden(qc); melden("Übernahme abgeschlossen."); }} />

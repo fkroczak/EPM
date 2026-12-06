@@ -1546,3 +1546,36 @@ class KiAufgabeViewSet(viewsets.ModelViewSet):
         a.refresh_from_db()
         protokolliere(A.KI, request, objekt=f"KI-Aufgabe {a.pk}", aktion="aufgabe_jetzt", aufgabenart=a.art)
         return Response(AufgabeSerializer(a).data)
+
+
+class UebersetzungView(APIView):
+    """Freitext maschinell übersetzen (Dreisprachigkeit der RGC, 06.12.2026): ``POST /api/ki/uebersetzungen/``
+    {ziel: de|en|lv, texte: [str], neu: bool, automatisch: bool, quelle: ISO-Code oder leer} → {ergebnisse: [{text, status, quelle,
+    erkannt, schritt?, uebersetzung?, pruefung?, fehler?}], sprachen: {Code: Name}}.
+
+    Ohne ``neu`` nur nachschauen (die Oberfläche fragt so bei jedem angezeigten Freitext); mit ``neu`` übersetzt der
+    KI-Dienst mit dem lokalen Modell. Nur in der Firma mit Sprachschalter (RGC). Die Person schickt nur Text, den sie
+    gerade sieht – die Antwort enthält nichts darüber hinaus. Inhalte stehen nicht im Audit-Log."""
+
+    permission_classes = [Angemeldet]
+
+    def post(self, request):
+        from . import uebersetzung
+
+        firma = getattr(request.user, "firma", None)
+        if getattr(firma, "kuerzel", None) != "rg":
+            return _fehler("Übersetzen gibt es nur in der Regeneration Clinic.", status.HTTP_403_FORBIDDEN)
+        texte = request.data.get("texte")
+        if not isinstance(texte, list) or not all(isinstance(t, str) for t in texte):
+            return _fehler("texte: Liste von Texten.")
+        neu = bool(request.data.get("neu"))
+        automatisch = bool(request.data.get("automatisch"))
+        try:
+            ergebnisse = uebersetzung.anfordern(texte, str(request.data.get("ziel") or ""), neu=neu,
+                                                quelle=str(request.data.get("quelle") or ""), automatisch=automatisch)
+        except ValueError as e:
+            return _fehler(str(e))
+        if neu:
+            protokolliere(A.KI, request, objekt="Freitext", aktion="uebersetzung_angefordert", anzahl=len(texte),
+                          ziel=request.data.get("ziel"))
+        return Response({"ergebnisse": ergebnisse, "sprachen": uebersetzung.QUELLEN})

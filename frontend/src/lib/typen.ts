@@ -450,6 +450,8 @@ export type Kontakt = {
 };
 
 export type Auswahlwert = { id: number; liste: string; wert: string; reihenfolge: number; aktiv: boolean;
+  /** Anzeige in Englisch/Lettisch (Dreisprachigkeit der RGC, 06.12.2026); leer = deutscher Wert */
+  wert_en?: string; wert_lv?: string;
   /** feste Kennung, an der ein Reiter hängt (z. B. „op_bericht“, RGC 21.11.2026); sonst leer */
   kennung?: string };
 

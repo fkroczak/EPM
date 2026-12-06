@@ -282,3 +282,19 @@ class Reihenfolge(Grundlage):
         r = client_fuer(self.betrachter).get("/api/patienten/?seitengroesse=2").json()
         self.assertEqual(len(r["results"]), 2)
         self.assertIn("seitengroesse=2", r["next"])
+
+
+class AuswahlwerteDreisprachigTest(Grundlage):
+    """Auswahllisten dreisprachig (06.12.2026): mitgelieferte Werte übersetzt, übliche neue Werte vorbelegt."""
+
+    def test_mitgelieferte_und_neue_werte(self):
+        port = Auswahlwert.objects.get(liste="katheter", wert="Port")
+        self.assertEqual((port.wert_en, port.wert_lv), ("Port", "Ports"))
+        self.assertFalse(Auswahlwert.objects.filter(wert_lv="").exists())
+        c = client_fuer(self.admin)
+        r = c.post("/api/auswahlwerte/", {"liste": "beziehung", "wert": "Tochter"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual((r.json()["wert_en"], r.json()["wert_lv"]), ("Daughter", "Meita"))
+        r = c.post("/api/auswahlwerte/", {"liste": "beziehung", "wert": "Nachbarin", "wert_en": "Neighbour",
+                                          "wert_lv": "Kaimiņiene"}, format="json")
+        self.assertEqual(r.json()["wert_lv"], "Kaimiņiene")

@@ -2,6 +2,9 @@
  * Vorlagen › Auswahllisten: Präparate für die Infusionspläne und die übrigen Auswahllisten (Katheter, Terminorte …).
  * Reihenfolge per Ziehen, Pfeiltasten am Griff oder ▲ ▼ (Tablet); ausblenden statt löschen. Je Liste steht, wo sie in
  * EPM zur Auswahl kommt (Vorlagen-Portal einfacher, F180).
+ *
+ * Dreisprachigkeit der RGC (06.12.2026): Je Wert lassen sich Englisch und Lettisch eintragen (auf Wunsch von der lokalen
+ * KI vorgeschlagen). Gespeichert und gewählt wird immer der deutsche Wert; angezeigt wird in der Sprache der Person.
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,6 +47,20 @@ export const LISTEN: Liste[] = [
 
 const anzeige = (e: Praeparat | Auswahlwert) => ("name" in e ? e.anzeige : e.wert);
 
+type KiErgebnis = { status: string; uebersetzung?: string; fehler?: string };
+/** Übersetzung eines Werts von der lokalen KI (``/api/ki/uebersetzungen/``) – wartet, bis der KI-Dienst fertig ist */
+async function kiVorschlag(text: string, ziel: "en" | "lv"): Promise<string> {
+  const frage = (neu: boolean) => api<{ ergebnisse: KiErgebnis[] }>("ki/uebersetzungen/",
+    { body: { ziel, quelle: "de", texte: [text], neu } }).then((r) => r.ergebnisse[0]);
+  let e = await frage(true);
+  for (let i = 0; i < 90 && (e.status === "wartet" || e.status === "laeuft"); i++) {
+    await new Promise((weiter) => setTimeout(weiter, 2000));
+    e = await frage(false);
+  }
+  if (e.status !== "fertig" || !e.uebersetzung) throw new Error(e.fehler || "Die KI hat (noch) keinen Vorschlag geliefert.");
+  return e.uebersetzung.trim().replace(/^["„“]|["“”]$/g, "");
+}
+
 function EintragDialog({ liste, eintrag, onZu }: { liste: Liste; eintrag: Praeparat | Auswahlwert | null | "neu"; onZu: () => void }) {
   const qc = useQueryClient();
   const melden = useHinweis();
@@ -51,13 +68,22 @@ function EintragDialog({ liste, eintrag, onZu }: { liste: Liste; eintrag: Praepa
   const [konz, setKonz] = useState("");
   const [einheit, setEinheit] = useState("ml");
   const [hinweis, setHinweis] = useState("");
+  const [en, setEn] = useState("");
+  const [lv, setLv] = useState("");
   useEffect(() => {
+    setEn(""); setLv("");
     if (eintrag && eintrag !== "neu") {
       if ("kategorie" in eintrag) {
         setName(eintrag.name); setKonz(eintrag.konzentration); setEinheit(eintrag.einheit); setHinweis(eintrag.hinweis ?? "");
-      } else setName(eintrag.wert);
+      } else { setName(eintrag.wert); setEn(eintrag.wert_en ?? ""); setLv(eintrag.wert_lv ?? ""); }
     } else { setName(""); setKonz(""); setEinheit("ml"); setHinweis(""); }
   }, [eintrag]);
+  const vorschlag = useMutation({
+    mutationFn: async () => {
+      const [e, l] = await Promise.all([en ? en : kiVorschlag(name, "en"), lv ? lv : kiVorschlag(name, "lv")]);
+      setEn(e); setLv(l);
+    },
+  });
   const speichern = useMutation({
     mutationFn: () => {
       const neu = eintrag === "neu";
@@ -65,8 +91,9 @@ function EintragDialog({ liste, eintrag, onZu }: { liste: Liste; eintrag: Praepa
         const daten = { name, konzentration: konz, einheit, hinweis, ...(neu ? { kategorie: liste.schluessel } : {}) };
         return neu ? api("praeparate/", { body: daten }) : api(`praeparate/${(eintrag as Praeparat).id}/`, { method: "PATCH", body: daten });
       }
-      return neu ? api("auswahlwerte/", { body: { liste: liste.schluessel, wert: name } })
-        : api(`auswahlwerte/${(eintrag as Auswahlwert).id}/`, { method: "PATCH", body: { wert: name } });
+      const werte = { wert: name, wert_en: en.trim(), wert_lv: lv.trim() };
+      return neu ? api("auswahlwerte/", { body: { liste: liste.schluessel, ...werte } })
+        : api(`auswahlwerte/${(eintrag as Auswahlwert).id}/`, { method: "PATCH", body: werte });
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [liste.art === "praeparat" ? "praeparate" : "auswahlwerte"] });
@@ -83,6 +110,22 @@ function EintragDialog({ liste, eintrag, onZu }: { liste: Liste; eintrag: Praepa
         <Feld label={liste.art === "praeparat" ? "Name" : "Wert"} className="col-span-3" fehler={f.name ?? f.wert ?? f.non_field_errors}>
           {(p) => <Eingabe {...p} value={name} onChange={(e) => setName(e.target.value)} autoFocus />}
         </Feld>
+        {liste.art === "auswahl" ? <>
+          {/* Übersetzungen: Eingaben in der jeweiligen Sprache – nie vom Wörterbuch der Oberfläche angefasst */}
+          <Feld label="Englisch" className="col-span-3 sm:col-span-1" hinweis="leer = deutscher Wert" fehler={f.wert_en}>
+            {(p) => <Eingabe {...p} lang="en" value={en} maxLength={100} onChange={(e) => setEn(e.target.value)} />}
+          </Feld>
+          <Feld label="Lettisch" className="col-span-3 sm:col-span-1" hinweis="leer = deutscher Wert" fehler={f.wert_lv}>
+            {(p) => <Eingabe {...p} lang="lv" value={lv} maxLength={100} onChange={(e) => setLv(e.target.value)} />}
+          </Feld>
+          <div className="col-span-3 sm:col-span-1 flex items-end">
+            <Knopf klein laedt={vorschlag.isPending} disabled={!name.trim() || (!!en && !!lv)} onClick={() => vorschlag.mutate()}
+              title="Fehlende Übersetzungen von der KI auf dem eigenen Server vorschlagen lassen – bitte prüfen">
+              Mit KI vorschlagen
+            </Knopf>
+          </div>
+          {vorschlag.error ? <Meldung art="fehler" className="col-span-3">{vorschlag.error.message}</Meldung> : null}
+        </> : null}
         {liste.art === "praeparat" ? <>
           <Feld label="Konzentration" hinweis="z. B. 13,4 %" className="col-span-2" fehler={f.konzentration}>{(p) => <Eingabe {...p} value={konz} onChange={(e) => setKonz(e.target.value)} />}</Feld>
           <Feld label="Einheit" fehler={f.einheit}>{(p) => <Eingabe {...p} value={einheit} onChange={(e) => setEinheit(e.target.value)} />}</Feld>
@@ -168,17 +211,24 @@ export function ListenBereich({ liste, onListe }: { liste: string | null; onList
         ) : null}
         {praeparate.isLoading || auswahl.isLoading ? <Laden /> : (
           <table className="tabelle">
-            <thead><tr><th className="th w-10" /><th className="th">Name</th>{gewaehlt.art === "praeparat" ? <><th className="th">Konzentration</th><th className="th text-right">in Plänen</th></> : null}<th className="th">Auswahl</th><th className="th w-[4.5rem]"><span className="sr-only">Reihenfolge</span></th></tr></thead>
+            <thead><tr><th className="th w-10" /><th className="th">Name</th>{gewaehlt.art === "praeparat" ? <><th className="th">Konzentration</th><th className="th text-right">in Plänen</th></> : <th className="th">Englisch · Lettisch</th>}<th className="th">Auswahl</th><th className="th w-[4.5rem]"><span className="sr-only">Reihenfolge</span></th></tr></thead>
             <tbody>
               {sichtbar.map(({ e, i }) => (
                 <tr key={e.id} {...(suche ? {} : sort.zeile(i))} className={cx(sort.ueber === i && "outline-2 outline-akzent", sort.zieht === i && "opacity-50", !e.aktiv && "opacity-70")}>
                   <td className="td"><button type="button" disabled={!!suche} className="border-0 bg-transparent cursor-grab gedaempft p-0 tracking-[-2px] disabled:opacity-30" {...sort.griff(i, anzeige(e), "vorlagen")}>⋮⋮</button></td>
                   <td className="td">
-                    <button type="button" className="bg-transparent border-0 p-0 cursor-pointer text-left text-akzent-text font-medium" onClick={() => setDialog(e)}>
+                    <button type="button" className="bg-transparent border-0 p-0 cursor-pointer text-left text-akzent-text font-medium" onClick={() => setDialog(e)}
+                      data-keine-uebersetzung="" lang="de">
                       {anzeige(e)}
                     </button>
                   </td>
-                  {"name" in e ? <><td className="td num">{e.konzentration || "—"}</td><td className="td num text-right">{zahl(e.in_plaenen)}</td></> : null}
+                  {"name" in e ? <><td className="td num">{e.konzentration || "—"}</td><td className="td num text-right">{zahl(e.in_plaenen)}</td></> : (
+                    <td className="td text-sm">
+                      {e.wert_en || e.wert_lv
+                        ? <span data-keine-uebersetzung="">{e.wert_en || "—"} · {e.wert_lv || "—"}</span>
+                        : <span className="text-warn">Übersetzung fehlt</span>}
+                    </td>
+                  )}
                   <td className="td">
                     <label className="flex items-center gap-2 text-sm cursor-pointer">
                       <input type="checkbox" checked={e.aktiv} aria-label={`${anzeige(e)} in der Auswahl`} onChange={() => aktiv.mutate(e)} />

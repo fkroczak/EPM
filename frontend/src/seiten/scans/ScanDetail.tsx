@@ -2,6 +2,7 @@
  * Ein Scan (F160–F165): Seiten mit markierten unsicheren Wörtern, Text zum Kopieren, Anpassen und Neu-Erkennen,
  * Zuordnen mit Prüfansicht der Werte. Während der Erkennung fragt die Seite alle anderthalb Sekunden nach dem Stand.
  */
+import { KiUebersetzung } from "@/components/KiUebersetzung";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api, apiDatei } from "@/lib/api";
@@ -38,7 +39,11 @@ function Fortschritt({ scan }: { scan: Scan }) {
 /** Text einer Seite mit gelb unterlegten unsicheren Wörtern (beim Überfahren: Sicherheit, andere Lesart) */
 function SeitenText({ scan, nr }: { scan: Scan; nr: number | null }) {
   const seiten = nr === null ? scan.seiten : scan.seiten.filter((s) => s.nr === nr);
+  // Klartext für „Übersetzen (KI)“ (06.12.2026): Zeilen wie angezeigt, Seiten durch Leerzeile getrennt
+  const klartext = seiten.map((s) => (hatErgebnis(s.ergebnis)
+    ? s.ergebnis.reihen.map((r) => r.map((st) => st.w.map((w) => w[0]).join(" ")).join("\t")).join("\n") : "")).join("\n\n");
   return (
+    <>
     <div className="scan-text font-mono text-[0.8125rem] leading-relaxed whitespace-pre-wrap break-words max-h-[70vh] overflow-auto
       border border-rand rounded-lg p-3 bg-flaeche" data-testid="scan-text" tabIndex={0}>
       {seiten.map((s, i) => (
@@ -64,6 +69,8 @@ function SeitenText({ scan, nr }: { scan: Scan; nr: number | null }) {
         </div>
       ))}
     </div>
+    <KiUebersetzung text={klartext} sprachwahl />
+    </>
   );
 }
 

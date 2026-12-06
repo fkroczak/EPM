@@ -12,6 +12,10 @@ POST   /api/vorlagen/{art}/versionen/{n}/wiederherstellen/  frühere Fassung als
 POST   /api/vorlagen/{art}/duplizieren/       {"name", "beschreibung"?, "mit_termin"?} → eigene Vorlage als Kopie (F180)
 POST   /api/vorlagen/{art}/vorschau/          {"patient": ID (Testpatient), "bloecke"?, "ausrichtung"?} → PDF mit
                                               Wasserzeichen ENTWURF; mit "ausgabe": "email" → {"betreff", "text"}
+GET    /api/vorlagen/{art}/uebersetzungen/    feste Texte (Entwurf bzw. aktive Fassung) mit Englisch/Lettisch und Stand
+POST   /api/vorlagen/{art}/uebersetzungen/    {"text", "sprache", "uebersetzung"} von Hand (leer = KI neu) bzw.
+                                              {"anfordern": true} fehlende und fehlgeschlagene von der KI übersetzen
+                                              lassen (Dreisprachigkeit der RGC, 06.12.2026, ``vorlagen.sprachen``)
 POST   /api/vorlagen/{art}/firma/             {"eigene": true|false} → eigene Vorlage der aktiven Firma anlegen (Kopie
                                               der gemeinsamen) bzw. ablegen (wieder die gemeinsame nutzen)
 
@@ -317,6 +321,9 @@ class VeroeffentlichenView(APIView):
             return Response({"fehler": "Es gibt keinen Entwurf zum Veröffentlichen."}, status=status.HTTP_400_BAD_REQUEST)
         entwurf._history_user = request.user
         entwurf.veroeffentlichen(request.user)
+        from . import sprachen
+
+        sprachen.vorbereiten(entwurf.bloecke)  # neue feste Texte für Englisch/Lettisch vormerken
         protokolliere(SystemEreignis.Art.VORLAGE, request, objekt=f"Dokumentvorlage {entwurf}",
                       aktion=f"Version {entwurf.version} veröffentlicht")
         return Response(_uebersicht(art))
@@ -511,8 +518,9 @@ class VorschauView(APIView):
             from .schreiben import email_aus_vorlage
 
             return Response(email_aus_vorlage(art, kontext, bloecke) or {"betreff": "", "text": ""})
+        sprache = request.data.get("sprache") if request.data.get("sprache") in ("en", "lv") else "de"
         pdf, _ = erzeuge_aus_vorlage(art, kontext, bloecke=bloecke, wasserzeichen="ENTWURF",
-                                     titel=f"Vorschau {art_name(art)}", ausrichtung=ausrichtung)
+                                     titel=f"Vorschau {art_name(art)}", ausrichtung=ausrichtung, sprache=sprache)
         if art == Dokumentvorlage.Art.REISEBESCHEINIGUNG:
             from .schreiben import anhaengen, reise_attest
 
@@ -671,3 +679,57 @@ class AnlageDateiView(APIView):
         if a is None or not a.pfad.is_file():
             raise Http404("Anlage nicht gefunden.")
         return pdf_antwort(a.pfad.read_bytes(), a.dateiname)
+
+
+class UebersetzungenView(APIView):
+    """Feste Texte einer Vorlage in Englisch und Lettisch prüfen und korrigieren (06.12.2026)."""
+
+    permission_classes = [VorlagenRecht]
+
+    @staticmethod
+    def _stand(art):
+        from . import sprachen
+        from .models import Vorlagentext
+
+        quelle = Dokumentvorlage.entwurf_von(art) or Dokumentvorlage.aktive(art)
+        bloecke = quelle.bloecke if quelle is not None else []
+        texte = sprachen.texte(bloecke)
+        zweisprachig = sprachen.zweisprachig(bloecke)
+        schl = {sprachen.schluessel(t, s): (t, s) for t in texte for s in sprachen.SPRACHEN}
+        da = {schl[v.schluessel]: v for v in Vorlagentext.objects.filter(schluessel__in=schl)}
+
+        def eintrag(t, s):
+            if s == "lv" and zweisprachig:
+                return {"status": "zweisprachig"}
+            v = da.get((t, s))
+            if v is None:
+                return {"status": "keine"}
+            return {"status": v.status, "uebersetzung": v.ergebnis, "von_hand": v.von_hand, "fehler": v.fehler}
+
+        zeilen = [{"text": t, **{s: eintrag(t, s) for s in sprachen.SPRACHEN}} for t in texte]
+        stand = {s: {"gesamt": len(texte), "fertig": sum(1 for z in zeilen if z[s]["status"] in ("fertig", "zweisprachig"))}
+                 for s in sprachen.SPRACHEN}
+        return {"zweisprachig": zweisprachig, "stand": stand, "texte": zeilen}
+
+    def get(self, request, art):
+        return Response(self._stand(_art(art)))
+
+    def post(self, request, art):
+        from . import sprachen
+
+        art = _art(art)
+        if request.data.get("anfordern"):
+            quelle = Dokumentvorlage.entwurf_von(art) or Dokumentvorlage.aktive(art)
+            sprachen.vorbereiten(quelle.bloecke if quelle is not None else [], neu=True)
+            return Response(self._stand(art))
+        text = str(request.data.get("text") or "")
+        if text not in sprachen.texte((Dokumentvorlage.entwurf_von(art) or Dokumentvorlage.aktive(art)).bloecke):
+            return Response({"fehler": "Diesen Text gibt es in der Vorlage nicht."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            sprachen.von_hand(text, str(request.data.get("sprache") or ""), str(request.data.get("uebersetzung") or ""),
+                              request.user)
+        except ValueError as e:
+            return Response({"uebersetzung": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        protokolliere(SystemEreignis.Art.VORLAGE, request, objekt=f"Dokumentvorlage {art}",
+                      aktion=f"Übersetzung ({request.data.get('sprache')}) von Hand geändert")
+        return Response(self._stand(art))

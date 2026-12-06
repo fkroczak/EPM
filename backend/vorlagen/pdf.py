@@ -462,8 +462,17 @@ def _titel_html(ersetze, b) -> str:
     return f"<h1>{titel}</h1>{zusatz}"
 
 
-def bloecke_html(art: str, bloecke: list, kontext: Kontext, quer=False) -> tuple[str, str | None, str | None]:
-    """→ (Inhalt als HTML, Fußzeilentext links, Fußzeile rechts). ``quer``: Querformat, ohne Falzmarken."""
+def bloecke_html(art: str, bloecke: list, kontext: Kontext, quer=False,
+                 sprache: str = "de") -> tuple[str, str | None, str | None]:
+    """→ (Inhalt als HTML, Fußzeilentext links, Fußzeile rechts). ``quer``: Querformat, ohne Falzmarken.
+    ``sprache`` en/lv: feste Texte aus den gespeicherten Übersetzungen (``vorlagen.sprachen``), sonst deutsch."""
+    from . import sprachen
+
+    bloecke, uebersetzt, _ = sprachen.uebersetze_bloecke(bloecke, sprache)
+
+    def wort(t):
+        return sprachen.wort(t, sprache) if uebersetzt else t
+
     ersetze = Ersetzer(art, kontext)
     teile, fuss, rechts = [], None, None
     # Titel „neben dem Logo“: steht rechts im Briefkopf statt in einer eigenen Zeile
@@ -550,7 +559,7 @@ def bloecke_html(art: str, bloecke: list, kontext: Kontext, quer=False) -> tuple
             teile.append(f'<div class="{_klassen(b)}{karte}">{kopf}{tabelle}</div>')
         elif typ == "tabelle":
             quelle = b.get("quelle")
-            spalten = tabellenspalten(art, quelle, kontext)
+            spalten = [wort(s) for s in tabellenspalten(art, quelle, kontext)]
             ausrichtung = TABELLEN[art][quelle][2]
             zeilen = tabellenzeilen(art, quelle, kontext)
             if not zeilen and ausblenden:
@@ -562,7 +571,7 @@ def bloecke_html(art: str, bloecke: list, kontext: Kontext, quer=False) -> tuple
 
             kopfzeile = "".join(f'<th class="{k.strip()}">{html.escape(s)}</th>' for s, k in zip(spalten, klassen))
             koerper = ("".join("<tr>" + "".join(zelle(z, k) for z, k in zip(zeile, klassen)) + "</tr>" for zeile in zeilen)
-                       or f'<tr><td class="leer" colspan="{len(spalten)}">keine Einträge</td></tr>')
+                       or f'<tr><td class="leer" colspan="{len(spalten)}">{html.escape(wort("keine Einträge"))}</td></tr>')
             art_klasse = {"bilanz": "befund bilanz", "medikamente": "befund medikamente",
                           "bedarfsmedikation": "befund medikamente"}.get(quelle, "befund")
             teile.append(f'<div class="{_klassen(b)}{karte}">{kopf}<table class="{art_klasse}"><thead><tr>{kopfzeile}</tr></thead>'
@@ -575,7 +584,7 @@ def bloecke_html(art: str, bloecke: list, kontext: Kontext, quer=False) -> tuple
             felder = ""
             if b.get("felder"):
                 felder, _ = _feldtabelle(ersetze, b["felder"], len(b["felder"]) if len(b["felder"]) <= 4 else 2)
-            linie = f'<div class="linie">{html.escape(b.get("linie") or "Unterschrift")}</div>'
+            linie = f'<div class="linie">{html.escape(b.get("linie") or wort("Unterschrift"))}</div>'
             teile.append(f'<div class="{_klassen(b)} unterschrift">{kopf}{felder}{linie}</div>')
         elif typ == "seitenumbruch":
             teile.append('<div class="umbruch"></div>')
@@ -603,17 +612,19 @@ def bloecke_html(art: str, bloecke: list, kontext: Kontext, quer=False) -> tuple
     else:
         inhalt = _nebeneinander(teile)
     stil = f"<style>{''.join(css)}</style>" if css else ""
+    if uebersetzt:  # maßgeblich bleibt die deutsche Fassung
+        inhalt += f'<div class="block s-klein" style="margin-top:4mm;color:#5d5b72">{html.escape(sprachen.HINWEIS[sprache])}</div>'
     return stil + inhalt, fuss, rechts
 
 
 def seite(titel: str, inhalt: str, fusszeile: str | None = None, wasserzeichen: str | None = None,
-          rechts: str | None = "{Seite}/{Seiten}", quer=False) -> str:
+          rechts: str | None = "{Seite}/{Seiten}", quer=False, sprache: str = "de") -> str:
     zeichen = f'<div class="wasserzeichen">{html.escape(wasserzeichen)}</div>' if wasserzeichen else ""
     zeilen = (fusszeile or "").count("\n") + 1 if fusszeile else 1
     css = CSS % {"fusszeile": fusszeile_css(fusszeile), "rechts": fusszeile_css(rechts),
                  "unten": f"{max(18, 10 + 3.6 * zeilen):.0f}", "format": "landscape" if quer else "portrait",
                  "wasserzeichen_oben": "60" if quer else "105"}
-    return (f'<!doctype html><html lang="de"><head><meta charset="utf-8"><title>{html.escape(titel)}</title>'
+    return (f'<!doctype html><html lang="{sprache if sprache in ("de", "en", "lv") else "de"}"><head><meta charset="utf-8"><title>{html.escape(titel)}</title>'
             f'<meta name="author" content="EPM"><style>{css}</style></head>'
             f'<body class="{"quer" if quer else "hoch"}">{zeichen}{inhalt}</body></html>')
 
@@ -633,7 +644,7 @@ def wasserzeichen_fuer(patient, plan=None, vorschau=False) -> str | None:
 
 
 def erzeuge_aus_vorlage(art: str, kontext: Kontext, vorlage=None, bloecke=None, wasserzeichen=None,
-                        titel: str = "", ausrichtung: str | None = None) -> tuple[bytes, int | None]:
+                        titel: str = "", ausrichtung: str | None = None, sprache: str = "de") -> tuple[bytes, int | None]:
     """PDF aus der aktiven (oder übergebenen) Vorlage – in der aktiven Firma deren Vorlage. → (PDF, Vorlagenversion).
     ``ausrichtung`` („hoch“/„quer“) ohne Angabe wie die Vorlage; eigene Blöcke ohne Vorlage nehmen das Format der
     aktiven Vorlage der Art."""
@@ -648,8 +659,8 @@ def erzeuge_aus_vorlage(art: str, kontext: Kontext, vorlage=None, bloecke=None, 
     if not eigene:
         bloecke = vorlage.bloecke
     quer = (ausrichtung or vorlage.ausrichtung) == Dokumentvorlage.Ausrichtung.QUER
-    inhalt, fuss, rechts = bloecke_html(art, bloecke, kontext, quer=quer)
-    pdf = html_zu_pdf(seite(titel or art_name(art), inhalt, fuss, wasserzeichen, rechts, quer=quer))
+    inhalt, fuss, rechts = bloecke_html(art, bloecke, kontext, quer=quer, sprache=sprache)
+    pdf = html_zu_pdf(seite(titel or art_name(art), inhalt, fuss, wasserzeichen, rechts, quer=quer, sprache=sprache))
     return pdf, version
 
 

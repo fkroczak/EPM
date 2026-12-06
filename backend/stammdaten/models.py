@@ -23,6 +23,10 @@ class Auswahlwert(models.Model):
 
     liste = models.CharField(max_length=30, choices=Liste.choices)
     wert = models.CharField(max_length=100)
+    # Dreisprachigkeit der RGC (06.12.2026): gespeichert und ausgewählt wird ``wert`` (Deutsch); angezeigt wird in der
+    # Sprache der Person – fehlt die Übersetzung, der deutsche Wert
+    wert_en = models.CharField("Wert (Englisch)", max_length=100, blank=True)
+    wert_lv = models.CharField("Wert (Lettisch)", max_length=100, blank=True)
     reihenfolge = models.PositiveSmallIntegerField(default=100)
     aktiv = models.BooleanField(default=True)
     # Feste Kennung für Werte, an denen ein Programmteil hängt (Wunsch RGC 21.11.2026: eigene Reiter je Dokumenttyp).
