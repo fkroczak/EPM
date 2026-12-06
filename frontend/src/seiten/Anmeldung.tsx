@@ -16,7 +16,7 @@ import { Stammzertifikat } from "@/components/Stammzertifikat";
 /** Neutrale Anmeldeseite (Wunsch 11.10.2026): EPM wird von DSKM und Regeneration Clinic genutzt – vor der Anmeldung
  *  steht deshalb keine Firma im Vordergrund, sondern das System. Ruhige Fläche in Schiefer-Petrol, Pulslinie, Leitsatz;
  *  unten die Einrichtungen, die EPM gemeinsam nutzen. Logo und Farben der Firma erscheinen nach der Anmeldung. */
-function Rahmen({ children }: { children: ReactNode }) {
+export function Rahmen({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const firmen = status?.organisation?.firmen ?? [];
   return (
@@ -59,7 +59,7 @@ function Rahmen({ children }: { children: ReactNode }) {
             <span className="w-14 h-[0.1875rem] rounded-sm" style={{ background: "#9CC9C1" }} />
             <span className="text-lg leading-normal" style={{ color: "#C9D6D3" }}>Das Wohl des Kranken ist oberstes Gesetz.</span>
           </div>
-          {firmen.length ? (
+          {firmen.length > 1 ? (
             <div className="flex flex-col gap-2 text-[0.8125rem] leading-normal" style={{ color: "#A9BCB8" }}>
               <span className="font-mono text-[0.6875rem] uppercase tracking-[.12em]" style={{ color: "#7F9894" }}>Gemeinsam genutzt von</span>
               <span>{firmen.map((f) => f.name).join(" · ")}</span>
@@ -79,7 +79,7 @@ function Rahmen({ children }: { children: ReactNode }) {
           <summary className="cursor-pointer">Dieses Gerät einrichten (Stammzertifikat)</summary>
           <Stammzertifikat kompakt className="mt-2" />
         </details>
-        {firmen.length ? <span className="md:hidden text-xs gedaempft">Gemeinsam genutzt von {firmen.map((f) => f.kurzname).join(" · ")}</span> : null}
+        {firmen.length > 1 ? <span className="md:hidden text-xs gedaempft">Gemeinsam genutzt von {firmen.map((f) => f.kurzname).join(" · ")}</span> : null}
       </main>
     </div>
   );

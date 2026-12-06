@@ -1,5 +1,7 @@
 import { createBrowserRouter, Link, Navigate, RouterProvider } from "react-router";
+import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
+import type { EinrichtungStatus } from "./lib/einrichtung";
 import { useAuth } from "./lib/auth";
 import { useVorladen } from "./lib/vorladen";
 import type { Recht } from "./lib/typen";
@@ -7,6 +9,7 @@ import { AppSkelett } from "./components/ui/basis";
 import { Seite, Shell } from "./components/layout/Shell";
 import { Anmeldung } from "./seiten/Anmeldung";
 import { Start } from "./seiten/Start";
+import { EinrichtungWeiche, useEinrichtung } from "./lib/einrichtung";
 
 function NichtGefunden() {
   return (
@@ -44,7 +47,9 @@ const router = createBrowserRouter([
     // erste Seite wird noch geladen (sonst Warnung „No HydrateFallback element“ in der Konsole)
     hydrateFallbackElement: <AppSkelett />,
     children: [
-      { index: true, element: <Start /> },
+      { index: true, element: <EinrichtungWeiche><Start /></EinrichtungWeiche> },
+      // Einrichtungsassistent einer neuen Installation (Plan „EPM neutral“, Stufe 3); ohne offene Einrichtung → Start
+      { path: "einrichtung", ...seite(() => import("./seiten/Einrichtung").then(({ Einrichtung }) => <Einrichtung />)) },
       { path: "patienten", ...seite(() => import("./seiten/Patienten").then(({ Patienten }) => <Patienten />)) },
       { path: "patienten/neu", ...seite(() => import("./seiten/PatientNeu").then(({ PatientNeu }) => <PatientNeu />)) },
       {
@@ -128,9 +133,20 @@ function Angemeldet() {
   return <RouterProvider router={router} />;
 }
 
+/** nur auf einer neuen Installation gebraucht: eigene Datei */
+const ErsterAdmin = lazy(() => import("./seiten/Einrichtung").then(({ ErsterAdmin }) => ({ default: ErsterAdmin })));
+function ErsterAdminLaden({ status }: { status: EinrichtungStatus }) {
+  return <Suspense fallback={<AppSkelett />}><ErsterAdmin status={status} /></Suspense>;
+}
+
 export function App() {
   const { status, laedt } = useAuth();
-  if (laedt) return <AppSkelett />;
+  const einrichtung = useEinrichtung();
+  if (laedt || einrichtung.isLoading) return <AppSkelett />;
+  // neue Installation: vor der ersten Anmeldung Einrichtungscode und erster Admin
+  if (status?.schritt !== "fertig" && einrichtung.data?.offen && !einrichtung.data.admin_angelegt) {
+    return <ErsterAdminLaden status={einrichtung.data} />;
+  }
   if (status?.schritt !== "fertig") return <Anmeldung />;
   return <Angemeldet />;
 }

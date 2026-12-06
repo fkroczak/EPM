@@ -1,6 +1,7 @@
 /** Seitenleiste und Kopfzeile wie im Entwurf (256 px Leiste, 60 px Kopf mit Pfad und Suche). Am Telefon (unter 768 px,
  *  Festlegung 08.10.2026) statt der Seitenleiste eine Leiste unten (Start, Patienten, Notiz, Pläne, Menü) und das
  *  vollständige Menü als Schublade. */
+import { EinrichtungHinweis } from "@/lib/einrichtung";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -494,6 +495,7 @@ export function Seite({ pfad, children, className, fuellen }: { pfad: Pfadteil[]
         </div>
       </header>}
       <Systemhinweis />
+      <EinrichtungHinweis />
       <main className={cx("seite-inhalt grow min-h-0 min-w-0 w-full px-3 sm:px-4 schmal:px-8 py-4 md:py-7 flex flex-col gap-4 md:gap-5 max-md:pb-24", className)}>{children}</main>
     </div>
   );

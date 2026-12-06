@@ -25,7 +25,9 @@ from stammdaten.models import Auswahlwert, Firma
 # Ohne vollständige Anmeldung erreichbar (Anmeldung selbst, Logo der Anmeldeseite)
 OEFFENTLICH = {"api/auth/status/", "api/auth/anmelden/", "api/auth/2fa/", "api/auth/abmelden/", "api/auth/kennwort/",
                "api/auth/2fa/einrichten/", "api/auth/2fa/bestaetigen/", "api/auth/passkey/optionen/",
-               "api/auth/passkey/", "api/auth/passkey/registrieren/", "api/briefkopf/logo/"}
+               "api/auth/passkey/", "api/auth/passkey/registrieren/", "api/briefkopf/logo/",
+               # Einrichtungsassistent: nach Abschluss bzw. auf Bestandsservern nur {"offen": false}
+               "api/einrichtung/status/"}
 GEHEIM = "Zqxgeheim"  # Nachname der fremden Akten – darf in keiner Antwort stehen
 WERTE = {"art": "arztbrief", "version": "1", "stempel": "20261011-0000", "kennung": "00000000-0000-0000-0000-000000000000",
          "datei": "x.pdf", "abschnitt": "start", "gid": "1"}
