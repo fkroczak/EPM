@@ -126,6 +126,28 @@ class DatenbankLeeren(Systemverzeichnis):
         with self.assertRaises(CommandError):
             call_command("epm_datenbank_leeren", "--von", "admin", stdout=StringIO())
 
+    def test_sperre_im_echtbetrieb(self):
+        """Festlegung 05.12.2026: gesperrt → weder Oberfläche noch Systemagent leeren; aufheben nur auf dem Server."""
+        from django.core.management.base import CommandError
+
+        c = self.a
+        self.assertFalse(c.get("/api/system/uebersicht/").json()["leeren_gesperrt"])
+        aus = StringIO()
+        call_command("epm_leeren_sperre", "--setzen", stdout=aus)
+        self.assertIn("gesperrt", aus.getvalue())
+        self.assertTrue(c.get("/api/system/uebersicht/").json()["leeren_gesperrt"])
+        self.assertEqual(c.post("/api/system/leeren/vorbereiten/").status_code, 409)
+        self.assertEqual(c.post("/api/system/leeren/", {"wirklich": True}, format="json").status_code, 409)
+        with self.assertRaises(CommandError):
+            call_command("epm_datenbank_leeren", "--von", "admin", "--ja", stdout=StringIO())
+        self.assertEqual(Patient.objects.count(), 2)
+        # über die Schalter der Oberfläche nicht aufhebbar
+        c.post("/api/system/einstellungen/", {"leeren_gesperrt": False, "import_ausgeblendet": True}, format="json")
+        self.assertTrue(Einstellungen.aktuell().leeren_gesperrt)
+        self.assertTrue(SystemEreignis.objects.filter(details__was="Datenbank leeren gesperrt (auf dem Server)").exists())
+        call_command("epm_leeren_sperre", "--aufheben", stdout=StringIO())
+        self.assertEqual(c.post("/api/system/leeren/vorbereiten/").status_code, 200)
+
     def test_schalter(self):
         c = self.a
         d = c.get("/api/system/uebersicht/").json()

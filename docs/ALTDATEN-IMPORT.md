@@ -95,6 +95,10 @@ unter „Protokolle“ als Textdatei herunter.
 
 ## 5 · Ablauf zum Go-live
 
+> **EPM ist produktiv (Stand 05.12.2026).** Dieser Ablauf ist nur noch Nachweis. „Datenbank leeren“ (Schritt 0) ist
+> seit dem Abschließen gesperrt (F198), „Zurücknehmen“ ebenfalls nicht mehr möglich.
+> Was nach Schritt 6 noch zu löschen ist, steht als Nachweis in `docs/DATENSCHUTZ.md`, Abschnitt 6, Punkt 6.
+
 0. Testphase beenden: Administration › System › „Testphase und Go-live“ › **Datenbank leeren** (vorher automatische
    Sicherung; Akten, Dokumente, Versorger, Ärzte, nicht ausgewählte Benutzer und Audit-Log werden entfernt, Präparate und
    Vorlagen bleiben; Musterdaten werden danach nicht mehr angelegt). Echte Akten aus der Testphase sperren sonst den Import.

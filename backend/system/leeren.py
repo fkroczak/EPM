@@ -61,6 +61,14 @@ def _benutzer_verweise_umhaengen(weg_ids: list[int], ersatz) -> None:
                 qs.update(**{feld.name: ersatz})
 
 
+class LeerenGesperrt(Exception):
+    """Echtbetrieb: „Datenbank leeren“ ist gesperrt (``Einstellungen.leeren_gesperrt``)."""
+
+
+GESPERRT_TEXT = ("„Datenbank leeren“ ist gesperrt: EPM läuft produktiv mit echten Akten. Aufheben nur auf dem Server mit "
+                 "„manage.py epm_leeren_sperre --aufheben“.")
+
+
 def datenbank_leeren(ausfuehrend, behalten: list[int]) -> dict:
     """Leeren wie oben beschrieben. ``ausfuehrend``: das Konto, das den Auftrag gegeben hat (bleibt immer).
     Rückgabe: Anzahlen für das Audit-Log."""
@@ -75,6 +83,8 @@ def datenbank_leeren(ausfuehrend, behalten: list[int]) -> dict:
     from stammdaten.models import Ansprechpartner, Arzt, Einstellungen, Versorger
     from vorlagen.fassung1 import auf_fassung_1
 
+    if Einstellungen.aktuell().leeren_gesperrt:
+        raise LeerenGesperrt(GESPERRT_TEXT)
     zahlen = umfang()
     bleiben = set(behalten or []) | {ausfuehrend.pk}
     weg = list(User.objects.exclude(pk__in=bleiben))

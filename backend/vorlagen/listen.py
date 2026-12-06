@@ -443,6 +443,8 @@ def sicherungs_passwortblatt_pdf(passwort: str, nr: int, aktuell: bool, gesetzt_
         "sha256sum -c epm_<Stempel>.sha256",
         "gpg -d -o epm-db_<Stempel>.dump epm-db_<Stempel>.dump.gpg",
         "gpg -d -o epm-dokumente_<Stempel>.tar.gz epm-dokumente_<Stempel>.tar.gz.gpg",
+        "# Teilsicherung: erst die Dokumente der Vollsicherung auspacken, dann die Änderungen darüber",
+        "gpg -d epm-aenderungen_<Stempel>.seit-<Voll>.tar.gz.gpg | tar -xz --listed-incremental=/dev/null",
         "gpg -d -o epm-loeschliste_<Stempel>.jsonl epm-loeschliste_<Stempel>.jsonl.gpg",
     ])
     inhalt = (

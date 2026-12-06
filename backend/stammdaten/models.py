@@ -543,6 +543,9 @@ class Einstellungen(models.Model):
     musterdaten_automatisch = models.BooleanField("Musterdaten automatisch anlegen", default=True)
     # Menüpunkt „Import“ nach der Übernahme ausblenden, wieder einblendbar (Festlegung 03.10.2026, U32)
     import_ausgeblendet = models.BooleanField("Import ausgeblendet", default=False)
+    # „Datenbank leeren“ im Echtbetrieb gesperrt (Festlegung 05.12.2026): wird mit dem Abschließen des Altdaten-Imports
+    # gesetzt; aufheben nur auf dem Server (``manage.py epm_leeren_sperre --aufheben``), nicht in der Oberfläche.
+    leeren_gesperrt = models.BooleanField("Datenbank leeren gesperrt", default=False)
 
     history = HistoricalRecords()
 

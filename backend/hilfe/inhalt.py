@@ -1571,6 +1571,11 @@ im Übertragungsziel bleiben, bis die dortige Aufbewahrung sie entfernt. Die Gr�
 <p><strong>Zeitplan</strong> (unter „Letzte Sicherung“, „Ändern“): Uhrzeit der automatischen Sicherung, täglich oder
 werktags; Standard täglich um 02:00. Passt die Uhrzeit nicht zum Zeitfenster der Übertragung (die neue Sicherung läge
 dann Stunden nur auf dem Server), weist der Dialog darauf hin.</p>
+<p><strong>Voll und Teil</strong>: Die Datenbank wird jede Nacht vollständig gesichert. Die Dokumente sonntags
+vollständig (<strong>Voll</strong>), an den anderen Tagen nur, was sich seit der letzten Vollsicherung geändert hat
+(<strong>Teil</strong>) – das geht deutlich schneller. Zum Wiederherstellen einer Teilsicherung nimmt EPM die
+Vollsicherung dazu; deshalb bleibt eine Vollsicherung, solange Teilsicherungen auf ihr aufbauen (auch über die
+Aufbewahrung hinaus), und „Herunterladen“ packt beide in eine Datei.</p>
 <p><strong>Aufbewahrung</strong>: 7, 14 oder 30 Tage auf dem Server; ältere entfernt die nächste Sicherung. Im
 Übertragungsziel gilt eine eigene Aufbewahrung (unter „Ziel ändern“, Standard 30 Tage, auch „nie löschen“): Nach jeder
 Übertragung entfernt der Server dort ältere EPM-Sicherungen; die jüngste bleibt immer, andere Dateien im Ordner werden

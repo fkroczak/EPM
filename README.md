@@ -1,5 +1,12 @@
 # EPM – Elektronisches Patienten-Management
 
+> **Betriebsstatus: produktiv** (Stand 05.12.2026). Auf dem Server liegen echte Patientendaten; die Testphase ist beendet.
+> - **Datenbank leeren** (F107) ist im Echtbetrieb gesperrt (F198, ab dem Update mit Migration `stammdaten/0031`);
+>   aufheben nur auf dem Server mit `manage.py epm_leeren_sperre --aufheben`. „Zurücknehmen“ des Altdaten-Imports ist
+>   nach dem Abschließen ohnehin nicht mehr möglich.
+> - Ausprobieren und Schulung nur auf der Test-VM bzw. an Testpatienten.
+> - Offene organisatorische Nachweise aus dem Go-live: `docs/DATENSCHUTZ.md`, Abschnitt 6.
+
 | Ordner | Inhalt |
 |---|---|
 | `backend/` | Django-Backend (siehe `backend/README.md`) |
@@ -225,7 +232,11 @@ Einrichten der eigenen CA (`epm-zertifikat einrichten`) bleibt Teil der Ersteinr
 ## Datensicherung
 Täglich um 02:00 (`epm-backup.timer`; Uhrzeit und „täglich/werktags“ in EPM unter Administration › Backup › Zeitplan,
 als Drop-in `epm-backup.timer.d/zeitplan.conf`), 30 Tage auf dem Server unter `/srv/epm/backup` (unter Administration › Backup
-auf 7, 14 oder 30 Tage einstellbar). Gesteuert wird alles unter
+auf 7, 14 oder 30 Tage einstellbar). Voll- und Teilsicherung (06.12.2026): Datenbank und Löschliste immer vollständig;
+die Dokumente sonntags nachts vollständig, sonst nur die Änderungen seit der letzten Vollsicherung
+(`epm-aenderungen_<Stempel>.seit-<Vollsicherung>.tar.gz`, differentiell – zum Wiederherstellen genügen Vollsicherung +
+diese eine Teilsicherung). Eine Vollsicherung bleibt über die Aufbewahrung hinaus, solange Teilsicherungen auf ihr
+aufbauen (auf dem Server und im Ziel); „Herunterladen“ packt sie mit hinein. Gesteuert wird alles unter
 Administration › Backup: Passwort für die Verschlüsselung festlegen und das Passwortblatt im Tresor verwahren,
 Übertragungsziel (WebDAV, z. B. Nextcloud mit App-Passwort) mit Zeitfenster, „Jetzt sichern“, Wiederherstellen (eigenes
 Passwort und Code aus der Authenticator-App – die Zwei-Faktor-Anmeldung ist dafür nötig), Sicherung als eine Datei herunterladen und
@@ -265,9 +276,10 @@ eine Liste mit Größe und Maßen; ändern sich Maße, `width`/`height` in `inha
 ## Tests
 Bei jedem Push laufen in GitHub Actions (`.github/workflows/backend.yml`), alle Teile gleichzeitig auf eigenen Rechnern
 (Ziel: der ganze Lauf in unter 5 Minuten):
-1. Backend-Tests gegen PostgreSQL 18 (`backend/*/tests.py`) in 4 Teilen (`EPM_TESTTEIL=2/4`, aufgeteilt nach den
+1. Backend-Tests gegen PostgreSQL 18 (`backend/*/tests.py`) in 8 Teilen (`EPM_TESTTEIL=2/8`, aufgeteilt nach den
    gemessenen Laufzeiten je Testklasse in `backend/epm/testzeiten.json`); fehlende Migrationen werden erzeugt und
-   eingecheckt. Laufzeiten neu erfassen: `python3 werkzeuge/testzeiten.py test-ausgabe-*.txt` (Ausgaben der Teile).
+   eingecheckt. Die migrierte Testdatenbank kommt aus dem Zwischenspeicher, bis sich eine Migration ändert. Eine Klasse
+   läuft am Stück in einem Prozess – lange Tests daher in eigene Klassen legen. Laufzeiten neu erfassen: `python3 werkzeuge/testzeiten.py test-ausgabe-*.txt` (Ausgaben der Teile).
 2. Browsertests `frontend/e2e/*.spec.ts` (nur auf main und beim manuellen Start) in 12 Teilen (`frontend/e2e/teile.ts`),
    jeder mit eigenem Stack aus `werkzeuge/ci-stack.sh start` (gleiche Compose-Datei, Nginx-Konfiguration und Images wie
    auf dem Server, mit Musterdaten und Testkonten). Eine neue Spec-Datei muss dort einem Teil zugeordnet werden.
@@ -277,4 +289,4 @@ Am Commit steht ein Kommentar mit dem Gesamtergebnis, bei Fehlern je Teil ein Ko
 
 Lokal mit Docker: `werkzeuge/ci-stack.sh start`, dann in `frontend/` `npm ci && npx playwright test` (alle Dateien
 nacheinander) oder `EPM_E2E_TEIL=3 npx playwright test` (ein Teil, frischer Stack nötig), zum Schluss
-`werkzeuge/ci-stack.sh stop`. Backend: `python manage.py test --parallel auto` (alles) bzw. mit `EPM_TESTTEIL=1/4`.
+`werkzeuge/ci-stack.sh stop`. Backend: `python manage.py test --parallel auto` (alles) bzw. mit `EPM_TESTTEIL=1/8`.

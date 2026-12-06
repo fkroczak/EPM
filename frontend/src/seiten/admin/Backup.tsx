@@ -143,7 +143,9 @@ function SicherungenTabelle({ daten, onWiederherstellen, onHerunterladen, auswah
                 : <input type="checkbox" checked={auswahl.has(s.stempel)} aria-label={`Sicherung vom ${zeitpunkt(s.zeitpunkt)} auswählen`}
                   data-testid={`waehlen-${s.stempel}`} onChange={(e) => umschalten(s.stempel, e.target.checked)} />}</td>
               <td className="td num">{zeitpunkt(s.zeitpunkt)}</td>
-              <td className="td text-text2">{s.art_name}{s.ausgeloest_von ? ` · ${s.ausgeloest_von}` : ""}</td>
+              <td className="td text-text2">{s.art_name}{s.ausgeloest_von ? ` · ${s.ausgeloest_von}` : ""}
+                {s.basis ? <Chip className="ml-1.5" title={`Datenbank vollständig, Dokumente nur die Änderungen seit der Vollsicherung ${s.basis} – zum Wiederherstellen werden beide verwendet`}>Teil</Chip>
+                  : <Chip className="ml-1.5" title="Datenbank und alle Dokumente">Voll</Chip>}</td>
               <td className="td num text-right">{dateigroesse(s.groesse)}</td>
               <td className="td">{s.verschluesselt
                 ? <Chip art="akzent" title={`Passwort Nr. ${s.passwort_nr ?? "?"}`}><Icon name="schloss" groesse={12} />verschlüsselt</Chip>

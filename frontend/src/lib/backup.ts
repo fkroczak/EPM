@@ -8,6 +8,8 @@ export type Sicherung = {
   verschluesselt: boolean; verfahren: string; passwort_nr: number | null; groesse: number; dateien: string[];
   dokumente: boolean; loeschliste: boolean; pruefsummen: boolean; epm_version: string; uebertragen_am: string | null;
   uebertragen: boolean; wiederherstellbar: boolean; nicht_wiederherstellbar_weil: string;
+  /** voll: alle Dokumente; teil: nur die Änderungen seit der Vollsicherung ``basis`` (Datenbank immer vollständig) */
+  typ?: "voll" | "teil"; basis?: string | null;
 };
 export type Version = { nr: number; gesetzt_am: string | null; gesetzt_von: string; entfernt_am: string | null; sicherungen: number };
 export type Kurz = { zustand: "ok" | "warnung" | "fehler" | "unbekannt"; letzte_am: string | null; verschluesselt: boolean | null;

@@ -64,11 +64,15 @@ def _zeitpunkt_text(text):
 
 
 def _sicherung_daten(s: dict) -> dict:
-    wiederherstellbar = bool(s.get("dokumente")) and s.get("verfahren") != "age"
+    # Teilsicherung (06.12.2026): nur Änderungen der Dokumente seit ihrer Vollsicherung – ohne diese nicht zurückspielbar
+    basis_fehlt = bool(s.get("basis")) and s.get("basis_vorhanden") is False
+    wiederherstellbar = bool(s.get("dokumente")) and s.get("verfahren") != "age" and not basis_fehlt
     return {**s, "art_name": sicherung.ARTEN.get(s.get("art"), "Unbekannt"), "uebertragen": bool(s.get("uebertragen_am")),
+            "typ": "teil" if s.get("basis") else "voll",
             "wiederherstellbar": wiederherstellbar,
             "nicht_wiederherstellbar_weil": "" if wiederherstellbar else (
                 "mit öffentlichem Schlüssel (age) verschlüsselt – nur von Hand" if s.get("verfahren") == "age"
+                else "die Vollsicherung, auf der sie aufbaut, fehlt" if basis_fehlt
                 else "ohne Dokumente")}
 
 
@@ -486,6 +490,11 @@ class LoeschenView(APIView):
             return _fehler("stempel", f"Diese Sicherungen gibt es auf dem Server nicht (mehr): {', '.join(fehlen[:5])}.")
         if liste and liste[0]["stempel"] in stempel:
             return _fehler("stempel", "Die jüngste Sicherung bleibt immer erhalten – bitte abwählen.")
+        # eine Vollsicherung, auf der bleibende Teilsicherungen aufbauen (06.12.2026), nur zusammen mit ihnen
+        gebraucht = sorted({s.get("basis") for s in liste if s.get("basis") and s["stempel"] not in stempel} & set(stempel))
+        if gebraucht:
+            return _fehler("stempel", f"Auf der Vollsicherung {', '.join(gebraucht)} bauen Teilsicherungen auf – bitte "
+                                      "diese mit auswählen oder die Vollsicherung behalten.")
         if Systemauftrag.objects.filter(ziel=Systemauftrag.Ziel.SERVER, aktion="wiederherstellen",
                                         status__in=[Systemauftrag.Status.WARTET, Systemauftrag.Status.LAEUFT]).exists():
             return Response({"fehler": "Gerade wird eine Sicherung wiederhergestellt – bitte danach löschen."},

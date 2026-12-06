@@ -78,7 +78,8 @@ Betriebssystem, Systemagent) und sind dort zu entscheiden.
    kommen als hochgeladene, geprüfte Datei.
 5. **„Datenbank leeren“** (`backend/system/leeren.py`): leert die gelernten Zuordnungen noch nicht (Aufruf
    `scans.lernen.leeren()` fehlt) und entfernt keine nicht zugeordneten Scans (U74 in `docs/BACKEND-FUNKTIONEN.md`).
-   Kein Leck nach außen, aber für das Leeren vor dem Go-live nachzutragen.
+   Kein Leck nach außen, aber für das Leeren vor dem Go-live nachzutragen. **Erledigt 10.10.2026 (U74);** seit dem
+   Go-live wird nicht mehr geleert.
 
 ## 5. So prüft man, dass der Server abgeschottet läuft
 
