@@ -592,6 +592,55 @@ class EchterAgent(Backupverzeichnis):
         self.assertEqual(len(d["sicherungen"]), 1)
         self.assertEqual(sorted(p.name for p in (self.basis / "backup").iterdir() if p.name.startswith("epm")), vorher)
 
+    def test_teilsicherung_bundle_loeschschutz_und_zurueckspielen(self):
+        """06.12.2026: Die zweite Sicherung sichert nur die Änderungen der Dokumente seit der ersten (Vollsicherung);
+        die Vollsicherung lässt sich nicht allein löschen; „Herunterladen“ packt beide in eine Datei; Vollsicherung +
+        Teilsicherung ergeben genau den Stand der Dokumente zur Zeit der Teilsicherung (auch Löschungen)."""
+        import tarfile
+        import time
+
+        dok = self.basis / "data" / "dokumente"
+        self.assertEqual(self.a.post("/api/backup/jetzt/").status_code, 201)
+        self.agent()
+        self.assertEqual(self.a.get("/api/backup/").json()["auftraege"][0]["status"], "erledigt")
+        time.sleep(1.1)
+        (dok / "100001" / "neu.pdf").write_bytes(b"%PDF-1.4 neu")
+        (dok / "100002").mkdir()
+        (dok / "100002" / "befund.pdf").write_bytes(b"%PDF-1.4 Befund")
+        (dok / "100001" / "brief.pdf").unlink()
+        self.assertEqual(self.a.post("/api/backup/jetzt/").status_code, 201)
+        self.agent()
+        d = self.a.get("/api/backup/").json()
+        self.assertEqual(d["auftraege"][0]["status"], "erledigt", d["auftraege"][0]["ausgabe"])
+        teil, voll = d["sicherungen"]
+        self.assertEqual((voll["typ"], voll["basis"], teil["typ"], teil["basis"]), ("voll", None, "teil", voll["stempel"]))
+        self.assertTrue(teil["wiederherstellbar"])
+        aend = next(n for n in teil["dateien"] if n.startswith("epm-aenderungen_"))
+        self.assertEqual(aend, f"epm-aenderungen_{teil['stempel']}.seit-{voll['stempel']}.tar.gz")
+        self.assertIn("Teilsicherung seit", d["auftraege"][0]["ausgabe"])
+        # Vollsicherung allein löschen: abgelehnt (Backend vorab, der Agent prüft es noch einmal)
+        r = self.a.post("/api/backup/loeschen/", {"stempel": [voll["stempel"]], "kennwort": KENNWORT,
+                                                   "code": self.admin_codes[0]}, format="json")
+        self.assertEqual(r.status_code, 400, r.content)
+        self.assertIn("bauen Teilsicherungen auf", r.content.decode())
+        self.assertEqual(len(self.a.get("/api/backup/").json()["sicherungen"]), 2)
+        # Herunterladen: Teilsicherung mit ihrer Vollsicherung
+        r = self.a.post(f"/api/backup/{teil['stempel']}/bereitstellen/", {"kennwort": KENNWORT, "code": self.admin_codes[1]},
+                        format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self.agent()
+        with tarfile.open(self.ordner / "download" / f"epm-sicherung_{teil['stempel']}.tar") as tar:
+            namen = set(tar.getnames())
+        self.assertTrue(set(voll["dateien"]) | set(teil["dateien"]) <= namen)
+        # Zurückspielen von Hand wie im Notfallplan: Vollsicherung, darüber die Änderungen
+        ziel = self.basis / "zurueck"
+        ziel.mkdir()
+        subprocess.run(["tar", "-C", ziel, "-xzf", self.basis / "backup" / f"epm-dokumente_{voll['stempel']}.tar.gz"],
+                       check=True)
+        subprocess.run(["tar", "-C", ziel, "--listed-incremental=/dev/null", "-xzf", self.basis / "backup" / aend], check=True)
+        self.assertEqual(sorted(str(p.relative_to(ziel)) for p in ziel.rglob("*") if p.is_file()),
+                         ["dokumente/100001/neu.pdf", "dokumente/100002/befund.pdf"])
+
     def test_passwort_sicherung_pruefen_und_blatt(self):
         # 1. unverschlüsselte Sicherung (noch kein Passwort)
         self.assertEqual(self.a.post("/api/backup/jetzt/").status_code, 201)

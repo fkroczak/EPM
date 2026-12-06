@@ -3,6 +3,7 @@
 # (endgültig gelöschte Akten und Dokumente stecken damit höchstens 30 Tage in älteren Sicherungen)
 #
 #   sudo epm-backup [--art nachts|von_hand|vor_update|vor_aenderung|vor_wiederherstellung|vor_leeren] [--von BENUTZER]
+#                   [--voll]
 #
 # Läuft täglich um 02:00 per systemd-Timer (--art nachts), „Jetzt sichern“ und die Sicherung vor Updates, Neustart und
 # Wiederherstellen stößt der Systemagent an (Administration › Backup bzw. › System).
@@ -22,7 +23,20 @@
 # gewöhnliches .tar.gz – Wiederherstellung, Übertragung und Notfallpaket brauchen kein pigz. Fehlt pigz, nimmt das
 # Skript gzip (gleiche Stufe, ein Kern).
 #
-# Je Sicherung entstehen:  epm-db_<Stempel>.dump[.gpg], epm-dokumente_<Stempel>.tar.gz[.gpg],
+# Voll- und Teilsicherung der Dokumente (06.12.2026, ähnlich Veeam: unter der Woche nur Änderungen, sonntags voll):
+# - Datenbank und Löschliste werden immer vollständig gesichert (klein; eine Kette wäre dort nur ein Risiko).
+# - Dokumente: sonntags nachts vollständig (epm-dokumente_…), sonst nur, was sich seit der letzten Vollsicherung
+#   geändert hat (epm-aenderungen_<Stempel>.seit-<Stempel der Vollsicherung>.tar.gz) – differentiell: Jede
+#   Teilsicherung fasst die Woche bis dahin zusammen. Zum Wiederherstellen genügen Vollsicherung + diese eine
+#   Teilsicherung; eine beschädigte Teilsicherung von gestern betrifft die von heute nicht.
+# - Vollsicherung außerdem, wenn die letzte älter als 6 Tage ist (Zeitplan „werktags“: montags), wenn es keine passende
+#   gibt (erste Sicherung, anderes Passwort oder unverschlüsselt) und mit --voll.
+# - Den Stand der Vollsicherung (GNU tar --listed-incremental) hält $ZIEL/.dokumente-stand/<Stempel>.snar fest.
+# - Die Aufbewahrung löscht eine Vollsicherung erst, wenn keine aufbewahrte Teilsicherung sie mehr braucht.
+# Von Hand zurückspielen: tar -xzf epm-dokumente_<Voll>.tar.gz && tar -xz --listed-incremental=/dev/null -f
+#   epm-aenderungen_<Stempel>.seit-<Voll>.tar.gz (die zweite entfernt auch die seither gelöschten Dokumente).
+#
+# Je Sicherung entstehen:  epm-db_<Stempel>.dump[.gpg], epm-dokumente_<Stempel>.tar.gz[.gpg] bzw. Teilsicherung (s. o.),
 #   epm-loeschliste_<Stempel>.jsonl[.gpg] (falls vorhanden), epm_<Stempel>.sha256 (Prüfsummen, relative Namen) und
 #   epm_<Stempel>.json (Zeitpunkt, Art, ausgelöst von, Passwort-Nr., Dateien – ohne Patientendaten).
 set -euo pipefail
@@ -39,10 +53,14 @@ TAGE="${TAGE:-30}"
 PROJEKT="${EPM_COMPOSE_PROJEKT:-}"
 ART="nachts"
 VON=""
+VOLL=0
+VOLL_WOCHENTAG="${EPM_VOLL_WOCHENTAG:-7}"   # 1 = Montag … 7 = Sonntag (date +%u)
+VOLL_MAX_TAGE=6
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --art) ART="${2:-}"; shift ;;
     --von) VON="${2:-}"; shift ;;
+    --voll) VOLL=1 ;;
     *) sed -n '2,9p' "$0"; exit 2 ;;
   esac
   shift
@@ -78,6 +96,46 @@ if [[ -s "$KONF/aktuell" ]]; then
   fi
 fi
 
+# Voll oder Teil? Basis ist die jüngste eigene Vollsicherung mit festgehaltenem Stand – nur wenn sie vollständig da ist,
+# gleich verschlüsselt (gleiches Passwort) und höchstens VOLL_MAX_TAGE alt
+STAND="$ZIEL/.dokumente-stand"
+install -d -m 0700 "$STAND"
+E=""; [[ "$VERSCHLUESSELN" == 1 ]] && E=".gpg"
+BASIS=""
+GRUND=""
+if [[ "$VOLL" == 1 ]]; then
+  GRUND="von Hand verlangt (--voll)"
+elif [[ "$ART" == nachts && "$(date +%u)" == "$VOLL_WOCHENTAG" ]]; then
+  GRUND="Wochentag der Vollsicherung"
+else
+  for j in $(ls -1 "$ZIEL"/epm_*.json 2>/dev/null | sort -r); do
+    st="$(basename "$j" .json)"; st="${st#epm_}"
+    [[ "$(jq -r '.typ // "voll"' "$j" 2>/dev/null)" == voll && "$(jq -r '.art // ""' "$j")" != hochgeladen ]] || continue
+    [[ -s "$STAND/$st.snar" ]] || continue
+    BASIS="$st"; break
+  done
+  if [[ -z "$BASIS" ]]; then
+    GRUND="noch keine Vollsicherung mit festgehaltenem Stand"
+  else
+    j="$ZIEL/epm_$BASIS.json"
+    alter=$(( $(date +%s) - $(date -d "$(jq -r '.zeitpunkt' "$j")" +%s 2>/dev/null || echo 0) ))
+    if [[ ! -f "$ZIEL/epm-dokumente_$BASIS.tar.gz$E" ]]; then
+      GRUND="Dokumente der Vollsicherung $BASIS fehlen bzw. anders verschlüsselt"
+    elif [[ "$(jq -r '.passwort_nr // ""' "$j")" != "$NR" ]]; then
+      GRUND="anderes Sicherungs-Passwort als die Vollsicherung $BASIS"
+    elif (( alter > VOLL_MAX_TAGE * 86400 )); then
+      GRUND="Vollsicherung $BASIS ist älter als $VOLL_MAX_TAGE Tage"
+    fi
+    [[ -n "$GRUND" ]] && BASIS=""
+  fi
+fi
+if [[ -n "$BASIS" ]]; then
+  echo "Teilsicherung: Dokumente, die sich seit der Vollsicherung $BASIS geändert haben."
+else
+  echo "Vollsicherung der Dokumente ($GRUND)."
+fi
+SNAR_NEU="$STAND/.$STAMP.snar.teil"
+
 # GnuPG ohne Schlüsselbund und ohne zwischengespeichertes Passwort, in einem eigenen Ordner, der danach gelöscht wird
 GNUPGHOME="$(mktemp -d)"
 export GNUPGHOME
@@ -99,7 +157,7 @@ aufraeumen() {
   rm -f "$MARKE_KI"
   gpgconf --homedir "$GNUPGHOME" --kill all >/dev/null 2>&1 || true
   rm -rf "$GNUPGHOME"
-  rm -f "$ZIEL"/epm-*_"$STAMP".*.teil
+  rm -f "$ZIEL"/epm-*_"$STAMP".*.teil "$SNAR_NEU"
   if [[ "$FERTIG" != 1 ]]; then
     # Abbruch mitten im Lauf (z. B. tar gescheitert, nachdem der Datenbank-Dump schon fertig war): Auch die fertigen
     # Dateien dieses Laufs entfernen. Sonst läge ein Dump ohne Dokumente, Prüfsummen und Angaben als „Sicherung“ im
@@ -132,7 +190,6 @@ sichern() {
 # Datenbank im Hintergrund, Dokumente gleichzeitig im Vordergrund (zwei getrennte Engpässe: pg_dump im Container,
 # Packen und Verschlüsseln hier). Der Hintergrund-Lauf kann DATEIEN nicht ergänzen – der Name wird nach dem Warten
 # eingetragen. Scheitert er, bricht „wait“ das Skript ab (set -e) und „aufraeumen“ räumt alles weg.
-E=""; [[ "$VERSCHLUESSELN" == 1 ]] && E=".gpg"
 sichern "$ZIEL/epm-db_$STAMP.dump" compose exec -T db pg_dump -U epm -d epm -Fc &
 DB_PID=$!
 if command -v pigz >/dev/null 2>&1; then
@@ -143,13 +200,24 @@ else
 fi
 # GNU tar endet mit 1, wenn sich eine Datei während des Lesens ändert (EPM läuft weiter) – das ist kein Abbruchgrund,
 # erst ab 2 (schwerer Fehler, auch ein gescheiterter Packer) bricht die Sicherung ab.
+# Voll: neuer Stand in SNAR_NEU (nach Erfolg unter dem Stempel abgelegt); Teil: Kopie des Stands der Vollsicherung –
+# tar sichert dann alles, was seit ihr neu, geändert, umbenannt ist, und vermerkt je Ordner, was dort noch liegt
+# (gelöschte Dokumente verschwinden beim Zurückspielen). --no-check-device: Gerätenummern ändern sich z. B. nach
+# einem Neustart mit anderem Speicher, die Dateien nicht.
+cp_basis() { if [[ -n "$BASIS" ]]; then cp "$STAND/$BASIS.snar" "$SNAR_NEU"; else rm -f "$SNAR_NEU"; fi; }
+cp_basis
 dokumente_tar() {
   local rc=0
-  tar -C "$B/data" --use-compress-program="$PACKER" -cf - dokumente || rc=$?
+  tar -C "$B/data" --listed-incremental="$SNAR_NEU" --no-check-device --use-compress-program="$PACKER" \
+    -cf - dokumente || rc=$?
   [[ $rc -eq 1 ]] && { echo "Hinweis: Dokumente haben sich während der Sicherung geändert (tar meldet 1) – gesichert ist der gelesene Stand." >&2; rc=0; }
   return "$rc"
 }
-sichern "$ZIEL/epm-dokumente_$STAMP.tar.gz" dokumente_tar
+if [[ -n "$BASIS" ]]; then
+  sichern "$ZIEL/epm-aenderungen_$STAMP.seit-$BASIS.tar.gz" dokumente_tar
+else
+  sichern "$ZIEL/epm-dokumente_$STAMP.tar.gz" dokumente_tar
+fi
 wait "$DB_PID"
 DB_PID=""
 DATEIEN=("epm-db_$STAMP.dump$E" "${DATEIEN[@]}")
@@ -170,20 +238,44 @@ done | jq -s .)"
 jq -n --arg stempel "$STAMP" --arg zeitpunkt "$(date --iso-8601=seconds)" --arg art "$ART" --arg von "$VON" \
   --argjson verschluesselt "$([[ "$VERSCHLUESSELN" == 1 ]] && echo true || echo false)" \
   --arg nr "$NR" --argjson dateien "$DATEIEN_JSON" --arg version "${EPM_VERSION:-$(grep -s '^EPM_VERSION=' "$B/.env" | cut -d= -f2)}" \
-  --argjson dauer "$(( $(date +%s) - BEGINN ))" \
+  --argjson dauer "$(( $(date +%s) - BEGINN ))" --arg basis "$BASIS" \
   '{version: 1, stempel: $stempel, zeitpunkt: $zeitpunkt, art: $art, ausgeloest_von: $von, verschluesselt: $verschluesselt,
     verfahren: (if $verschluesselt then "gpg-symmetrisch" else "" end), passwort_nr: (if $nr == "" then null else ($nr | tonumber) end),
-    epm_version: $version, dauer_s: $dauer, dateien: $dateien}' > "$ZIEL/epm_$STAMP.json.teil"
+    epm_version: $version, dauer_s: $dauer, dateien: $dateien,
+    typ: (if $basis == "" then "voll" else "teil" end), basis: (if $basis == "" then null else $basis end)}' \
+  > "$ZIEL/epm_$STAMP.json.teil"
 mv "$ZIEL/epm_$STAMP.json.teil" "$ZIEL/epm_$STAMP.json"
 FERTIG=1   # ab hier ist die Sicherung vollständig (Dateien, Prüfsummen, Angaben)
+# Stand einer Vollsicherung festhalten (Basis der Teilsicherungen bis zur nächsten); der einer Teilsicherung wird
+# nicht gebraucht – jede Teilsicherung baut auf der Vollsicherung auf, nicht auf der vorigen Teilsicherung
+if [[ -z "$BASIS" ]]; then mv "$SNAR_NEU" "$STAND/$STAMP.snar"; chmod 0600 "$STAND/$STAMP.snar"; else rm -f "$SNAR_NEU"; fi
 chmod 0600 "$ZIEL/"epm*"_$STAMP."*
 
 # Ablauf: nur die eigenen Dateien, und alles ab dem Alter von $TAGE Tagen (find rundet das Alter auf ganze Tage ab,
 # „-mtime +N“ heißt „älter als N+1 Tage“ – deshalb N = TAGE − 1)
-find "$ZIEL" -maxdepth 1 -type f \( -name 'epm-*' -o -name 'epm_*.sha256' -o -name 'epm_*.json' \) -mtime +"$((TAGE - 1))" -delete
+# Eine abgelaufene Vollsicherung bleibt, solange eine aufbewahrte Teilsicherung auf ihr aufbaut.
+stempel_von() { sed -nE 's/^epm(-[a-z]+)?_([0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}([0-9]{2})?)\..*/\2/p'; }
+ALT="$(find "$ZIEL" -maxdepth 1 -type f \( -name 'epm-*' -o -name 'epm_*.sha256' -o -name 'epm_*.json' \) \
+  -mtime +"$((TAGE - 1))" -printf '%f\n' | stempel_von | sort -u)"
+GEBRAUCHT="$(find "$ZIEL" -maxdepth 1 -type f -name 'epm-aenderungen_*' -printf '%f\n' \
+  | sed -nE 's/^epm-aenderungen_([0-9_-]+)\.seit-([0-9_-]+)\..*/\1 \2/p' \
+  | while read -r teil basis; do grep -qxF "$teil" <<< "$ALT" || echo "$basis"; done | sort -u)"
+for st in $ALT; do
+  if grep -qxF "$st" <<< "$GEBRAUCHT"; then
+    echo "Vollsicherung $st bleibt über die Aufbewahrung hinaus – jüngere Teilsicherungen bauen auf ihr auf."
+    continue
+  fi
+  find "$ZIEL" -maxdepth 1 -type f \( -name "epm-*_$st.*" -o -name "epm_$st.sha256" -o -name "epm_$st.json" \) -delete
+done
+# festgehaltene Stände, deren Vollsicherung es nicht mehr gibt
+for f in "$STAND"/*.snar; do
+  [[ -e "$f" ]] || continue
+  st="$(basename "$f" .snar)"
+  [[ -f "$ZIEL/epm_$st.json" ]] || rm -f "$f"
+done
 if [[ "$VERSCHLUESSELN" == 1 ]]; then
   SCHUTZ="verschlüsselt (Passwort Nr. $NR)"
 else
   SCHUTZ="UNVERSCHLÜSSELT – Sicherungs-Passwort unter Administration › Backup festlegen"
 fi
-echo "Sicherung $STAMP fertig, $SCHUTZ: $(du -sh "$ZIEL" | cut -f1) im Backup-Ordner, Aufbewahrung $TAGE Tage"
+echo "Sicherung $STAMP fertig ($([[ -n "$BASIS" ]] && echo "Teilsicherung seit $BASIS" || echo "Vollsicherung")), $SCHUTZ: $(du -sh "$ZIEL" | cut -f1) im Backup-Ordner, Aufbewahrung $TAGE Tage"

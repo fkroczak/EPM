@@ -232,7 +232,11 @@ Einrichten der eigenen CA (`epm-zertifikat einrichten`) bleibt Teil der Ersteinr
 ## Datensicherung
 Täglich um 02:00 (`epm-backup.timer`; Uhrzeit und „täglich/werktags“ in EPM unter Administration › Backup › Zeitplan,
 als Drop-in `epm-backup.timer.d/zeitplan.conf`), 30 Tage auf dem Server unter `/srv/epm/backup` (unter Administration › Backup
-auf 7, 14 oder 30 Tage einstellbar). Gesteuert wird alles unter
+auf 7, 14 oder 30 Tage einstellbar). Voll- und Teilsicherung (06.12.2026): Datenbank und Löschliste immer vollständig;
+die Dokumente sonntags nachts vollständig, sonst nur die Änderungen seit der letzten Vollsicherung
+(`epm-aenderungen_<Stempel>.seit-<Vollsicherung>.tar.gz`, differentiell – zum Wiederherstellen genügen Vollsicherung +
+diese eine Teilsicherung). Eine Vollsicherung bleibt über die Aufbewahrung hinaus, solange Teilsicherungen auf ihr
+aufbauen (auf dem Server und im Ziel); „Herunterladen“ packt sie mit hinein. Gesteuert wird alles unter
 Administration › Backup: Passwort für die Verschlüsselung festlegen und das Passwortblatt im Tresor verwahren,
 Übertragungsziel (WebDAV, z. B. Nextcloud mit App-Passwort) mit Zeitfenster, „Jetzt sichern“, Wiederherstellen (eigenes
 Passwort und Code aus der Authenticator-App – die Zwei-Faktor-Anmeldung ist dafür nötig), Sicherung als eine Datei herunterladen und
