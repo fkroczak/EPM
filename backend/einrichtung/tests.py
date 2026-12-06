@@ -99,3 +99,97 @@ class Bestand(TestCase):
     def test_ohne_start_nichts_offen(self):
         self.assertEqual((Installation.aktuell().offen, Installation.aktuell().neutral), (False, False))
         self.assertFalse(neutral.ist_neutral())
+
+
+class Assistent(TestCase):
+    """API unter /api/einrichtung/ (Stufe 3): Code → erster Admin → Schritte → abschließen."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        from rest_framework.test import APIClient
+
+        cache.clear()
+        self.code = dienst.starten()
+        self.c = APIClient()
+
+    def admin_anlegen(self):
+        self.assertEqual(self.c.post("/api/einrichtung/code/", {"code": self.code}, format="json").status_code, 200)
+        return self.c.post("/api/einrichtung/admin/", {"benutzername": "chefin", "vorname": "Clara", "nachname": "Chef",
+                                                       "kennwort": "Ein-langes-Passwort-für-die-Praxis-7"}, format="json")
+
+    def angemeldet(self):
+        from accounts.models import User
+        from epm.pruefhilfen import client_fuer
+
+        self.admin_anlegen()
+        return client_fuer(User.objects.get(username="chefin"))
+
+    def test_status_oeffentlich(self):
+        s = self.c.get("/api/einrichtung/status/").json()
+        self.assertTrue(s["offen"])
+        self.assertFalse(s["code_ok"])
+        self.assertEqual(s["schritte"][0]["id"], "admin")
+
+    def test_ohne_code_kein_admin(self):
+        r = self.c.post("/api/einrichtung/admin/", {"benutzername": "x", "kennwort": "y"}, format="json")
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(self.c.post("/api/einrichtung/code/", {"code": "1111-2222-3333"}, format="json").status_code, 403)
+
+    def test_erster_admin_nur_einmal(self):
+        from accounts.models import Rolle, User
+
+        self.assertEqual(self.admin_anlegen().status_code, 201)
+        u = User.objects.get(username="chefin")
+        self.assertEqual(u.rolle, Rolle.ADMIN)
+        self.assertFalse(u.muss_kennwort_aendern)
+        self.assertIn("admin", Installation.aktuell().erledigt)
+        # Code ist in der Sitzung verbraucht; ein zweiter Admin über den Assistenten geht nicht
+        self.c.post("/api/einrichtung/code/", {"code": self.code}, format="json")
+        r = self.c.post("/api/einrichtung/admin/", {"benutzername": "zweit", "vorname": "Z", "nachname": "Z",
+                                                    "kennwort": "Ein-langes-Passwort-für-die-Praxis-7"}, format="json")
+        self.assertEqual(r.status_code, 409)
+
+    def test_schwaches_kennwort(self):
+        self.c.post("/api/einrichtung/code/", {"code": self.code}, format="json")
+        r = self.c.post("/api/einrichtung/admin/", {"benutzername": "chefin", "vorname": "C", "nachname": "C",
+                                                    "kennwort": "123"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("kennwort", r.json())
+
+    def test_schritte_und_abschluss(self):
+        c = self.angemeldet()
+        self.assertEqual(c.post("/api/einrichtung/abschliessen/").status_code, 400)
+        r = c.post("/api/einrichtung/firma/", {"name": "Praxis Dr. Muster", "kurzname": "Praxis Muster"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(Firma.haupt().name, "Praxis Dr. Muster")
+        self.assertEqual(c.post("/api/einrichtung/adresse/", {"name": "Praxis Dr. Muster"}, format="json").status_code, 400)
+        r = c.post("/api/einrichtung/adresse/", {"name": "Praxis Dr. Muster", "strasse": "Hauptstr. 1", "plz": "12345",
+                                                 "ort": "Musterstadt", "telefon": "0123 4567"}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(Absenderangaben.aktuelle(Firma.haupt()).ort, "Musterstadt")
+        self.assertEqual(c.post("/api/einrichtung/design/", {"farben": {"akzent": "rot"}}, format="json").status_code, 400)
+        c.post("/api/einrichtung/design/", {"farben": {"akzent": "#336699"}}, format="json")
+        self.assertEqual(Firma.haupt().darstellung["farben"], {"akzent": "#336699"})
+        self.assertEqual(c.post("/api/einrichtung/funktionen/", {"an": ["gibtsnicht"]}, format="json").status_code, 400)
+        c.post("/api/einrichtung/funktionen/", {"an": ["faelle"], "aus": ["infusionen", "bia"], "sprachen": ["de", "en"]},
+               format="json")
+        f = Firma.haupt()
+        self.assertEqual((f.funktionen, f.abgeschaltet, f.sprachen), (["faelle"], ["infusionen", "bia"], ["de", "en"]))
+        self.assertEqual(c.post("/api/einrichtung/regeln/", {"feiertage_land": "XX"}, format="json").status_code, 400)
+        c.post("/api/einrichtung/regeln/", {"feiertage_land": "BY", "aufbewahrung_jahre": 12}, format="json")
+        self.assertEqual(Einstellungen.aktuell().feiertage_land, "BY")
+        d = c.get("/api/einrichtung/daten/").json()
+        self.assertEqual(d["firma"]["name"], "Praxis Dr. Muster")
+        self.assertEqual(d["regeln"]["aufbewahrung_jahre"], 12)
+        r = c.post("/api/einrichtung/abschliessen/")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(Installation.aktuell().offen)
+        self.assertEqual(c.post("/api/einrichtung/firma/", {"name": "X", "kurzname": "X"}, format="json").status_code, 403)
+        self.assertEqual(self.c.get("/api/einrichtung/status/").json(), {"offen": False})
+
+    def test_nur_admin(self):
+        from accounts.models import Rolle
+        from epm.pruefhilfen import benutzer, client_fuer
+
+        c = client_fuer(benutzer("mia", Rolle.MITARBEITER))
+        self.assertEqual(c.get("/api/einrichtung/daten/").status_code, 403)

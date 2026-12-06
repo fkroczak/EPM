@@ -75,6 +75,8 @@ export type FirmaDarstellung = {
   standard?: Partial<Darstellung>;
   schema_farben?: [string, string, string];
   individuell_farben?: [string, string, string];
+  /** Farben aus dem Einrichtungsassistenten (Hex): gelten im Schema „Standard“ */
+  farben?: { akzent?: string; hintergrund?: string };
 };
 
 export type Firma = { kuerzel: string; name: string; kurzname: string; hauptfirma?: boolean; logo?: string };

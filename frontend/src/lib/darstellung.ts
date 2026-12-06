@@ -148,7 +148,9 @@ const INDIVIDUELL_VARIABLEN = ["--akzent", "--akzent-text", "--akzent-hover", "-
 
 /** Firma, für die gerade gearbeitet wird: färbt Leisten und Menüs („Standard“ = Farben der Firma, 11.10.2026).
  *  Die Farbwelt kommt aus der Firma (``darstellung.thema``, z. B. „salbei“), nicht mehr aus dem Kürzel. */
-export function firmaAnwenden(kuerzel: string | null | undefined, thema?: string | null) {
+export function firmaAnwenden(kuerzel: string | null | undefined, thema?: string | null,
+  farben?: { akzent?: string; hintergrund?: string } | null) {
+  firmenFarben = kuerzel && farben?.akzent ? farben : null;
   if (typeof document === "undefined") return;
   const d = document.documentElement.dataset;
   if (kuerzel) d.firma = kuerzel;
@@ -159,6 +161,8 @@ export function firmaAnwenden(kuerzel: string | null | undefined, thema?: string
 
 let dunkelAbfrage: MediaQueryList | null = null;
 let aktuell: Darstellung = STANDARD_DARSTELLUNG;
+/** Farben der Firma aus dem Einrichtungsassistenten (``Firma.darstellung.farben``): gelten im Schema „Standard“ */
+let firmenFarben: { akzent?: string; hintergrund?: string } | null = null;
 
 function anwenden() {
   const wurzel = document.documentElement;
@@ -172,6 +176,11 @@ function anwenden() {
   for (const v of INDIVIDUELL_VARIABLEN) wurzel.style.removeProperty(v);
   if (schema === "individuell") {
     for (const [k, v] of Object.entries(individuelleFarben(d))) wurzel.style.setProperty(k, v);
+  } else if (schema === "standard" && firmenFarben?.akzent) {
+    // neue Installation: „Standard“ sind die Farben, die im Einrichtungsassistenten gewählt wurden
+    const f = individuelleFarben({ ...d, schema: "individuell", akzent: "eigen", akzent_eigen: firmenFarben.akzent,
+      hintergrund: firmenFarben.hintergrund ? "eigen" : d.hintergrund, hintergrund_eigen: firmenFarben.hintergrund ?? "" });
+    for (const [k, v] of Object.entries(f)) wurzel.style.setProperty(k, v);
   }
 }
 

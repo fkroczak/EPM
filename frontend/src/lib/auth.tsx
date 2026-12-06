@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setStatus = useCallback((s: Status) => {
     setStatusRoh(s);
-    firmaAnwenden(s.schritt === "fertig" ? s.benutzer?.firma : null, s.benutzer?.firma_darstellung?.thema);
+    firmaAnwenden(s.schritt === "fertig" ? s.benutzer?.firma : null, s.benutzer?.firma_darstellung?.thema, s.benutzer?.firma_darstellung?.farben);
     darstellungAnwenden(s.schritt === "fertig" ? s.benutzer?.darstellung : null);
   }, []);
 
@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   rechteRef.current = ich ? [ich.rechte, ich.schreibt_nur_testpatienten, ich.ist_test, ich.rolle, ich.firma] : null;
   const setIch = useCallback((neu: Ich) => {
     setStatusRoh((s) => (s ? { ...s, benutzer: neu } : s));
-    firmaAnwenden(neu.firma, neu.firma_darstellung?.thema);
+    firmaAnwenden(neu.firma, neu.firma_darstellung?.thema, neu.firma_darstellung?.farben);
     darstellungAnwenden(neu.darstellung);
   }, []);
   const darf = useCallback((recht: Recht) => !!ich?.rechte.includes(recht), [ich]);

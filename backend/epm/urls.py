@@ -31,6 +31,7 @@ from faelle import api as faelle
 from scans.api import ScanViewSet
 from ki import api as ki
 from freigaben import api as freigaben
+from einrichtung import api as einrichtung
 
 router = DefaultRouter()
 router.register("startseite", StartseiteViewSet, basename="startseite")
@@ -116,6 +117,17 @@ auth = [
 urlpatterns = [
     path("api/auth/", include(auth)),
     path("api/einstellungen/", EinstellungenView.as_view()),
+    path("api/einrichtung/status/", einrichtung.StatusView.as_view()),
+    path("api/einrichtung/code/", einrichtung.CodeView.as_view()),
+    path("api/einrichtung/admin/", einrichtung.AdminView.as_view()),
+    path("api/einrichtung/daten/", einrichtung.DatenView.as_view()),
+    path("api/einrichtung/firma/", einrichtung.FirmaView.as_view()),
+    path("api/einrichtung/adresse/", einrichtung.AdresseView.as_view()),
+    path("api/einrichtung/design/", einrichtung.DesignView.as_view()),
+    path("api/einrichtung/funktionen/", einrichtung.FunktionenView.as_view()),
+    path("api/einrichtung/regeln/", einrichtung.RegelnView.as_view()),
+    path("api/einrichtung/erledigt/", einrichtung.ErledigtView.as_view()),
+    path("api/einrichtung/abschliessen/", einrichtung.AbschliessenView.as_view()),
     path("api/rechte/", konto.RechteView.as_view()),
     path("api/briefkopf/", BriefkopfView.as_view()),
     path("api/briefkopf/logo/", LogoView.as_view()),
