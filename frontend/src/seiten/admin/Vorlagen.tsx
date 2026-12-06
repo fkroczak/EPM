@@ -39,7 +39,7 @@ function BriefkopfBereich({ speichernRef }: { speichernRef: SpeichernRef }) {
   const briefkopf = useBriefkopf();
   // Briefkopf und Logo je Firma (11.10.2026): eine weitere Firma hat einen festen eigenen Absender
   const firma = briefkopf.data?.firma;
-  const fest = firma && firma.kuerzel !== "dskm" && firma.absender ? firma.absender : null;
+  const fest = firma && !firma.hauptfirma && firma.absender ? firma.absender : null;
   const qc = useQueryClient();
   const melden = useHinweis();
   const [aktiv, setAktiv] = useState<string>("stiftung");

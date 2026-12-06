@@ -7,6 +7,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { abfrage, api, apiDatei } from "@/lib/api";
 import type { Seite as Seitenliste } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useBriefkopf } from "@/lib/daten";
 import { datum } from "@/lib/format";
 import { Logo } from "@/components/layout/logo";
@@ -19,6 +20,9 @@ import type { Art, Aufbau, Ausrichtung, Block, Entwurf, Fokus, Testpatient } fro
 
 export function BlockAnsicht({ b, tabellen }: { b: Block; tabellen: Aufbau["tabellen"] }) {
   const briefkopf = useBriefkopf();
+  // Briefpapier „rgc“ (mitgeliefert): Logo der Firma mit dem Logo der Regeneration Clinic
+  const { ich } = useAuth();
+  const rgcFirma = ich?.alle_firmen?.find((f) => f.logo === "rgc");
   const a = briefkopf.data ? briefkopf.data.absender[briefkopf.data.aktiv] : null;
   const kopf = b.optionen?.ueberschrift && b.bezeichnung
     ? <div className="text-[1.05em] font-semibold pb-1 mb-1 border-b border-[#e6e5ee]">{b.bezeichnung}</div> : null;
@@ -28,7 +32,7 @@ export function BlockAnsicht({ b, tabellen }: { b: Block; tabellen: Aufbau["tabe
     case "briefkopf":
       if (b.briefpapier) return (
         <div className="-mx-2 -mt-2 px-4 pt-3 pb-5 rounded-b-[50%_1.5rem] bg-[#BDC9C2] text-[#23272C] flex justify-between items-start">
-          <Logo className="w-[9.375rem] h-[3.3125rem]" version={briefkopf.data?.logo.sha256} firma="rg" name="Regeneration Clinic" />
+          <Logo className="w-[9.375rem] h-[3.3125rem]" version={briefkopf.data?.logo.sha256} firma={rgcFirma?.kuerzel} name={rgcFirma?.name ?? "Regeneration Clinic"} mitgeliefert="rgc" />
           <div className="flex flex-col items-end text-[0.9em]">
             <span className="font-semibold">Regeneration Clinic SIA</span><span>Briefpapier der Klinik (auf jeder Seite, mit Fußband)</span>
           </div>

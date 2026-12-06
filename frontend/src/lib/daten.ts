@@ -78,7 +78,7 @@ export type Briefkopf = {
   /** Absender je Art: "stiftung", "gug" und (seit 11.10.2026) "rg" für die Regeneration Clinic */
   absender: Record<string, Absender>;
   /** aktive Firma: ihr Logo und ihr Absender gelten (11.10.2026) */
-  firma?: { kuerzel: string; name: string; absender: string } | null;
+  firma?: { kuerzel: string; name: string; absender: string; hauptfirma?: boolean; logo?: string } | null;
   arten: { code: string; name: string }[];
   logo: { vorhanden: boolean; mime?: string; sha256?: string; breite?: number; hoehe?: number; hochgeladen_am?: string };
 };

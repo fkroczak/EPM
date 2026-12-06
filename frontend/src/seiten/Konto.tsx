@@ -10,7 +10,7 @@ import { KOPFSTUFEN } from "./akte/ansicht";
 import type { Aktenansicht, Darstellung } from "@/lib/darstellung";
 import { datum, zeitpunkt } from "@/lib/format";
 import { ROLLEN } from "@/lib/typen";
-import type { Ich, Status } from "@/lib/typen";
+import type { FirmaDarstellung, Ich, Status } from "@/lib/typen";
 import { Seite } from "@/components/layout/Shell";
 import { Chip, Eingabe, Feld, Karte, Knopf, Laden, Meldung, Seitenkopf, Segmente, cx } from "@/components/ui/basis";
 import { Dialog } from "@/components/ui/dialog";
@@ -92,22 +92,22 @@ function Mini({ farben }: { farben: [string, string, string] }) {
   );
 }
 
-/** Farben je Firma (11.10.2026): „Standard“ sind die Farben der Firma; in der Regeneration Clinic schlägt „Individuell“
- *  zuerst deren Salbeigrün vor */
-function firmenStandard(firma: string | undefined): Darstellung {
-  return firma === "rg" ? { ...STANDARD_DARSTELLUNG, akzent: "salbei", hintergrund: "salbei" } : STANDARD_DARSTELLUNG;
+/** Farben je Firma (11.10.2026): „Standard“ sind die Farben der Firma; „Individuell“ schlägt zuerst die Farben der
+ *  Firma vor (``Firma.darstellung``, im Bestand das Salbeigrün der Regeneration Clinic) */
+function firmenStandard(fd: FirmaDarstellung | undefined): Darstellung {
+  return fd?.standard ? { ...STANDARD_DARSTELLUNG, ...fd.standard } : STANDARD_DARSTELLUNG;
 }
 
-function schemata(firma: string | undefined) {
-  return firma === "rg"
-    ? SCHEMATA.map((s) => s.wert === "standard" ? { ...s, text: "Farben der Regeneration Clinic", farben: ["#EEF1EF", "#BEC9C3", "#23262B"] as [string, string, string] }
-      : s.wert === "individuell" ? { ...s, farben: ["#EEF1EF", "#FFFFFF", "#4E6358"] as [string, string, string] } : s)
+function schemata(fd: FirmaDarstellung | undefined, firmenname: string | undefined) {
+  return fd?.schema_farben || fd?.individuell_farben
+    ? SCHEMATA.map((s) => s.wert === "standard" && fd.schema_farben ? { ...s, text: `Farben der ${firmenname ?? "Firma"}`, farben: fd.schema_farben }
+      : s.wert === "individuell" && fd.individuell_farben ? { ...s, farben: fd.individuell_farben } : s)
     : SCHEMATA;
 }
 
 function DarstellungKarten({ zuruecksetzenRef }: { zuruecksetzenRef: { current: (() => void) | null } }) {
   const ich = useIch();
-  const basis = firmenStandard(ich.firma);
+  const basis = firmenStandard(ich.firma_darstellung);
   const { setIch } = useAuth();
   const melden = useHinweis();
   const [d, setD] = useState<Darstellung>(() => {
@@ -155,7 +155,7 @@ function DarstellungKarten({ zuruecksetzenRef }: { zuruecksetzenRef: { current: 
           <span className="text-[0.8125rem] gedaempft">Warnfarben für Gewicht, Nickelallergie und Fehler bleiben überall gleich.</span>
         </div>
         <div className="grid grid-cols-4 gap-3" role="radiogroup" aria-label="Darstellung">
-          {schemata(ich.firma).map((s) => (
+          {schemata(ich.firma_darstellung, ich.firmen?.find((f) => f.kuerzel === ich.firma)?.name).map((s) => (
             <button key={s.wert} type="button" role="radio" aria-checked={d.schema === s.wert} aria-label={`Darstellung ${s.titel}`}
               className={cx("card p-2.5 flex flex-col gap-2 text-left cursor-pointer border", d.schema === s.wert ? "border-akzent outline-2 outline-akzent" : "hover:bg-fein")}
               onClick={() => aendern({ schema: s.wert })}>

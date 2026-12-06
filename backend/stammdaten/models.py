@@ -410,9 +410,6 @@ class Firma(models.Model):
     Je Firma: Logo, Briefkopf (``absender``) und Dokumentvorlagen. Gemeinsam: Versorger, Ärzte, Präparate,
     Laborparameter, Auswahllisten und Grenzwerte."""
 
-    DSKM = "dskm"
-    RG = "rg"
-
     kuerzel = models.SlugField("Kürzel", max_length=10, unique=True)
     name = models.CharField("Name", max_length=200)
     kurzname = models.CharField("Kurzname", max_length=40, help_text="im Umschalter, z. B. „DSKM“")
@@ -424,22 +421,59 @@ class Firma(models.Model):
     reihenfolge = models.PositiveSmallIntegerField(default=0)
     aktiv = models.BooleanField(default=True)
 
+    # Eigenschaften statt fester Kürzel (Plan „EPM neutral“, 06.12.2026, Stufe 1): Der Code fragt nicht mehr nach
+    # „dskm“ oder „rg“, sondern nach diesen Angaben. Für den Bestand füllt sie Migration 0032 mit dem bisherigen Verhalten.
+    # Hauptfirma: ``User.rolle`` ist die Rolle in dieser Firma, in den weiteren gilt ``accounts.Mitgliedschaft``;
+    # Akten und Einträge ohne Firma (Import, Befehle) gehören ihr. Genau eine Firma ist Hauptfirma.
+    hauptfirma = models.BooleanField("Hauptfirma", default=False)
+    # zuschaltbare Funktionen (Schlüssel aus ``FUNKTIONEN``); der Kern (Akte, Kontakte, Termine …) ist immer da
+    funktionen = models.JSONField("Funktionen", default=list, blank=True)
+    # Sprachen der Oberfläche (Flaggen in der Kopfzeile ab zwei Sprachen); leer = nur Deutsch
+    sprachen = models.JSONField("Sprachen", default=list, blank=True)
+    # Aussehen der Firma für alle, die nichts Eigenes gewählt haben: ``thema`` (Farbwelt der Oberfläche, z. B.
+    # „salbei“), ``logo_auf_leiste`` (Logo ohne weißes Feld auf der eingefärbten Leiste), ``standard`` (Vorschlag für
+    # Akzent und Hintergrund), ``schema_farben``/``individuell_farben`` (Farbproben in Mein Konto › Darstellung)
+    darstellung = models.JSONField("Darstellung", default=dict, blank=True)
+    # mitgeliefertes Logo, solange keins hochgeladen ist: „stiftung“, „rgc“ oder leer (neutrales Zeichen)
+    logo_mitgeliefert = models.CharField("Mitgeliefertes Logo", max_length=20, blank=True)
+
+    # zuschaltbare Funktionen: Schlüssel → Bezeichnung
+    FUNKTIONEN = {
+        "faelle": "Fälle und Abrechnung (Dokumentenpakete, Rechnung, Signatur)",
+        "eingriffe": "Eingriffe (Therapien und Operationen mit OPS)",
+        "dokumentreiter": "Eigene Reiter je Dokumenttyp in der Akte (OP-Berichte, Röntgen, Überweisungen, Einweisungen)",
+        "labor_aus_vorlagen": "Laborparameter aus den Laboranforderungen der Firma übernehmen",
+    }
+    SPRACHEN = {"de": "Deutsch", "en": "English", "lv": "Latviešu"}
+    THEMEN = {"": "Standard", "salbei": "Salbeigrün und Anthrazit"}
+    LOGOS = {"": "keins", "stiftung": "Stiftungslogo", "rgc": "Logo Regeneration Clinic"}
+
     history = HistoricalRecords()
 
     class Meta:
         verbose_name = "Firma"
         verbose_name_plural = "Firmen"
         ordering = ["reihenfolge", "id"]
+        constraints = [models.UniqueConstraint(fields=["hauptfirma"], condition=models.Q(hauptfirma=True),
+                                               name="firma_eine_hauptfirma")]
+
+    def hat(self, funktion: str) -> bool:
+        """Ist die zuschaltbare Funktion in dieser Firma eingeschaltet?"""
+        return funktion in (self.funktionen or [])
+
+    def sprachen_liste(self) -> list[str]:
+        return [s for s in (self.sprachen or []) if s in self.SPRACHEN] or ["de"]
+
+    @classmethod
+    def haupt(cls):
+        """Die Hauptfirma (oder None, solange es keine Firma gibt)."""
+        return cls.objects.filter(hauptfirma=True).first()
 
     def delete(self, *args, **kwargs):
         raise PermissionError("Firmen werden nicht gelöscht.")
 
     def __str__(self):
         return self.kurzname
-
-    @classmethod
-    def dskm(cls):
-        return cls.objects.get(kuerzel=cls.DSKM)
 
 
 class Einstellungen(models.Model):
@@ -708,13 +742,13 @@ class Logo(models.Model):
 
     @classmethod
     def aktuell(cls, firma=None):
-        """Neuestes Logo der Firma (ohne Angabe: der gerade aktiven); für die DSKM zählen auch Logos ohne Firma."""
+        """Neuestes Logo der Firma (ohne Angabe: der gerade aktiven); für die Hauptfirma zählen auch Logos ohne Firma."""
         from epm.firma import aktive_firma
 
         firma = firma or aktive_firma()
         if firma is None:
             return cls.objects.first()
         qs = cls.objects.filter(firma=firma)
-        if firma.kuerzel == Firma.DSKM:
+        if firma.hauptfirma:
             qs = cls.objects.filter(models.Q(firma=firma) | models.Q(firma__isnull=True))
         return qs.first()

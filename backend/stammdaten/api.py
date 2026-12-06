@@ -436,7 +436,8 @@ def briefkopf_daten():
     return {
         "aktiv": e.absender,
         # je Firma (11.10.2026): welcher Briefkopf und welches Logo gerade gelten
-        "firma": {"kuerzel": firma.kuerzel, "name": firma.name, "absender": firma.absender or e.absender}
+        "firma": {"kuerzel": firma.kuerzel, "name": firma.name, "absender": firma.absender or e.absender,
+                  "hauptfirma": firma.hauptfirma, "logo": firma.logo_mitgeliefert}
         if firma else None,
         "absender": {art: AbsenderSerializer(obj).data for art, obj in Absenderangaben.alle().items()},
         "arten": [{"code": c, "name": n} for c, n in Einstellungen.Absender.choices],
@@ -526,7 +527,7 @@ def _svg_pruefen(inhalt: bytes) -> str | None:
 
 class LogoView(APIView):
     """GET: das aktuelle Logo (öffentlich, auch für die Anmeldeseite). POST: neues Logo (PNG oder SVG).
-    Je Firma (11.10.2026): das Logo der aktiven Firma bzw. ``?firma=rg``; hochgeladen wird für die aktive Firma."""
+    Je Firma (11.10.2026): das Logo der aktiven Firma bzw. ``?firma=KÜRZEL``; hochgeladen wird für die aktive Firma."""
 
     permission_classes = [StammdatenRecht]
     MAX_BYTES = 2 * 1024 * 1024

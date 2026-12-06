@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, STATUS_PRUEFEN, alle, api } from "@/lib/api";
 import type { Feldfehler } from "@/lib/api";
 import { useAuth, useIch } from "@/lib/auth";
+import { hauptKuerzel } from "@/lib/firma";
 import { relativ, zeitpunkt } from "@/lib/format";
 import { detailZeigen } from "@/lib/stufen";
 import { ROLLEN } from "@/lib/typen";
@@ -253,8 +254,9 @@ type Kennwort = { id: number; kennwort: string; gueltig: string | null };
 /** Rolle in der Liste; bei mehreren Firmen je Firma mit Kürzel („DSKM Mitarbeiter“, „RG Mediziner“) */
 function RollenChips({ b }: { b: BenutzerTyp }) {
   const alle = useIch().alle_firmen ?? [];
+  const hk = hauptKuerzel(alle);
   if (alle.length < 2) return <Chip art={b.rolle === "keine" ? undefined : "akzent"}>{ROLLEN[b.rolle as keyof typeof ROLLEN] ?? b.rolle}</Chip>;
-  const rollen = alle.map((x) => ({ firma: x, rolle: x.kuerzel === "dskm" ? b.rolle : b.firmenrollen?.[x.kuerzel] ?? "keine" }))
+  const rollen = alle.map((x) => ({ firma: x, rolle: x.kuerzel === hk ? b.rolle : b.firmenrollen?.[x.kuerzel] ?? "keine" }))
     .filter((r) => r.rolle !== "keine");
   if (!rollen.length) return <Chip>{ROLLEN.keine}</Chip>;
   return (
@@ -276,9 +278,10 @@ function Detail({ benutzer, neu, onGewaehlt, kennwortAnzeige, setKennwortAnzeige
   const { darf } = useAuth();
   const qc = useQueryClient();
   const melden = useHinweis();
-  // Rolle je Firma (Anforderung 11.10.2026): DSKM wie bisher „Rolle“, weitere Firmen darunter
+  // Rolle je Firma (Anforderung 11.10.2026): Hauptfirma wie bisher „Rolle“, weitere Firmen darunter
   const alleFirmen = ich.alle_firmen ?? [];
-  const weitereFirmen = alleFirmen.filter((x) => x.kuerzel !== "dskm");
+  const hk = hauptKuerzel(alleFirmen);
+  const weitereFirmen = alleFirmen.filter((x) => x.kuerzel !== hk);
   // Rollen einer Firma vergibt nur, wer dort selbst Admin ist (Festlegung 11.10.2026)
   const adminIn = new Set((ich.firmen ?? []).filter((x) => x.rolle === "admin").map((x) => x.kuerzel));
   const darfFirma = (kuerzel: string) => alleFirmen.length < 2 || adminIn.has(kuerzel);
@@ -286,11 +289,11 @@ function Detail({ benutzer, neu, onGewaehlt, kennwortAnzeige, setKennwortAnzeige
   const start = (): Formular => benutzer ? {
     titel: benutzer.titel, first_name: benutzer.first_name, last_name: benutzer.last_name, kuerzel: benutzer.kuerzel ?? "",
     funktion: benutzer.funktion, username: benutzer.username, rolle: benutzer.rolle, ist_test: benutzer.ist_test, ohne_login: false,
-    firmenrollen: Object.fromEntries(Object.entries(benutzer.firmenrollen ?? {}).filter(([k]) => k !== "dskm")),
+    firmenrollen: Object.fromEntries(Object.entries(benutzer.firmenrollen ?? {}).filter(([k]) => k !== hk)),
   } : {
     // neu: Rolle nur in der Firma, für die gerade gearbeitet wird (dort ist die Person Admin)
     ...LEER,
-    rolle: darfFirma("dskm") && (ich.firma ?? "dskm") === "dskm" ? LEER.rolle : "keine",
+    rolle: darfFirma(hk) && (ich.firma ?? hk) === hk ? LEER.rolle : "keine",
     firmenrollen: Object.fromEntries(weitereFirmen.map((x) => [x.kuerzel, x.kuerzel === ich.firma && darfFirma(x.kuerzel) ? LEER.rolle : "keine"])),
   };
   const [f, setF] = useState<Formular>(start);
@@ -367,7 +370,7 @@ function Detail({ benutzer, neu, onGewaehlt, kennwortAnzeige, setKennwortAnzeige
   // Firma mit Rolle der Person Admin ist (Festlegung 11.10.2026); die Rollen je Firma bleiben davon unberührt
   const verwaltbar = neu || benutzer?.verwaltbar !== false;
   const fremdeFirmen = verwaltbar || !benutzer ? [] : alleFirmen
-    .filter((x) => !adminIn.has(x.kuerzel) && (x.kuerzel === "dskm" ? benutzer.rolle : benutzer.firmenrollen?.[x.kuerzel] ?? "keine") !== "keine")
+    .filter((x) => !adminIn.has(x.kuerzel) && (x.kuerzel === hk ? benutzer.rolle : benutzer.firmenrollen?.[x.kuerzel] ?? "keine") !== "keine")
     .map((x) => x.name);
   const nurVerwaltbar = verwaltbar ? undefined
     : `Dieses Konto hat auch eine Rolle bei ${fremdeFirmen.join(", ") || "einer anderen Firma"}. Das darf nur, wer dort ebenfalls Admin ist.`;
@@ -415,9 +418,9 @@ function Detail({ benutzer, neu, onGewaehlt, kennwortAnzeige, setKennwortAnzeige
         <fieldset className="col-span-full m-0 mt-1 rounded-lg border border-rand bg-fein px-3 sm:px-4 pt-1 pb-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0"
           data-testid="berechtigungen">
           <legend className="lbl px-1.5">Berechtigungen{weitereFirmen.length ? " je Firma" : ""}</legend>
-          <Feld label={weitereFirmen.length ? `Rolle ${alleFirmen.find((x) => x.kuerzel === "dskm")?.kurzname ?? "DSKM"}` : "Rolle"} fehler={fehler.rolle}
-            hinweis={ohneLogin ? "ohne Login: keine Rechte" : !darfFirma("dskm") ? nurAdminHinweis("dskm") : undefined}>
-            {(p) => <Auswahl {...p} value={ohneLogin ? "keine" : f.rolle} disabled={ohneLogin || !darfFirma("dskm")} data-testid="rolle-dskm"
+          <Feld label={weitereFirmen.length ? `Rolle ${alleFirmen.find((x) => x.kuerzel === hk)?.kurzname ?? "Hauptfirma"}` : "Rolle"} fehler={fehler.rolle}
+            hinweis={ohneLogin ? "ohne Login: keine Rechte" : !darfFirma(hk) ? nurAdminHinweis(hk) : undefined}>
+            {(p) => <Auswahl {...p} value={ohneLogin ? "keine" : f.rolle} disabled={ohneLogin || !darfFirma(hk)} data-testid="rolle-dskm"
               onChange={(e) => setF({ ...f, rolle: e.target.value, ist_test: TESTBENUTZER_ROLLEN.includes(e.target.value) ? f.ist_test : false })}>
               {Object.entries(ROLLEN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Auswahl>}
           </Feld>

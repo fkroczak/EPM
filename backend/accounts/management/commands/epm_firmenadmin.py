@@ -35,8 +35,8 @@ class Command(BaseCommand):
             vorhanden = ", ".join(Firma.objects.values_list("kuerzel", flat=True))
             raise CommandError(f"Firma '{name}' gibt es nicht (vorhanden: {vorhanden}).")
 
-        if firma.kuerzel == Firma.DSKM:
-            # die DSKM-Rolle ist User.rolle (Hauptfirma)
+        if firma.hauptfirma:
+            # die Rolle in der Hauptfirma ist User.rolle
             vorher = user.rolle
             user.rolle = Rolle.ADMIN
             user._history_user = None
@@ -51,7 +51,7 @@ class Command(BaseCommand):
         if vorher == Rolle.ADMIN:
             self.stdout.write(f"{user.username} ist bei {firma.name} bereits Admin – nichts geändert.")
             return
-        feld = "rolle" if firma.kuerzel == Firma.DSKM else f"rolle_{firma.kuerzel}"
+        feld = "rolle" if firma.hauptfirma else f"rolle_{firma.kuerzel}"
         protokolliere(SystemEreignis.Art.BENUTZER_GEAENDERT, benutzername="manage.py", objekt=user.username,
                       quelle="Kommandozeile", aenderungen={feld: [vorher, Rolle.ADMIN]})
         self.stdout.write(self.style.SUCCESS(f"{user.username} ist jetzt Admin bei {firma.name} (vorher: {vorher})."))

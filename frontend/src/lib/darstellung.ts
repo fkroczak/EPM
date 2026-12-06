@@ -146,11 +146,15 @@ export function individuelleFarben(d: Darstellung): Record<string, string> {
 const INDIVIDUELL_VARIABLEN = ["--akzent", "--akzent-text", "--akzent-hover", "--akzent-weich", "--auf-akzent", "--grund",
   "--tinte", "--text2", "--gedaempft", "--rand", "--fein", "--ladebalken"];
 
-/** Firma, für die gerade gearbeitet wird: färbt Leisten und Menüs („Standard“ = Farben der Firma, 11.10.2026) */
-export function firmaAnwenden(kuerzel: string | null | undefined) {
+/** Firma, für die gerade gearbeitet wird: färbt Leisten und Menüs („Standard“ = Farben der Firma, 11.10.2026).
+ *  Die Farbwelt kommt aus der Firma (``darstellung.thema``, z. B. „salbei“), nicht mehr aus dem Kürzel. */
+export function firmaAnwenden(kuerzel: string | null | undefined, thema?: string | null) {
   if (typeof document === "undefined") return;
-  if (kuerzel) document.documentElement.dataset.firma = kuerzel;
-  else delete document.documentElement.dataset.firma;
+  const d = document.documentElement.dataset;
+  if (kuerzel) d.firma = kuerzel;
+  else delete d.firma;
+  if (kuerzel && thema) d.thema = thema;
+  else delete d.thema;
 }
 
 let dunkelAbfrage: MediaQueryList | null = null;

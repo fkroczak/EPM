@@ -86,3 +86,26 @@ class Bestandsschutz(Grundlage):
         fehler = enthalten(soll, ist)
         if fehler:
             self.fail(f"Bestand verändert ({len(fehler)} Abweichungen):\n" + "\n".join(fehler[:40]))
+
+
+class FirmenEigenschaften(Bestandsschutz):
+    """Stufe 1: Die Oberfläche richtet sich nach Eigenschaften der Firma statt nach dem Kürzel. Für den Bestand müssen
+    sie genau das bisherige Verhalten ergeben (vorher fest im Code: ``ich.firma === "rg"`` usw.)."""
+
+    def test_bestand_eigenschaften(self):
+        c = echte_anmeldung(self.chef, mit_zweitem_faktor(self.chef, 1)[0])
+        erwartet = {
+            "dskm": {"funktionen": [], "sprachen": ["de"], "thema": None, "logo": "stiftung", "hauptfirma": True},
+            "rg": {"funktionen": ["faelle", "eingriffe", "dokumentreiter", "labor_aus_vorlagen"],
+                   "sprachen": ["de", "en", "lv"], "thema": "salbei", "logo": "rgc", "hauptfirma": False},
+        }
+        for kuerzel, soll in erwartet.items():
+            ich = c.post("/api/auth/firma/", {"firma": kuerzel}, format="json").json()["benutzer"]
+            eintrag = next(f for f in ich["firmen"] if f["kuerzel"] == kuerzel)
+            self.assertEqual({"funktionen": ich["funktionen"], "sprachen": ich["sprachen"],
+                              "thema": ich["firma_darstellung"].get("thema"), "logo": eintrag["logo"],
+                              "hauptfirma": eintrag["hauptfirma"]}, soll, kuerzel)
+        self.assertEqual(list(Firma.objects.filter(hauptfirma=True).values_list("kuerzel", flat=True)), ["dskm"])
+
+    def test_bestand_unveraendert(self):
+        pass  # läuft in der Oberklasse

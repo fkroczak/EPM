@@ -70,7 +70,19 @@ def _zeile_bereinigen(text: str) -> str:
     return text.strip(" ·")
 
 
-def vorlagen_zeilen(firma_kuerzel: str = "rg") -> list[tuple[str, str]]:
+def vorlagen_firma() -> str:
+    """Firma, aus deren Laboranforderungen übernommen wird: die aktive, wenn sie die Funktion hat, sonst die erste mit
+    der Funktion „Laborparameter aus den Laboranforderungen“ (im Bestand die Regeneration Clinic)."""
+    from epm.firma import aktive_firma
+    from stammdaten.models import Firma
+
+    firma = aktive_firma()
+    if firma is None or not firma.hat("labor_aus_vorlagen"):
+        firma = Firma.objects.filter(funktionen__contains=["labor_aus_vorlagen"]).order_by("reihenfolge", "id").first()
+    return firma.kuerzel if firma else ""
+
+
+def vorlagen_zeilen(firma_kuerzel: str) -> list[tuple[str, str]]:
     """(bereinigte Zeile, Vorlage) aller Ankreuzzeilen der Laboranforderungen und -profile einer Firma."""
     from vorlagen.models import Dokumentvorlage, EigenesSchreiben
 
@@ -97,11 +109,11 @@ def vorlagen_zeilen(firma_kuerzel: str = "rg") -> list[tuple[str, str]]:
     return zeilen
 
 
-def aus_vorlagen(firma_kuerzel: str = "rg") -> list[dict]:
+def aus_vorlagen(firma_kuerzel: str | None = None) -> list[dict]:
     """Zeilen für Vorschau bzw. CSV: je Parameter einmal, mit den Vorlagen, in denen er steht."""
     index = _woerterbuch_index()
     nach: dict[str, dict] = {}
-    for text, vorlage in vorlagen_zeilen(firma_kuerzel):
+    for text, vorlage in vorlagen_zeilen(firma_kuerzel or vorlagen_firma()):
         e = eintrag_zu(text, index)
         if e is not None:
             schluessel = "w:" + e["name"]

@@ -1559,13 +1559,13 @@ class Ankuendigung(models.Model):
 @receiver(post_save, sender=Patient, dispatch_uid="patient_firma_zuordnen")
 def _neue_akte_der_firma_zuordnen(sender, instance, created, raw=False, **kwargs):
     """Neue Akten gehören der Firma, in der sie angelegt werden (Anforderung 11.10.2026); ohne aktive Firma
-    (Altdaten-Import, Verwaltungsbefehle) der DSKM – der Import gilt nur für sie."""
+    (Altdaten-Import, Verwaltungsbefehle) der Hauptfirma."""
     if not created or raw:
         return
-    from epm.firma import HAUPTFIRMA, aktive_firma
+    from epm.firma import aktive_firma
     from stammdaten.models import Firma
 
-    firma = aktive_firma() or Firma.objects.filter(kuerzel=HAUPTFIRMA).first()
+    firma = aktive_firma() or Firma.haupt()
     if firma is not None:
         PatientFirma.objects.get_or_create(patient=instance, firma=firma,
                                            defaults={"zugeordnet_von_id": instance.angelegt_von_id})

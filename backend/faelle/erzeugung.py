@@ -118,6 +118,16 @@ def datenstand(dok: FallDokument) -> dict:
     return daten
 
 
+def firma_des_falls(fall):
+    """Firma, in deren Namen die Dokumente eines Falls entstehen: die des Falls, wenn sie „Fälle und Abrechnung“
+    nutzt, sonst die (erste) Firma mit dieser Funktion – im Bestand also immer die Regeneration Clinic, wie bisher."""
+    from stammdaten.models import Firma
+
+    if fall.firma is not None and fall.firma.hat("faelle"):
+        return fall.firma
+    return Firma.objects.filter(funktionen__contains=["faelle"]).order_by("reihenfolge", "id").first() or fall.firma
+
+
 def _verwendete_fallfelder(dok) -> set | None:
     """Felder des Falls, die die aktive Vorlage des Dokuments liest – None (= alle), wenn es sie nicht gibt."""
     from vorlagen.models import Dokumentvorlage, EigenesSchreiben
@@ -128,7 +138,7 @@ def _verwendete_fallfelder(dok) -> set | None:
     if not EigenesSchreiben.objects.filter(schluessel=schluessel).exists():
         return None
     aktive = Dokumentvorlage.objects.filter(art=schluessel, status=Dokumentvorlage.Status.AKTIV)
-    v = aktive.filter(firma__kuerzel="rg").first() or aktive.filter(firma__isnull=True).first()
+    v = aktive.filter(firma=firma_des_falls(dok.fall)).first() or aktive.filter(firma__isnull=True).first()
     return verwendete_fallfelder(v.bloecke) if v is not None else None
 
 
@@ -155,15 +165,14 @@ def pruefe_vorlage(dok: FallDokument) -> str:
 
 
 def pdf_bauen(dok: FallDokument, benutzer=None, wasserzeichen=None) -> tuple[bytes, int | None, str]:
-    """PDF im Namen der Regeneration Clinic (Briefkopf, Bankverbindung, Vorlagen der RGC) – auch wenn gerade in der
-    anderen Firma gearbeitet wird."""
+    """PDF im Namen der Firma des Falls (Briefkopf, Bankverbindung, Vorlagen) – auch wenn gerade in einer anderen
+    Firma gearbeitet wird."""
     from epm.firma import setze_aktive_firma, zuruecksetzen
-    from stammdaten.models import Firma
     from vorlagen.pdf import erzeuge_aus_vorlage
 
     schluessel = pruefe_vorlage(dok)
     p = dok.patient
-    token = setze_aktive_firma(Firma.objects.filter(kuerzel=Firma.RG).first() or dok.fall.firma)
+    token = setze_aktive_firma(firma_des_falls(dok.fall))
     try:
         pdf, version = erzeuge_aus_vorlage(schluessel, kontext(dok, benutzer), wasserzeichen=wasserzeichen,
                                            titel=f"{dok.titel} – {p.nachname}, {p.vorname}")

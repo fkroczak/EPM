@@ -18,7 +18,8 @@ from .briefpapier import BRIEFPAPIERE
 from .felder import FELDER, TABELLEN, Fett, Kontext, datum, tabellenspalten, tabellenzeilen
 
 STANDARD_LOGO = Path(__file__).resolve().parent / "statisch" / "logo-stiftung.png"
-STANDARD_LOGOS = {"rg": Path(__file__).resolve().parent / "statisch" / "logo-rgc.png"}
+# mitgelieferte Logos (``Firma.logo_mitgeliefert``)
+STANDARD_LOGOS = {"stiftung": STANDARD_LOGO, "rgc": Path(__file__).resolve().parent / "statisch" / "logo-rgc.png"}
 LEER = "—"
 
 CSS = """
@@ -170,11 +171,12 @@ def logo_data_uri() -> str:
         pfad = settings.EPM_DOKUMENTE / logo.datei
         if pfad.is_file():
             return f"data:{logo.mime};base64,{base64.b64encode(pfad.read_bytes()).decode()}"
-    # ohne hochgeladenes Logo: das mitgelieferte der aktiven Firma (Regeneration Clinic: eigenes, 11.10.2026)
+    # ohne hochgeladenes Logo: das mitgelieferte der aktiven Firma (ohne aktive Firma: der Hauptfirma)
     from epm.firma import aktive_firma
+    from stammdaten.models import Firma
 
-    firma = aktive_firma()
-    standard = STANDARD_LOGOS.get(firma.kuerzel if firma else "", STANDARD_LOGO)
+    firma = aktive_firma() or Firma.haupt()
+    standard = STANDARD_LOGOS.get(firma.logo_mitgeliefert if firma else "", STANDARD_LOGO)
     return "data:image/png;base64," + base64.b64encode(standard.read_bytes()).decode()
 
 

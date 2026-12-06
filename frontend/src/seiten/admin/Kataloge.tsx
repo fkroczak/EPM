@@ -18,6 +18,7 @@ import { Auswahl, Chip, Eingabe, Feld, Fehleranzeige, Karte, KartenKopf, Knopf, 
 import { Dialog } from "@/components/ui/dialog";
 import { useHinweis } from "@/components/ui/hinweise";
 import { useIch } from "@/lib/auth";
+import { hatFunktion } from "@/lib/firma";
 import { LaborImportDialog, herunterladen } from "./LaborImport";
 
 // ================================================================= Laborparameter
@@ -153,7 +154,7 @@ function LaborparameterBereich() {
           onClick={() => herunterladen("laborparameter/export/", "laborparameter.csv").catch((er: Error) => melden(er.message, "fehler"))}>
           Exportieren (CSV)</Knopf>
         <Knopf klein icon="hochladen" className="justify-start" onClick={() => setImportQuelle("datei")}>Importieren (CSV)</Knopf>
-        {ich.firma === "rg" ? <>
+        {hatFunktion(ich, "labor_aus_vorlagen") ? <>
           <Knopf klein icon="vorlagen" className="justify-start" onClick={() => setImportQuelle("vorlagen")}
             data-testid="labor-aus-vorlagen">Aus RGC-Vorlagen übernehmen</Knopf>
           <Knopf klein icon="herunterladen" className="justify-start"

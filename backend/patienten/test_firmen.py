@@ -190,7 +190,7 @@ class Firmen(Grundlage):
 
         token = setze_aktive_firma(self.rg)
         try:
-            self.assertEqual(base64.b64decode(logo_data_uri().split(",", 1)[1]), STANDARD_LOGOS["rg"].read_bytes())
+            self.assertEqual(base64.b64decode(logo_data_uri().split(",", 1)[1]), STANDARD_LOGOS["rgc"].read_bytes())
         finally:
             zuruecksetzen(token)
         self.assertEqual(base64.b64decode(logo_data_uri().split(",", 1)[1]), STANDARD_LOGO.read_bytes())

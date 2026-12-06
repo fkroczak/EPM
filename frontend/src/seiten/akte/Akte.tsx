@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, api } from "@/lib/api";
 import type { Feldfehler } from "@/lib/api";
 import { useAuth, useOhneRechtSchliessen } from "@/lib/auth";
+import { hatFunktion } from "@/lib/firma";
 import { useAuswahl, useVersorgerListe } from "@/lib/daten";
 import { alter, datum, eingabeDatum, eingabeZahl, heuteIso, kg, nummer, prozent, tagesSchluessel, terminZeit, zahl } from "@/lib/format";
 import { ABSCHLUSSANLAESSE, DOKUMENT_REITER, ERKLAERUNGEN_KURZ, GESCHLECHTER, TERMINARTEN, VERSICHERUNGSARTEN, versicherungsartText } from "@/lib/typen";
@@ -831,8 +832,11 @@ export function Akte() {
   // Reihenfolge (Wunsch 10.10.2026): Diagnosen, Therapie, Empfehlung und Infusionspläne direkt nach der Übersicht –
   // ein Klick, ohne Suchen; Befunde und Unterlagen danach; Verlauf und Datenschutz (selten) klein am Ende. Jeder
   // Bereich bleibt ein eigener Reiter (F121).
-  // Regeneration Clinic: eigene Reiter (Fälle seit 26.10.2026; Eingriffe und Dokumenttypen seit 21.11.2026)
-  const rgc = ich?.firma === "rg";
+  // zuschaltbare Reiter der Firma (im Bestand die Regeneration Clinic: Fälle seit 26.10.2026; Eingriffe und
+  // Dokumenttypen seit 21.11.2026) – nach den Funktionen der Firma, nicht nach dem Kürzel
+  const mitEingriffen = hatFunktion(ich, "eingriffe");
+  const mitFaellen = hatFunktion(ich, "faelle");
+  const mitDokumentreitern = hatFunktion(ich, "dokumentreiter");
   const reiter: ReiterEintrag[] = ([
     ...(ansicht === "karteikarte" ? [{ zu: `${basis}/kartei`, text: "Karteikarte", stufe: "haupt" }] : []),
     { zu: basis, text: "Übersicht", ende: true, gruppe: "Akte", stufe: "haupt" },
@@ -843,7 +847,7 @@ export function Akte() {
     { zu: `${basis}/katheter`, text: "Katheter", zahl: k?.zaehler.katheter, stufe: "haupt" },
     { zu: `${basis}/therapie`, text: "Therapie", stufe: "haupt" },
     // Eingriffe (RGC, 21.11.2026): Therapie oder Operation mit OPS- und ICD-Code
-    ...(rgc ? [{ zu: `${basis}/eingriffe`, text: "Eingriffe", zahl: k?.zaehler.eingriffe, stufe: "haupt" }] : []),
+    ...(mitEingriffen ? [{ zu: `${basis}/eingriffe`, text: "Eingriffe", zahl: k?.zaehler.eingriffe, stufe: "haupt" }] : []),
     { zu: `${basis}/empfehlung`, text: "Empfehlung", stufe: "haupt" },
     { zu: `${basis}/befunde`, text: "Befunde", stufe: "haupt" },
     { zu: `${basis}/plaene`, text: "Infusionspläne", zahl: k?.zaehler.infusionsplaene, stufe: "haupt" },
@@ -852,10 +856,10 @@ export function Akte() {
     { zu: `${basis}/labor`, text: "Labor", zahl: k?.zaehler.laborbefunde, gruppe: "Befunde und Unterlagen", stufe: "neben" },
     { zu: `${basis}/bia`, text: "BIA", zahl: k?.zaehler.bia_messungen, stufe: "neben" },
     { zu: `${basis}/berichte`, text: "Berichte", zahl: k?.zaehler.berichte, stufe: "neben" },
-    // Fälle (26.10.2026): nur bei der Regeneration Clinic – Behandlungsfall mit Dokumentenpaket und Rechnung
-    ...(rgc ? [{ zu: `${basis}/faelle`, text: "Fälle", zahl: k?.zaehler.faelle, stufe: "neben" }] : []),
+    // Fälle (26.10.2026): Behandlungsfall mit Dokumentenpaket und Rechnung (Funktion „Fälle und Abrechnung“)
+    ...(mitFaellen ? [{ zu: `${basis}/faelle`, text: "Fälle", zahl: k?.zaehler.faelle, stufe: "neben" }] : []),
     // eigene Reiter je Dokumenttyp (RGC, 21.11.2026): OP-Berichte, Röntgen, Überweisungen, Einweisungen
-    ...(rgc ? ([["op-berichte", "op_bericht"], ["roentgen", "radiologie"], ["ueberweisungen", "ueberweisung"],
+    ...(mitDokumentreitern ? ([["op-berichte", "op_bericht"], ["roentgen", "radiologie"], ["ueberweisungen", "ueberweisung"],
       ["einweisungen", "einweisung"]] as const).map(([pfad, art]) => ({
       zu: `${basis}/${pfad}`, text: DOKUMENT_REITER[art].reiter, zahl: k?.zaehler.dokumentarten?.[art], stufe: "neben" })) : []),
     // Korrespondenz (14.10.2026): Schreiben an oder über den Patienten mit Status

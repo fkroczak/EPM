@@ -199,14 +199,28 @@ def firmen_daten(user):
 
     if not hasattr(user, "firma"):
         waehle(user)
+    aktiv = user.firma
     return {
-        "firma": user.firma.kuerzel if user.firma else None,
-        "firmen": [{"kuerzel": f.kuerzel, "name": f.name, "kurzname": f.kurzname, "rolle": r, "altdaten": f.altdaten}
+        "firma": aktiv.kuerzel if aktiv else None,
+        "firmen": [{"kuerzel": f.kuerzel, "name": f.name, "kurzname": f.kurzname, "rolle": r, "altdaten": f.altdaten,
+                    **firma_eigenschaften(f)}
                    for f, r in mitgliedschaften(user).items()],
         # alle aktiven Firmen (Auswahl, welchen Firmen eine Akte zugeordnet ist)
-        "alle_firmen": [{"kuerzel": f.kuerzel, "name": f.name, "kurzname": f.kurzname}
+        "alle_firmen": [{"kuerzel": f.kuerzel, "name": f.name, "kurzname": f.kurzname, "hauptfirma": f.hauptfirma,
+                         "logo": f.logo_mitgeliefert}
                         for f in Firma.objects.filter(aktiv=True).order_by("reihenfolge", "id")],
+        # Eigenschaften der aktiven Firma (Plan „EPM neutral“, Stufe 1): danach richten sich Menü, Reiter, Sprachen
+        # und Aussehen – nicht mehr nach dem Kürzel
+        "funktionen": list(aktiv.funktionen or []) if aktiv else [],
+        "sprachen": aktiv.sprachen_liste() if aktiv else ["de"],
+        "firma_darstellung": dict(aktiv.darstellung or {}) if aktiv else {},
     }
+
+
+def firma_eigenschaften(f) -> dict:
+    """Angaben der Firma, die die Oberfläche statt des Kürzels auswertet."""
+    return {"hauptfirma": f.hauptfirma, "funktionen": list(f.funktionen or []), "sprachen": f.sprachen_liste(),
+            "darstellung": dict(f.darstellung or {}), "logo": f.logo_mitgeliefert}
 
 
 def ich_daten(user):
@@ -642,7 +656,7 @@ AKZENTE = ["nachtblau", "petrol", "blau", "gruen", "orange", "aubergine", "schie
 HINTERGRUENDE = ["weissgrau", "hellgrau", "grau", "kraeftig", "blaugrau", "sand", "salbei", "eigen"]
 # Farbeinstellungen gelten je Firma (Wunsch 11.10.2026: Regeneration Clinic in ihren eigenen Farben); Dichte, Schrift
 # und Aufbau der Akte gelten für die Person in allen Firmen. Die Farben weiterer Firmen stehen unter
-# ``darstellung["firmen"][kuerzel]``, die der DSKM wie bisher oben.
+# ``darstellung["firmen"][kuerzel]``, die der Hauptfirma (DSKM) wie bisher oben.
 FARBFELDER = ("schema", "auto_dunkel", "akzent", "akzent_eigen", "hintergrund", "hintergrund_eigen")
 
 
@@ -651,7 +665,7 @@ def darstellung_fuer(user) -> dict:
     gespeichert = dict(user.darstellung or {})
     je_firma = gespeichert.pop("firmen", None) or {}
     firma = getattr(user, "firma", None)
-    if firma is None or firma.kuerzel == "dskm":
+    if firma is None or firma.hauptfirma:
         return gespeichert
     allgemein = {k: v for k, v in gespeichert.items() if k not in FARBFELDER}
     return {**allgemein, **(je_firma.get(firma.kuerzel) or {})}
@@ -661,7 +675,7 @@ def darstellung_speichern(user, werte: dict) -> dict:
     """Geprüfte Darstellung speichern: Farben in der aktiven Firma, alles andere für alle Firmen."""
     neu = dict(user.darstellung or {})
     firma = getattr(user, "firma", None)
-    if firma is None or firma.kuerzel == "dskm":
+    if firma is None or firma.hauptfirma:
         neu.update(werte)
         return neu
     je_firma = dict(neu.get("firmen") or {})
@@ -997,7 +1011,7 @@ class BenutzerSerializer(serializers.ModelSerializer):
     anzeigename = serializers.CharField(read_only=True)
     zweiter_faktor = serializers.SerializerMethodField()
     zweiter_faktor_pflicht = serializers.SerializerMethodField()
-    # Rolle je Firma (Anforderung 11.10.2026): {"dskm": "mediziner", "rg": "keine"}; DSKM = ``rolle``
+    # Rolle je Firma (Anforderung 11.10.2026): {"dskm": "mediziner", "rg": "keine"}; Hauptfirma = ``rolle``
     firmenrollen = serializers.SerializerMethodField()
     # darf die anfragende Admin-Person das Konto kontoweit verwalten (sperren, Einmal-Passwort, Kontodaten …)? Nur,
     # wer in jeder Firma mit Rolle der Person Admin ist (Festlegung 11.10.2026) – die Oberfläche sperrt sonst die Knöpfe
@@ -1041,7 +1055,7 @@ class BenutzerSerializer(serializers.ModelSerializer):
         if not werte:
             return {}
         geaendert = {}
-        for firma in Firma.objects.filter(kuerzel__in=list(werte)).exclude(kuerzel="dskm"):
+        for firma in Firma.objects.filter(kuerzel__in=list(werte)).exclude(hauptfirma=True):
             m, _ = Mitgliedschaft.objects.get_or_create(benutzer=user, firma=firma)
             if m.rolle != werte[firma.kuerzel]:
                 geaendert[f"rolle_{firma.kuerzel}"] = [m.rolle, werte[firma.kuerzel]]
@@ -1093,13 +1107,15 @@ class BenutzerSerializer(serializers.ModelSerializer):
         elif test and rolle not in TESTBENUTZER_ROLLEN:
             raise serializers.ValidationError({"ist_test": "Testbenutzer gibt es für Betrachter, Mitarbeiter, Mitarbeiter (erweitert) und "
                                                            "Mediziner."})
-        # Rollen in weiteren Firmen (11.10.2026); die DSKM-Rolle kommt als ``rolle``
+        # Rollen in weiteren Firmen (11.10.2026); die Rolle der Hauptfirma kommt als ``rolle``
         werte = self._firmenrollen_eingabe()
         if werte:
+            from epm.firma import haupt_kuerzel
             from stammdaten.models import Firma
 
-            if "dskm" in werte:
-                attrs["rolle"] = rolle = werte["dskm"]
+            hk = haupt_kuerzel()
+            if hk in werte:
+                attrs["rolle"] = rolle = werte[hk]
             bekannt = set(Firma.objects.values_list("kuerzel", flat=True))
             for k, r in werte.items():
                 if k not in bekannt:
@@ -1116,7 +1132,7 @@ class BenutzerSerializer(serializers.ModelSerializer):
 
     def _pruefe_firmenhoheit(self, attrs, werte):
         """Eine Rolle in einer Firma vergibt oder ändert nur, wer dort selbst Admin ist (Festlegung 11.10.2026)."""
-        from epm.firma import admin_firmen, rollen_je_firma
+        from epm.firma import admin_firmen, haupt_kuerzel, rollen_je_firma
 
         request = self.context.get("request")
         if request is None:
@@ -1127,16 +1143,17 @@ class BenutzerSerializer(serializers.ModelSerializer):
             from stammdaten.models import Firma
 
             bisher = {f.kuerzel: (f, Rolle.KEINE) for f in Firma.objects.filter(aktiv=True)}
-        neu = {k: r for k, r in werte.items() if k != "dskm"}
+        hk = haupt_kuerzel()
+        neu = {k: r for k, r in werte.items() if k != hk}
         if "rolle" in attrs:
-            neu["dskm"] = attrs["rolle"]
+            neu[hk] = attrs["rolle"]
         elif self.instance is None:
-            neu["dskm"] = User._meta.get_field("rolle").default
+            neu[hk] = User._meta.get_field("rolle").default
         for kuerzel, rolle in neu.items():
             firma, vorher = bisher.get(kuerzel, (None, Rolle.KEINE))
             if rolle != vorher and kuerzel not in erlaubt:
                 name = firma.name if firma else kuerzel
-                feld = "rolle" if kuerzel == "dskm" else "firmenrollen"
+                feld = "rolle" if kuerzel == hk else "firmenrollen"
                 raise serializers.ValidationError({feld: f"Die Rolle bei {name} vergibt nur ein Admin dieser Firma."})
 
 
@@ -1419,23 +1436,24 @@ class BenutzerViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.C
         if rolle not in Rolle.values:
             return Response({"rolle": "Unbekannte Rolle."}, status=status.HTTP_400_BAD_REQUEST)
         # die Rolle gilt in der Firma, in der die Admin-Person gerade arbeitet – und nur, wenn sie dort Admin ist
-        from epm.firma import admin_firmen
+        from epm.firma import admin_firmen, haupt_kuerzel
 
         from .models import Mitgliedschaft
 
         firma = getattr(request.user, "firma", None)
-        kuerzel = firma.kuerzel if firma else "dskm"
+        hk = haupt_kuerzel()
+        kuerzel = firma.kuerzel if firma else hk
         if kuerzel not in admin_firmen(request.user):
             return fehler("Die Rolle in dieser Firma vergibt nur ein Admin dieser Firma.", status.HTTP_403_FORBIDDEN)
         user.nur_historisch = False
-        if kuerzel == "dskm":
+        if kuerzel == hk:
             user.rolle = rolle
         user.entsperren()
         kennwort = user.neues_einmal_kennwort()
         user.save()
         # Rollen aus der Zeit vor „ohne Login“ (oder beim Anlegen ohne Login mitgegeben) leben nicht wieder auf
         rollen_entziehen(user, request.user)
-        if kuerzel != "dskm":
+        if kuerzel != hk:
             Mitgliedschaft.objects.update_or_create(benutzer=user, firma=firma, defaults={"rolle": rolle})
         protokolliere(SystemEreignis.Art.BENUTZER_GEAENDERT, request, objekt=user.username, login_gegeben=True,
                       rolle=rolle, einmal_kennwort_gueltig_bis=user.einmal_kennwort_gueltig_bis.isoformat())

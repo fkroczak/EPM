@@ -1,7 +1,7 @@
 /**
  * Sprache der Oberfläche (Dreisprachigkeit der RGC, 18.11.2026): Deutsch, Englisch, Lettisch. Gewählt wird mit den
- * Flaggen in der Kopfzeile, gespeichert im Benutzerkonto (``ich.sprache``). Gilt nur in der Firma Regeneration Clinic
- * („rg“); in der DSKM bleibt alles deutsch. Schlüssel der Übersetzung ist der deutsche Text (lib/uebersetzungen.ts) –
+ * Flaggen in der Kopfzeile, gespeichert im Benutzerkonto (``ich.sprache``). Gilt in Firmen, die mehrere Sprachen
+ * anbieten (``ich.sprachen``, im Bestand die Regeneration Clinic); sonst bleibt alles deutsch. Schlüssel der Übersetzung ist der deutsche Text (lib/uebersetzungen.ts) –
  * fehlt ein Eintrag, bleibt er deutsch.
  */
 import { useCallback, useEffect } from "react";
@@ -16,8 +16,11 @@ export const SPRACHEN: { wert: Sprache; name: string }[] = [
   { wert: "lv", name: "Latviešu" },
 ];
 
-/** Firma, in der die Sprache umschaltbar ist */
-export const MEHRSPRACHIGE_FIRMA = "rg";
+/** Sprachen, die die aktive Firma anbietet (in dieser Reihenfolge); umschaltbar ab zwei */
+export function useFirmenSprachen(): typeof SPRACHEN {
+  const { ich } = useAuth();
+  return SPRACHEN.filter((s) => ich?.sprachen?.includes(s.wert));
+}
 
 /** Deutscher Text → Text in der Sprache (ohne Eintrag: deutsch) */
 export function uebersetze(text: string, sprache: Sprache): string {
@@ -25,10 +28,10 @@ export function uebersetze(text: string, sprache: Sprache): string {
   return UEBERSETZUNGEN[text]?.[sprache] ?? text;
 }
 
-/** Wirksame Sprache: gespeicherte Wahl nur in der RGC, sonst Deutsch */
+/** Wirksame Sprache: gespeicherte Wahl, wenn die aktive Firma sie anbietet, sonst Deutsch */
 export function useSprache(): Sprache {
   const { ich } = useAuth();
-  const s = ich?.firma === MEHRSPRACHIGE_FIRMA ? ich.sprache : undefined;
+  const s = ich?.sprache && (ich.sprachen?.length ?? 0) > 1 && ich.sprachen?.includes(ich.sprache) ? ich.sprache : undefined;
   return s === "en" || s === "lv" ? s : "de";
 }
 

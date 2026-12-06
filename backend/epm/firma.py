@@ -1,6 +1,6 @@
 """Aktive Firma je Anfrage (Anforderung 11.10.2026: EPM für DSKM und Regeneration Clinic).
 
-Jede Person hat je Firma eine Rolle: bei der DSKM (Hauptfirma) ``User.rolle`` wie bisher, bei weiteren Firmen eine
+Jede Person hat je Firma eine Rolle: bei der Hauptfirma (``Firma.hauptfirma``, im Bestand die DSKM) ``User.rolle``, bei weiteren Firmen eine
 ``accounts.Mitgliedschaft`` (fehlt sie, kein Zugang). Oben links in der Seitenleiste wählt sie, für welche Firma sie
 gerade arbeitet; die Wahl steht in der Sitzung (``SITZUNG``). Die ``FirmaMiddleware`` legt für jede Anfrage fest:
 
@@ -15,7 +15,6 @@ nicht nach Firma gefiltert.
 from contextvars import ContextVar
 
 SITZUNG = "epm_firma"
-HAUPTFIRMA = "dskm"
 
 _aktiv: ContextVar = ContextVar("epm_aktive_firma", default=None)
 
@@ -34,6 +33,14 @@ def zuruecksetzen(token):
     _aktiv.reset(token)
 
 
+def haupt_kuerzel() -> str:
+    """Kürzel der Hauptfirma (leer, solange es keine gibt). In API-Daten wie ``firmenrollen`` steht die Rolle der
+    Hauptfirma unter diesem Kürzel; gespeichert ist sie in ``User.rolle``."""
+    from stammdaten.models import Firma
+
+    return Firma.objects.filter(hauptfirma=True).values_list("kuerzel", flat=True).first() or ""
+
+
 def _firmen():
     from stammdaten.models import Firma
 
@@ -47,7 +54,7 @@ def rollen_je_firma(user, firmen=None) -> dict:
     firmen = firmen if firmen is not None else _firmen()
     weitere = dict(Mitgliedschaft.objects.filter(benutzer=user).values_list("firma_id", "rolle")) \
         if getattr(user, "pk", None) else {}
-    return {f: (user.rolle if f.kuerzel == HAUPTFIRMA else weitere.get(f.pk, Rolle.KEINE)) for f in firmen}
+    return {f: (user.rolle if f.hauptfirma else weitere.get(f.pk, Rolle.KEINE)) for f in firmen}
 
 
 def mitgliedschaften(user, firmen=None) -> dict:
@@ -107,7 +114,7 @@ def waehle(user, gewuenscht: str | None = None):
         firma = next((f for f in zugang if f.kuerzel == gewuenscht), None) or next(iter(zugang))
         user.firmenrolle = zugang[firma]
     else:
-        firma = next((f for f in _firmen() if f.kuerzel == HAUPTFIRMA), None)
+        firma = next((f for f in _firmen() if f.hauptfirma), None)
         user.firmenrolle = user.rolle
     user.firma = firma
     return firma
@@ -136,7 +143,7 @@ def rolle_in(user, firma) -> str | None:
     """Rolle einer (anderen) Person in einer Firma."""
     from accounts.models import Mitgliedschaft, Rolle
 
-    if firma is None or firma.kuerzel == HAUPTFIRMA:
+    if firma is None or firma.hauptfirma:
         return user.rolle
     m = Mitgliedschaft.objects.filter(benutzer=user, firma=firma).values_list("rolle", flat=True).first()
     return m or Rolle.KEINE
@@ -152,7 +159,7 @@ def als_in_firma(user, firma):
 def benutzer_mit_rolle(qs, rolle: str, firma=None):
     """Konten mit dieser Rolle in der Firma (ohne Angabe: der aktiven)."""
     firma = firma or aktive_firma()
-    if firma is None or firma.kuerzel == HAUPTFIRMA:
+    if firma is None or firma.hauptfirma:
         return qs.filter(rolle=rolle)
     return qs.filter(mitgliedschaften__firma=firma, mitgliedschaften__rolle=rolle).distinct()
 
@@ -162,6 +169,6 @@ def benutzer_der_firma(qs, firma=None):
     from accounts.models import Rolle
 
     firma = firma or aktive_firma()
-    if firma is None or firma.kuerzel == HAUPTFIRMA:
+    if firma is None or firma.hauptfirma:
         return qs.exclude(rolle=Rolle.KEINE)
     return qs.filter(mitgliedschaften__firma=firma).exclude(mitgliedschaften__rolle=Rolle.KEINE).distinct()

@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { MEHRSPRACHIGE_FIRMA, SPRACHEN, useSprache, useT } from "@/lib/sprache";
+import { useFirmenSprachen, useSprache, useT } from "@/lib/sprache";
 import type { Sprache } from "@/lib/sprache";
 import type { Ich } from "@/lib/typen";
 import { cx } from "@/components/ui/basis";
@@ -56,7 +56,8 @@ export function SprachSchalter({ className }: { className?: string }) {
   const t = useT();
   const melden = useHinweis();
   const [laeuft, setLaeuft] = useState(false);
-  if (ich?.firma !== MEHRSPRACHIGE_FIRMA) return null;
+  const sprachen = useFirmenSprachen();
+  if (!ich || sprachen.length < 2) return null;
   const waehlen = async (neu: Sprache) => {
     if (neu === sprache || laeuft) return;
     setLaeuft(true);
@@ -70,7 +71,7 @@ export function SprachSchalter({ className }: { className?: string }) {
   };
   return (
     <div role="group" aria-label={t("Sprache")} data-testid="sprachschalter" className={cx("flex items-center gap-0.5", className)}>
-      {SPRACHEN.map((s) => {
+      {sprachen.map((s) => {
         const aktiv = s.wert === sprache;
         return (
           <button key={s.wert} type="button" title={s.name} aria-label={s.name} aria-pressed={aktiv} disabled={laeuft}

@@ -12,6 +12,7 @@ import type { Seite as ApiSeite } from "@/lib/api";
 import { useKiZurPruefung } from "@/lib/ki";
 import { useFreigabenOffen } from "@/lib/freigaben";
 import { useAuth, useIch } from "@/lib/auth";
+import { hatFunktion } from "@/lib/firma";
 import { datum, initialen, nummer, zeitpunkt } from "@/lib/format";
 import { ROLLEN } from "@/lib/typen";
 import type { Patient, PatientZeile } from "@/lib/typen";
@@ -105,7 +106,7 @@ function Seitenleiste({ schublade }: { schublade?: boolean }) {
     darf("benutzer_verwalten") ? <NavEintrag key="u" zu="/admin/benutzer" icon="benutzer" text="Benutzer" /> : null,
     darf("vorlagen_pflegen") ? <NavEintrag key="v" zu="/admin/vorlagen" icon="vorlagen" text="Vorlagen" /> : null,
     // Fälle und Abrechnung (26.10.2026): nur Regeneration Clinic
-    darf("vorlagen_pflegen") && ich.firma === "rg" ? <NavEintrag key="fa" zu="/admin/abrechnung" icon="buch" text="Fälle und Abrechnung" /> : null,
+    darf("vorlagen_pflegen") && hatFunktion(ich, "faelle") ? <NavEintrag key="fa" zu="/admin/abrechnung" icon="buch" text="Fälle und Abrechnung" /> : null,
     darf("audit_lesen") ? <NavEintrag key="a" zu="/admin/audit-log" icon="uhr" text="Audit-Log" /> : null,
     darf("ki_verwalten") ? <NavEintrag key="k" zu="/admin/ki" icon="stern" text="KI" /> : null,
     // nach der Übernahme unter System ausblendbar (U32); die Seite bleibt über System erreichbar
@@ -130,9 +131,9 @@ function Seitenleiste({ schublade }: { schublade?: boolean }) {
       style={{ borderRightWidth: "var(--randbreite)" }} data-testid={v ? "schublade" : "seitenleiste"}
       aria-label={t("Seitenleiste")}>
       <div className={cx(v ? "flex" : "hidden hd:flex", "flex-col gap-2")}>
-        {/* Logo, Name und Umschalter mittig (Wunsch 11.10.2026); RGC direkt auf der salbeigrünen Leiste, DSKM auf weißem Feld */}
-        <Logo className={cx("w-full max-w-[12.75rem] h-[4rem] px-1.5 py-1 rounded-lg self-center", ich.firma !== "rg" && "bg-white")}
-          style={{ objectPosition: "center" }} firma={firma?.kuerzel} name={firma?.name} />
+        {/* Logo, Name und Umschalter mittig (Wunsch 11.10.2026); je nach Firma direkt auf der eingefärbten Leiste (RGC) oder auf weißem Feld (DSKM) */}
+        <Logo className={cx("w-full max-w-[12.75rem] h-[4rem] px-1.5 py-1 rounded-lg self-center", !ich.firma_darstellung?.logo_auf_leiste && "bg-white")}
+          style={{ objectPosition: "center" }} firma={firma?.kuerzel} name={firma?.name} mitgeliefert={firma?.logo} />
         <span className="px-1 text-center font-mono text-[0.6875rem] font-medium tracking-[.07em] uppercase gedaempft">
           {t("EPM · Patientenmanagement")}
         </span>

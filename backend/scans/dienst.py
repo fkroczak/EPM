@@ -134,7 +134,7 @@ def sichtbare_scans(user):
     qs = Scan.objects.filter(Q(quelldokument__isnull=True) | Q(quelldokument__patient__in=patienten_fuer(user)))
     firma = getattr(user, "firma", None)
     if firma is not None:  # Eingang der aktiven Firma (11.10.2026); ältere Scans ohne Firma gehören der DSKM
-        qs = qs.filter(Q(firma=firma) | Q(firma__isnull=True) if firma.kuerzel == "dskm" else Q(firma=firma))
+        qs = qs.filter(Q(firma=firma) | Q(firma__isnull=True) if firma.hauptfirma else Q(firma=firma))
     if getattr(user, "ist_test", False):
         return qs.filter(ist_test=True)
     if not sieht_testdaten(user):

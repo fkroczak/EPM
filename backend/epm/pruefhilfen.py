@@ -37,7 +37,7 @@ def admin_in_allen_firmen(user):
     from accounts.models import Mitgliedschaft
     from stammdaten.models import Firma
 
-    for firma in Firma.objects.exclude(kuerzel="dskm"):
+    for firma in Firma.objects.exclude(hauptfirma=True):
         Mitgliedschaft.objects.update_or_create(benutzer=user, firma=firma, defaults={"rolle": Rolle.ADMIN})
     return user
 

@@ -54,12 +54,32 @@ export type Ich = {
   alle_firmen?: Firma[];
   /** Menüpunkt „Import“ nach der Übernahme ausgeblendet (Administration › System, Festlegung 03.10.2026, U32) */
   import_ausgeblendet?: boolean;
-  /** Sprache der Oberfläche (nur in der RGC wirksam, 18.11.2026) */
+  /** Sprache der Oberfläche (wirksam, wenn die aktive Firma sie anbietet: ``sprachen``) */
   sprache?: "de" | "en" | "lv";
+  /** Eigenschaften der aktiven Firma (Plan „EPM neutral“, Stufe 1) – statt Abfragen auf das Kürzel */
+  funktionen?: Funktion[];
+  sprachen?: ("de" | "en" | "lv")[];
+  firma_darstellung?: FirmaDarstellung;
 };
 
-export type Firma = { kuerzel: string; name: string; kurzname: string };
-export type FirmaZugang = { kuerzel: string; name: string; kurzname: string; rolle: Ich["rolle"]; altdaten: boolean };
+/** zuschaltbare Funktionen einer Firma (``Firma.FUNKTIONEN`` im Backend) */
+export type Funktion = "faelle" | "eingriffe" | "dokumentreiter" | "labor_aus_vorlagen";
+/** Aussehen einer Firma: Farbwelt, Logo direkt auf der Leiste, Vorschlag für die Farben, Farbproben */
+export type FirmaDarstellung = {
+  thema?: string;
+  logo_auf_leiste?: boolean;
+  standard?: Partial<Darstellung>;
+  schema_farben?: [string, string, string];
+  individuell_farben?: [string, string, string];
+};
+
+export type Firma = { kuerzel: string; name: string; kurzname: string; hauptfirma?: boolean; logo?: string };
+export type FirmaZugang = {
+  kuerzel: string; name: string; kurzname: string; rolle: Ich["rolle"]; altdaten: boolean;
+  hauptfirma?: boolean; funktionen?: Funktion[]; sprachen?: string[]; darstellung?: FirmaDarstellung;
+  /** mitgeliefertes Logo: "stiftung", "rgc" oder leer */
+  logo?: string;
+};
 
 /** Breite in Spalten des Rasters (1–5), Höhe in Rasterzeilen (0 = automatisch nach Inhalt, sonst 1–4) */
 export type Bereichsgroesse = { breite: number; hoehe: number };
@@ -695,7 +715,7 @@ export type Benutzer = {
   funktion: string;
   email: string;
   rolle: string;
-  /** Rolle je Firma (11.10.2026): {"dskm": "mediziner", "rg": "keine"}; die der DSKM ist ``rolle`` */
+  /** Rolle je Firma (11.10.2026): {"dskm": "mediziner", "rg": "keine"}; die der Hauptfirma ist ``rolle`` */
   firmenrollen?: Record<string, string>;
   /** darf die angemeldete Admin-Person das Konto kontoweit verwalten (sperren, Einmal-Passwort, Kontodaten)? Nur, wer in
    *  jeder Firma mit Rolle der Person Admin ist (Festlegung 11.10.2026); fehlt bei älteren Antworten → erlaubt */

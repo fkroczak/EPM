@@ -325,11 +325,11 @@ class EigenesSchreiben(models.Model):
     @classmethod
     def sichtbare(cls, firma=None):
         """Eigene Schreiben der aktiven Firma und die ohne Firma. Ohne aktive Firma (Befehle, Hintergrund) gilt wie bei
-        den Akten die Hauptfirma (DSKM)."""
-        from epm.firma import HAUPTFIRMA, aktive_firma
+        den Akten die Hauptfirma."""
+        from epm.firma import aktive_firma
 
         firma = firma or aktive_firma()
-        eigene = models.Q(firma=firma) if firma is not None else models.Q(firma__kuerzel=HAUPTFIRMA)
+        eigene = models.Q(firma=firma) if firma is not None else models.Q(firma__hauptfirma=True)
         return cls.objects.filter(eigene | models.Q(firma__isnull=True))
 
     class Meta:

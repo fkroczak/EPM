@@ -61,6 +61,11 @@ class _Zurueck(Exception):
     """Probelauf: Alles Geschriebene wird wieder zurückgerollt."""
 
 
+def altdaten_firma() -> Firma:
+    """Firma, der die Altdaten gehören: die mit „Altdaten-Import“ (im Bestand die DSKM), sonst die Hauptfirma."""
+    return Firma.objects.filter(altdaten=True).order_by("reihenfolge", "id").first() or Firma.haupt()
+
+
 def melde(request, benutzer, text, **details):
     """Eintrag im Audit-Log (Gruppe „System“)."""
     protokolliere(SystemEreignis.Art.SYSTEM, request, benutzer=benutzer, objekt="Altdaten-Übernahme", ereignis="altdaten",
@@ -312,7 +317,7 @@ class _Schreiber:
         self.s = e.saetze
         self.benutzer = benutzer
         self.jetzt = timezone.now()
-        self.dskm = Firma.objects.get(kuerzel="dskm")  # Altdaten nur für die DSKM (11.10.2026)
+        self.dskm = altdaten_firma()  # Altdaten nur für die DSKM (11.10.2026): die Firma mit „Altdaten-Import“
         self.neu = {"benutzer": {}, "versorger": {}, "ansprechpartner": {}, "auswahlwerte": {}, "praeparate": {}}
         self.objekte = []
         self.personen = {}
@@ -958,7 +963,7 @@ def dokumente_uebernehmen(benutzer, request=None, max_dateien=200, max_bytes=256
             titel = unterpfad.with_suffix("").as_posix() or name
             if reparatur is not None and W.VERDACHT.search(titel):
                 titel = reparatur(titel)   # Regel 3 gilt auch für Dateinamen (der Originalname bleibt, wie er war)
-            d = Dokument(patient_id=patient_id, firma=Firma.objects.get(kuerzel="dskm"), typ=typ, titel=titel[:200],
+            d = Dokument(patient_id=patient_id, firma=altdaten_firma(), typ=typ, titel=titel[:200],
                          datum=datum, datei=datei, originalname=name[:255], mime=mime, groesse=groesse, sha256=sha,
                          herkunft=Dokument.Herkunft.ALTSYSTEM, datum_quelle=quelle, typ_geprueft=False)
             d._history_user, d._change_reason = None, GRUND
