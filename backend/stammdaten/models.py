@@ -595,6 +595,8 @@ class Einstellungen(models.Model):
     # „Datenbank leeren“ im Echtbetrieb gesperrt (Festlegung 05.12.2026): wird mit dem Abschließen des Altdaten-Imports
     # gesetzt; aufheben nur auf dem Server (``manage.py epm_leeren_sperre --aufheben``), nicht in der Oberfläche.
     leeren_gesperrt = models.BooleanField("Datenbank leeren gesperrt", default=False)
+    # Bundesland für die Feiertage im Kalender (Plan „EPM neutral“, Stufe 2); Standard wie bisher Nordrhein-Westfalen
+    feiertage_land = models.CharField("Feiertage nach Bundesland", max_length=2, default="NW")
 
     history = HistoricalRecords()
 
@@ -628,6 +630,10 @@ class Einstellungen(models.Model):
         for unten, oben in self.GRENZPAARE:
             if getattr(self, unten) >= getattr(self, oben):
                 raise ValidationError({unten: "Untere Grenze muss kleiner als obere Grenze sein."})
+        from patienten.kalender import BUNDESLAENDER
+
+        if self.feiertage_land not in BUNDESLAENDER:
+            raise ValidationError({"feiertage_land": "Unbekanntes Bundesland."})
         if not 1 <= self.aufbewahrung_jahre <= 100:
             raise ValidationError({"aufbewahrung_jahre": "Bitte 1 bis 100 Jahre angeben."})
         if self.abschluss_pruefen_monate < 1:

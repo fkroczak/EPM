@@ -140,13 +140,17 @@ class Dokumentvorlage(models.Model):
     def _aktive_oder_start(cls, art: str, ziel) -> "Dokumentvorlage":
         v = cls.objects.filter(art=art, firma=ziel, status=cls.Status.AKTIV).first()
         if v is None:
+            from einrichtung import neutral
+
             from .bloecke import STARTAUSRICHTUNG, STARTVORLAGEN
 
             with transaction.atomic():
                 v = cls.objects.select_for_update().filter(art=art, firma=ziel, status=cls.Status.AKTIV).first()
                 if v is None:
+                    # neue, neutral eingerichtete Installation: ohne Namen und Anschriften der Stiftung (Stufe 2)
+                    bloecke = neutral.bloecke(STARTVORLAGEN[art]) if neutral.ist_neutral() else STARTVORLAGEN[art]
                     v = cls.objects.create(art=art, firma=ziel, version=1, status=cls.Status.AKTIV,
-                                           bloecke=STARTVORLAGEN[art], notiz="Startvorlage nach Entwurf",
+                                           bloecke=bloecke, notiz="Startvorlage nach Entwurf",
                                            ausrichtung=STARTAUSRICHTUNG.get(art, cls.Ausrichtung.HOCH),
                                            veroeffentlicht_am=timezone.now())
         return v

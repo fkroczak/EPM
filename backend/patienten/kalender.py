@@ -4,8 +4,9 @@ dazu berechnete Fälligkeiten – Kontakt fällig in zwei Stufen (Grenzwerte „
 überfällig“, S04) und Infusionsplan prüfen (Grenzwert „Infusionsplan gilt als alt nach“) – und die gesetzlichen
 Feiertage.
 
-Feiertage: bundesweit plus Nordrhein-Westfalen (Fronleichnam, Allerheiligen), weil der Sitz der Stiftung in
-Altenberge (NRW) liegt. Abgeleitet aus der Anschrift; ein anderes Bundesland wäre eine eigene Festlegung.
+Feiertage: bundesweit plus die des Bundeslands aus den Einstellungen (``Einstellungen.feiertage_land``, Standard
+Nordrhein-Westfalen wie beim Sitz der Stiftung in Altenberge; im Einrichtungsassistenten wählbar). Feiertage, die nur
+in Teilen eines Landes gelten (z. B. Mariä Himmelfahrt in Teilen Bayerns), sind nicht enthalten.
 """
 from datetime import date, timedelta
 
@@ -15,6 +16,12 @@ from django.utils import timezone
 from stammdaten.models import Einstellungen
 
 FEIERTAGE_LAND = "NW"
+BUNDESLAENDER = {
+    "BW": "Baden-Württemberg", "BY": "Bayern", "BE": "Berlin", "BB": "Brandenburg", "HB": "Bremen", "HH": "Hamburg",
+    "HE": "Hessen", "MV": "Mecklenburg-Vorpommern", "NI": "Niedersachsen", "NW": "Nordrhein-Westfalen",
+    "RP": "Rheinland-Pfalz", "SL": "Saarland", "SN": "Sachsen", "ST": "Sachsen-Anhalt", "SH": "Schleswig-Holstein",
+    "TH": "Thüringen",
+}
 MAX_TAGE = 400
 
 
@@ -33,7 +40,8 @@ def ostersonntag(jahr: int) -> date:
     return date(jahr, monat, tag + 1)
 
 
-def feiertage(jahr: int, land: str = FEIERTAGE_LAND) -> list[tuple[date, str]]:
+def feiertage(jahr: int, land: str | None = None) -> list[tuple[date, str]]:
+    land = land or Einstellungen.aktuell().feiertage_land or FEIERTAGE_LAND
     ostern = ostersonntag(jahr)
     tage = [
         (date(jahr, 1, 1), "Neujahr"),
@@ -50,13 +58,28 @@ def feiertage(jahr: int, land: str = FEIERTAGE_LAND) -> list[tuple[date, str]]:
         tage.append((ostern + timedelta(days=60), "Fronleichnam"))
     if land in ("NW", "BW", "BY", "RP", "SL"):
         tage.append((date(jahr, 11, 1), "Allerheiligen"))
+    if land in ("BW", "BY", "ST"):
+        tage.append((date(jahr, 1, 6), "Heilige Drei Könige"))
+    if land == "BE" or (land == "MV" and jahr >= 2023):
+        tage.append((date(jahr, 3, 8), "Internationaler Frauentag"))
+    if land == "SL":
+        tage.append((date(jahr, 8, 15), "Mariä Himmelfahrt"))
+    if land == "TH" and jahr >= 2019:
+        tage.append((date(jahr, 9, 20), "Weltkindertag"))
+    if land in ("BB", "MV", "SN", "ST", "TH") or (land in ("HB", "HH", "NI", "SH") and jahr >= 2018):
+        tage.append((date(jahr, 10, 31), "Reformationstag"))
+    if land == "SN":
+        # Mittwoch vor dem 23. November
+        tag = date(jahr, 11, 22)
+        tage.append((tag - timedelta(days=(tag.weekday() - 2) % 7), "Buß- und Bettag"))
     return sorted(tage)
 
 
 def feiertage_zwischen(von: date, bis: date):
     ergebnis = []
+    land = Einstellungen.aktuell().feiertage_land or FEIERTAGE_LAND
     for jahr in range(von.year, bis.year + 1):
-        ergebnis += [{"datum": d, "name": n} for d, n in feiertage(jahr) if von <= d <= bis]
+        ergebnis += [{"datum": d, "name": n} for d, n in feiertage(jahr, land) if von <= d <= bis]
     return ergebnis
 
 
