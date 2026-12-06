@@ -165,8 +165,11 @@ def pdf_bauen(dok: FallDokument, benutzer=None, wasserzeichen=None) -> tuple[byt
     p = dok.patient
     token = setze_aktive_firma(Firma.objects.filter(kuerzel=Firma.RG).first() or dok.fall.firma)
     try:
+        # Formulare (deutsche Vorlagen) in der Sprache des Falls (06.12.2026); OP-Bericht, Entlassungsbrief, Konsil und
+        # Rechnung haben je Sprache eine eigene Vorlage
+        sprache = dok.fall.sprache if dok.art == FallDokument.Art.VORLAGE else "de"
         pdf, version = erzeuge_aus_vorlage(schluessel, kontext(dok, benutzer), wasserzeichen=wasserzeichen,
-                                           titel=f"{dok.titel} – {p.nachname}, {p.vorname}")
+                                           titel=f"{dok.titel} – {p.nachname}, {p.vorname}", sprache=sprache)
     finally:
         zuruecksetzen(token)
     return pdf, version, schluessel

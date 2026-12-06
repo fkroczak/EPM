@@ -26,6 +26,7 @@ from ki import (aufgaben, berichte, chat, dienst, eingang, evaluation, krypto, m
 from ki.modell import Client, ModellFehler
 from ki.models import KiEinstellung, KiEvaluationslauf, KiModellversion, KiVorgang, KiZusammenfassung
 from ki.steuerung import Entscheidung, Messung, Steuerung
+from vorlagen import sprachen
 
 log = logging.getLogger("epm.ki")
 TAKT_S = 5
@@ -33,6 +34,7 @@ EINMAL_HOECHSTENS_S = 600  # --einmal: Sicherheitsgrenze, damit ein Test nie end
 CHAT_SCHLUESSEL = -2 * 10**9  # Schlüssel in self.laufend: Chat < Evaluation < Zusammenfassung < Bericht < 0 < Vorgang
 ZUSAMMENFASSUNG_SCHLUESSEL = -5 * 10**8
 DATENPFLEGE_SCHLUESSEL = -15 * 10**8  # Menü „Freigaben“: unsichere Datenpflege-Vorschläge gegenlesen (nachts, einer)
+VORLAGENTEXT_SCHLUESSEL = -16 * 10**8  # feste Texte der Vorlagen ins Englische/Lettische (vorlagen.sprachen, einer)
 VORMERKEN_ALLE_S = 600
 MODELL_PRUEFEN_ALLE_S = 60
 AUFRAEUMEN_ALLE_S = 3600
@@ -151,6 +153,7 @@ class Dienst:
             dienst.haengende_zuruecksetzen()
             chat.aufraeumen(dienst.HAENGT_NACH)
             uebersetzung.aufraeumen(dienst.HAENGT_NACH)
+            sprachen.aufraeumen(dienst.HAENGT_NACH)
             offen = set(KiVorgang.objects.filter(status__in=[*KiVorgang.WARTEND, *KiVorgang.IN_ARBEIT])
                         .values_list("id", flat=True))
             krypto.aufraeumen(einst.aufbewahrung_tage, behalten=offen)
@@ -209,6 +212,13 @@ class Dienst:
             d = datenpflege.ki_holen()
             if d is not None:
                 self._starten(DATENPFLEGE_SCHLUESSEL, self._datenpflege, d)
+        # Vorlagentexte übersetzen (06.12.2026): nachrangig, einer zur Zeit, nur mit bereitem Modell – ohne bleiben sie
+        # vorgemerkt und die Dokumente deutsch
+        if len(self.laufend) < e.parallel and VORLAGENTEXT_SCHLUESSEL not in self.laufend \
+                and self.client is not None and self.modell_bereit:
+            t = sprachen.holen()
+            if t is not None:
+                self._starten(VORLAGENTEXT_SCHLUESSEL, self._vorlagentext, t)
         # Evaluationslauf (Modellvergleich) nur nachts – er lädt ggf. einen Kandidaten als Probe
         if e.modus == "nacht" and not self.laufend and self.client is not None:
             lauf = KiEvaluationslauf.objects.filter(fertig_am__isnull=True).order_by("id").first()
@@ -408,6 +418,21 @@ class Dienst:
             log.exception("KI-Übersetzung %s fehlgeschlagen", u.pk)
             type(u).objects.filter(pk=u.pk).update(status="fehler", fehler=f"{type(e).__name__}: {e}"[:2000],
                                                    fertig_am=timezone.now())
+        finally:
+            if not self.einmal:
+                connection.close()
+
+    def _vorlagentext(self, t):
+        try:
+            with dienst.herzschlag(t):
+                sprachen.uebersetzen(t, self.client)
+        except ModellFehler as e:
+            log.warning("Vorlagentext %s: Modell nicht erreichbar (%s)", t.pk, e)
+            self.modell_bereit = False
+            self.zuletzt["modell"] = 0.0
+        except Exception as e:  # noqa: BLE001
+            log.exception("Vorlagentext %s fehlgeschlagen", t.pk)
+            type(t).objects.filter(pk=t.pk).update(status="fehler", fehler=f"{type(e).__name__}: {e}"[:2000])
         finally:
             if not self.einmal:
                 connection.close()

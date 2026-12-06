@@ -418,3 +418,41 @@ class Anlage(models.Model):
             cls.objects.get_or_create(mitgeliefert=schluessel, defaults=dict(
                 name=name, beschreibung=beschreibung, datei=ziel, dateiname=dateiname, sha256=sha256(daten),
                 groesse=len(daten), reihenfolge=10 * (i + 1)))
+
+
+class Vorlagentext(models.Model):
+    """Fester Text einer Vorlage in Englisch bzw. Lettisch (Dreisprachigkeit der RGC, 06.12.2026, ``vorlagen.sprachen``).
+
+    Je deutschem Text und Zielsprache ein Eintrag (``schluessel`` = SHA-256) – unabhängig von Vorlage und Fassung, so
+    bleibt eine Übersetzung beim Bearbeiten der Vorlage erhalten, solange sich der Text nicht ändert. Vorgeschlagen wird
+    sie von der lokalen KI (``epm_ki``, nie von einem Dienst außerhalb); von Hand korrigiert gilt ``von_hand``, dann
+    übersetzt die KI den Text nicht mehr neu. Vorlagentexte sind keine Patientendaten.
+    """
+
+    class Status(models.TextChoices):
+        WARTET = "wartet", "wartet auf den KI-Dienst"
+        LAEUFT = "laeuft", "wird übersetzt"
+        FERTIG = "fertig", "fertig"
+        FEHLER = "fehler", "Fehler"
+
+    schluessel = models.CharField(max_length=64, unique=True)
+    sprache = models.CharField(max_length=2, choices=[("en", "Englisch"), ("lv", "Lettisch")])
+    text = models.TextField()
+    ergebnis = models.TextField(blank=True)
+    status = models.CharField(max_length=6, choices=Status.choices, default=Status.WARTET, db_index=True)
+    von_hand = models.BooleanField(default=False)
+    fehler = models.TextField(blank=True)
+    versuche = models.PositiveSmallIntegerField(default=0)
+    lebenszeichen = models.DateTimeField(null=True, blank=True)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    geaendert_am = models.DateTimeField(auto_now=True)
+    geaendert_von = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                      related_name="+")
+
+    class Meta:
+        verbose_name = "Übersetzung eines Vorlagentexts"
+        verbose_name_plural = "Übersetzungen der Vorlagentexte"
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.sprache}: {self.text[:40]}"
