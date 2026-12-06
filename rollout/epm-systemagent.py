@@ -101,8 +101,11 @@ ID_MUSTER = re.compile(r"^[0-9a-f]{32}$")
 STEMPEL_MUSTER = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{4}(\d{2})?$")
 BENUTZER_MUSTER = re.compile(r"^[A-Za-z0-9_.@+-]{1,150}$")
 ZEIT_MUSTER = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+# Teilsicherung der Dokumente (06.12.2026): epm-aenderungen_<Stempel>.seit-<Stempel der Vollsicherung>.tar.gz[.gpg] –
+# Gruppe 3 ist die Vollsicherung, auf der sie aufbaut (auch im Übertragungsziel am Namen erkennbar)
 DATEI_MUSTER = re.compile(
-    r"^epm-(db|dokumente|loeschliste)_(\d{4}-\d{2}-\d{2}_\d{4}(?:\d{2})?)\.(dump|tar\.gz|jsonl)(\.gpg|\.age)?$")
+    r"^epm-(db|dokumente|aenderungen|loeschliste)_(\d{4}-\d{2}-\d{2}_\d{4}(?:\d{2})?)"
+    r"(?:\.seit-(\d{4}-\d{2}-\d{2}_\d{4}(?:\d{2})?))?\.(dump|tar\.gz|jsonl)(\.gpg|\.age)?$")
 NEBEN_MUSTER = re.compile(r"^epm_(\d{4}-\d{2}-\d{2}_\d{4}(?:\d{2})?)\.(sha256|json)$")
 PASSWORT_MIN, PASSWORT_MAX = 16, 200
 UEBERTRAGUNG_WIEDERHOLEN_S = 15 * 60
@@ -346,18 +349,23 @@ def im_ziel_veraltet(namen, tage, jetzt=None):
     if not tage:
         return []
     jetzt = jetzt or datetime.now(timezone.utc)
-    je_stempel = {}
+    je_stempel, basis = {}, {}
     for name in namen:
         name = name.strip()
         m = DATEI_MUSTER.match(name)
         stempel = m.group(2) if m else (NEBEN_MUSTER.match(name).group(1) if NEBEN_MUSTER.match(name) else None)
         if stempel and stempel_zeit(stempel):
             je_stempel.setdefault(stempel, []).append(name)
+            if m and m.group(3):
+                basis[stempel] = m.group(3)
     if not je_stempel:
         return []
     juengste = max(je_stempel, key=stempel_zeit)
     grenze = jetzt - timedelta(days=tage)
-    return sorted(n for st, liste in je_stempel.items() if st != juengste and stempel_zeit(st) < grenze for n in liste)
+    weg = {st for st in je_stempel if st != juengste and stempel_zeit(st) < grenze}
+    # eine Vollsicherung bleibt, solange eine aufbewahrte Teilsicherung auf ihr aufbaut
+    weg -= {basis[st] for st in je_stempel if st not in weg and st in basis}
+    return sorted(n for st in weg for n in je_stempel[st])
 
 
 def jetzt_iso():
@@ -1228,6 +1236,8 @@ class Agent:
             if m:
                 g = gruppen.setdefault(m.group(2), {"dateien": {}, "json": False, "sha256": False})
                 g["dateien"][m.group(1)] = n
+                if m.group(1) == "aenderungen":
+                    g["basis"] = m.group(3)
                 continue
             m = NEBEN_MUSTER.match(n)
             if m:
@@ -1266,14 +1276,31 @@ class Agent:
                 "passwort_nr": meta.get("passwort_nr") if isinstance(meta.get("passwort_nr"), int) else None,
                 "groesse": groesse,
                 "dateien": sorted(g["dateien"].values()),
-                "dokumente": "dokumente" in g["dateien"],
+                "dokumente": "dokumente" in g["dateien"] or "aenderungen" in g["dateien"],
+                "typ": "teil" if g.get("basis") else "voll",
+                "basis": g.get("basis"),
                 "loeschliste": "loeschliste" in g["dateien"],
                 "pruefsummen": g["sha256"],
                 "epm_version": meta.get("epm_version") or "",
                 "uebertragen_am": uebertragen_am,
             })
         liste.sort(key=lambda s: (s["zeitpunkt"] or "", s["stempel"]), reverse=True)
+        vollstaendig = {s["stempel"] for s in liste if s["typ"] == "voll" and s["dokumente"]}
+        for s in liste:
+            s["basis_vorhanden"] = s["basis"] is None or s["basis"] in vollstaendig
         return liste
+
+    def mit_basis(self, s, liste=None):
+        """Die Sicherungen, die zum Zurückspielen von ``s`` nötig sind: bei einer Teilsicherung erst ihre
+        Vollsicherung, dann sie selbst; sonst nur ``s``. Fehlt die Vollsicherung, steht ``None`` an ihrer Stelle."""
+        if not s.get("basis"):
+            return [s]
+        liste = liste if liste is not None else self.sicherungen()
+        return [next((x for x in liste if x["stempel"] == s["basis"]), None), s]
+
+    def nebendateien(self, stempel):
+        return [f"epm_{stempel}.{e}" for e in ("sha256", "json")
+                if os.path.exists(os.path.join(self.backup, f"epm_{stempel}.{e}"))]
 
     # ------------------------------------------------------------ Sicherungen: Passwort
     def passwort_stand(self):
@@ -1732,14 +1759,16 @@ class Agent:
         s = next((x for x in self.sicherungen() if x["stempel"] == stempel), None)
         if s is None:
             return 2, f"Die Sicherung {stempel} gibt es auf dem Server nicht (mehr)."
+        teile = self.mit_basis(s)
+        if None in teile:
+            return 1, (f"Die Vollsicherung {s['basis']}, auf der diese Teilsicherung aufbaut, fehlt – sie lässt sich "
+                       "deshalb nicht bereitstellen.")
         self.austausch_ordner()
-        namen = list(s["dateien"])
-        for endung in ("sha256", "json"):
-            if os.path.exists(os.path.join(self.backup, f"epm_{stempel}.{endung}")):
-                namen.append(f"epm_{stempel}.{endung}")
+        # Teilsicherung: ihre Vollsicherung kommt mit in die Datei (Einlesen übernimmt beide)
+        namen = [n for x in teile for n in list(x["dateien"]) + self.nebendateien(x["stempel"])]
         try:
             frei = os.statvfs(self.download)
-            if frei.f_bavail * frei.f_frsize < s["groesse"] + 64 * 1024 * 1024:
+            if frei.f_bavail * frei.f_frsize < sum(x["groesse"] for x in teile) + 64 * 1024 * 1024:
                 return 1, "Zu wenig freier Speicher auf dem Server, um die Sicherung bereitzustellen."
         except OSError:
             pass
@@ -1815,21 +1844,74 @@ class Agent:
                     except (tarfile.TarError, OSError):
                         weg()
                         return 1, "Die Datei ist beschädigt (tar-Archiv nicht lesbar)."
-                    stempel, namen = None, []
+                    je_stempel = {}
                     for g in glieder:
                         m = DATEI_MUSTER.match(g.name) or NEBEN_MUSTER.match(g.name)
                         st = (m.group(2) if DATEI_MUSTER.match(g.name) else m.group(1)) if m else None
-                        if not g.isreg() or not m or (stempel and st != stempel) or g.name in namen:
+                        if not g.isreg() or not m or any(g.name in x for x in je_stempel.values()):
                             weg()
                             return 1, ("Die Datei ist keine Sicherung von EPM: Sie enthält etwas anderes als die Dateien "
-                                       "genau einer Sicherung.")
-                        stempel = st
-                        namen.append(g.name)
+                                       "einer Sicherung.")
+                        je_stempel.setdefault(st, []).append(g.name)
+                    if len(je_stempel) == 2:
+                        # Teilsicherung mit ihrer Vollsicherung (so liefert sie „Herunterladen“): getrennt einlesen,
+                        # erst die Vollsicherung (falls noch nicht hier), dann die Teilsicherung
+                        # welche baut auf der anderen auf? (am Namen der Teilsicherung, nicht an der Zeitfolge)
+                        x, y = je_stempel
+                        teil = next((st for st, ander in ((x, y), (y, x)) if any(
+                            (m := DATEI_MUSTER.match(n)) and m.group(1) == "aenderungen" and m.group(3) == ander
+                            for n in je_stempel[st])), None)
+                        voll = y if teil == x else x
+                        if teil is None or not any(n.startswith("epm-dokumente_") for n in je_stempel[voll]):
+                            weg()
+                            return 1, ("Die Datei ist keine Sicherung von EPM: Sie enthält etwas anderes als die Dateien "
+                                       "einer Sicherung (zwei Sicherungen, die nicht als Voll- und Teilsicherung "
+                                       "zusammengehören).")
+                        einzeln = []
+                        for st in (voll, teil):
+                            k = os.urandom(16).hex()
+                            with tarfile.open(os.path.join(self.upload, f"{k}.teil"), "w") as aus:
+                                for g in glieder:
+                                    if g.name in je_stempel[st]:
+                                        aus.addfile(g, tar.extractfile(g))
+                            einzeln.append((st, k))
+                        texte = []
+                        for st, k in einzeln:
+                            if st == voll and any(x["stempel"] == voll for x in self.sicherungen()):
+                                os.unlink(os.path.join(self.upload, f"{k}.teil"))
+                                texte.append(f"Vollsicherung {voll} liegt hier schon.")
+                                continue
+                            rc, text = self.einlesen(k, passwort, von, zeile)
+                            zeile(text + "\n")
+                            if rc != 0:
+                                # Teildateien weg; die hochgeladene Datei bleibt nur, wenn das Passwort fehlt (rc 3)
+                                for _st, k2 in einzeln:
+                                    try:
+                                        os.unlink(os.path.join(self.upload, f"{k2}.teil"))
+                                    except OSError:
+                                        pass
+                                if rc != 3:
+                                    weg()
+                                return rc, text
+                            texte.append(text)
+                        weg()
+                        return 0, " ".join(texte)
+                    if len(je_stempel) != 1:
+                        weg()
+                        return 1, ("Die Datei ist keine Sicherung von EPM: Sie enthält etwas anderes als die Dateien "
+                                   "genau einer Sicherung.")
+                    stempel, namen = next(iter(je_stempel.items()))
                     daten = [n for n in namen if DATEI_MUSTER.match(n)]
                     if not any(n.startswith("epm-db_") for n in daten) or \
-                            not any(n.startswith("epm-dokumente_") for n in daten):
+                            not any(n.startswith(("epm-dokumente_", "epm-aenderungen_")) for n in daten):
                         weg()
                         return 1, "Die Sicherung ist unvollständig: Datenbank oder Dokumente fehlen."
+                    basis = next((m.group(3) for n in daten if (m := DATEI_MUSTER.match(n)) and m.group(3)), None)
+                    if basis and not any(x["stempel"] == basis and x["typ"] == "voll" for x in self.sicherungen()):
+                        weg()
+                        return 1, (f"Das ist eine Teilsicherung; die Vollsicherung {basis}, auf der sie aufbaut, gibt "
+                                   "es hier nicht. Bitte die Datei so hochladen, wie „Herunterladen“ sie liefert "
+                                   "(mit der Vollsicherung).")
                     if any(n.endswith(".age") for n in daten):
                         weg()
                         return 1, ("Diese Sicherung ist mit einem öffentlichen Schlüssel (age) verschlüsselt und lässt "
@@ -2120,9 +2202,13 @@ class Agent:
         if s["verfahren"] == "age":
             return 2, "Diese Sicherung ist mit einem öffentlichen Schlüssel (age) verschlüsselt – bitte von Hand zurückspielen."
         db = next(d for d in s["dateien"] if d.startswith("epm-db_"))
-        dok = next((d for d in s["dateien"] if d.startswith("epm-dokumente_")), None)
-        if not dok:
+        if not any(d.startswith(("epm-dokumente_", "epm-aenderungen_")) for d in s["dateien"]):
             return 2, "Zu dieser Sicherung fehlen die Dokumente – sie wird nicht zurückgespielt."
+        # Teilsicherung: Dokumente = Vollsicherung, darüber die Änderungen seit ihr (Datenbank immer aus ``s``)
+        teile = self.mit_basis(s)
+        if None in teile:
+            return 2, (f"Die Vollsicherung {s['basis']}, auf der diese Teilsicherung aufbaut, gibt es nicht mehr – "
+                       "sie wird nicht zurückgespielt.")
         beginn = jetzt_iso()
         # vorher_stempel: die Sicherung des Stands direkt davor – Einträge danach (auch im Audit-Log) stehen dort
         protokoll = {"id": auftrag_id, "stempel": stempel, "sicherung_zeitpunkt": s["zeitpunkt"],
@@ -2144,9 +2230,11 @@ class Agent:
             vermerken("erledigt" if rc == 0 else "fehler", text)
             return rc, text
 
-        zeile(f"Sicherung vom {s['zeitpunkt']} ({stempel}), {'verschlüsselt' if s['verschluesselt'] else 'unverschlüsselt'}.\n")
-        if not self.pruefsummen_pruefen(stempel, s["dateien"], zeile):
-            return fertig(1, "Abgebrochen: Die Sicherung ist beschädigt (Prüfsumme). Es wurde nichts verändert.")
+        zeile(f"Sicherung vom {s['zeitpunkt']} ({stempel}), {'verschlüsselt' if s['verschluesselt'] else 'unverschlüsselt'}"
+              + (f", Teilsicherung seit der Vollsicherung {s['basis']}" if s.get("basis") else "") + ".\n")
+        for x in teile:
+            if not self.pruefsummen_pruefen(x["stempel"], x["dateien"], zeile):
+                return fertig(1, "Abgebrochen: Die Sicherung ist beschädigt (Prüfsumme). Es wurde nichts verändert.")
         arbeit = os.path.join(self.backup, f".wiederherstellung-{auftrag_id[:12]}")
         daten = os.path.join(self.basis, "data")
         staging = os.path.join(daten, f".wiederherstellung-{auftrag_id[:12]}")
@@ -2172,19 +2260,26 @@ class Agent:
             zeile("Datenbank-Teil gelesen und geprüft.\n")
             shutil.rmtree(staging, ignore_errors=True)
             os.makedirs(staging, mode=0o750)
-            zeile("Dokumente auspacken …\n")
-            if s["verschluesselt"]:
-                tar_datei = os.path.join(arbeit, "dokumente.tar.gz")
-                if not self.entschluesseln(os.path.join(self.backup, dok), tar_datei, s["passwort_nr"], zeile):
-                    return fertig(1, "Abgebrochen: Die Dokumente ließen sich nicht entschlüsseln. Es wurde nichts verändert.")
-            else:
-                tar_datei = os.path.join(self.backup, dok)
-            rc = self.schritt("Dokumente", ["tar", "-C", staging, "--numeric-owner", "-xpzf", tar_datei], zeile,
-                              zeitlimit=3 * 3600)
-            if rc != 0 or not os.path.isdir(os.path.join(staging, "dokumente")):
-                return fertig(1, "Abgebrochen: Die Dokumente ließen sich nicht auspacken. Es wurde nichts verändert.")
-            if s["verschluesselt"]:
-                os.unlink(tar_datei)
+            for x in teile:
+                teil = x is not teile[0]
+                dok = next(d for d in x["dateien"] if d.startswith("epm-aenderungen_" if teil else "epm-dokumente_"))
+                zeile("Änderungen seit der Vollsicherung auspacken …\n" if teil else "Dokumente auspacken …\n")
+                if x["verschluesselt"]:
+                    tar_datei = os.path.join(arbeit, "dokumente.tar.gz")
+                    if not self.entschluesseln(os.path.join(self.backup, dok), tar_datei, x["passwort_nr"], zeile):
+                        return fertig(1, "Abgebrochen: Die Dokumente ließen sich nicht entschlüsseln. Es wurde nichts "
+                                         "verändert.")
+                else:
+                    tar_datei = os.path.join(self.backup, dok)
+                # Teilsicherung mit --listed-incremental=/dev/null: legt Neues und Geändertes ab und entfernt, was
+                # seit der Vollsicherung gelöscht wurde
+                rc = self.schritt("Dokumente", ["tar", "-C", staging, "--numeric-owner",
+                                                *(["--listed-incremental=/dev/null"] if teil else []), "-xpzf", tar_datei],
+                                  zeile, zeitlimit=3 * 3600)
+                if rc != 0 or not os.path.isdir(os.path.join(staging, "dokumente")):
+                    return fertig(1, "Abgebrochen: Die Dokumente ließen sich nicht auspacken. Es wurde nichts verändert.")
+                if x["verschluesselt"]:
+                    os.unlink(tar_datei)
 
             # 2. Anhalten, dann den jetzigen Stand sichern – ab hier schreibt niemand mehr, bis umgestellt ist
             dienste = self.epm_dienste()
@@ -2690,6 +2785,10 @@ class Agent:
             return 2, f"Diese Sicherungen gibt es auf dem Server nicht (mehr): {', '.join(fehlen[:5])} – nichts gelöscht."
         if vorhanden[0]["stempel"] in liste:
             return 2, "Die jüngste Sicherung bleibt immer erhalten – nichts gelöscht."
+        gebraucht = sorted({s["basis"] for s in vorhanden if s["basis"] and s["stempel"] not in liste} & set(liste))
+        if gebraucht:
+            return 2, (f"Auf der Vollsicherung {', '.join(gebraucht)} bauen Teilsicherungen auf, die bleiben sollen – "
+                       "bitte diese mit auswählen oder die Vollsicherung behalten. Nichts gelöscht.")
         groesse = sum(bekannt[s]["groesse"] for s in liste)
         zeile(f"{len(liste)} Sicherung(en), zusammen {groesse} Bytes: {', '.join(sorted(liste))}\n")
         if simuliert:
@@ -4171,7 +4270,7 @@ class Agent:
                 groesse += sum(int(z) for z in aus.split() if z.isdigit())
         liste = self.sicherungen()
         if liste:
-            groesse += liste[0]["groesse"]
+            groesse += sum(x["groesse"] for x in self.mit_basis(liste[0], liste) if x)
         groesse += self.ocr_vorrat()["groesse"]
         return groesse
 
@@ -4366,12 +4465,16 @@ class Agent:
                     zeile("Die jüngste Sicherung ist unverschlüsselt – sie kommt nicht ins Notfallpaket.\n")
                     fehlt.append("Sicherung (die jüngste ist unverschlüsselt – erst das Sicherungs-Passwort festlegen "
                                  "und eine neue Sicherung erstellen)")
+                elif liste and None in self.mit_basis(liste[0], liste):
+                    zeile("Die Vollsicherung zur jüngsten Teilsicherung fehlt – keine Sicherung im Notfallpaket.\n")
+                    fehlt.append("Sicherung (zur jüngsten Teilsicherung fehlt die Vollsicherung – erst eine neue "
+                                 "Vollsicherung erstellen)")
                 elif liste:
                     s = liste[0]
                     stempel = s["stempel"]
                     os.makedirs(os.path.join(arbeit, "sicherung"))
-                    namen = list(s["dateien"]) + [f"epm_{stempel}.{e}" for e in ("sha256", "json")
-                                                  if os.path.exists(os.path.join(self.backup, f"epm_{stempel}.{e}"))]
+                    # Teilsicherung: mit ihrer Vollsicherung in einer Datei (wie „Herunterladen“)
+                    namen = [n for x in self.mit_basis(s, liste) for n in list(x["dateien"]) + self.nebendateien(x["stempel"])]
                     with tarfile.open(os.path.join(arbeit, "sicherung", f"epm-sicherung_{stempel}.tar"), "w") as tar:
                         for n in namen:
                             tar.add(os.path.join(self.backup, n), arcname=n, recursive=False)
@@ -4494,9 +4597,10 @@ class Agent:
                 except OSError:
                     pass
             return rc, text
-        neu = [s["stempel"] for s in self.sicherungen() if s["stempel"] not in vorher]
+        neu = sorted(s["stempel"] for s in self.sicherungen() if s["stempel"] not in vorher)
         if not neu:
             return 1, "Die Sicherung wurde nicht übernommen."
+        neu = [neu[-1]]   # mit Teilsicherung: zwei übernommen – zurückgespielt wird die jüngere (die Teilsicherung)
         if passwort and not self.passwort_stand().get("aktuell") and len(passwort) >= PASSWORT_MIN:
             self.passwort_setzen(passwort, "notfall", zeile)
         return self.wiederherstellen(neu[0], "notfall", os.urandom(16).hex(), zeile)

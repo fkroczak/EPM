@@ -198,6 +198,16 @@ class Uebersicht(Systemverzeichnis):
         self.assertEqual(agent.im_ziel_veraltet(namen, 0, jetzt), [])
         # die jüngste Sicherung bleibt, auch wenn sie älter als die Aufbewahrung ist
         self.assertEqual(agent.im_ziel_veraltet(["epm-db_2020-01-01_0200.dump.gpg"], 14, jetzt), [])
+        # Teilsicherung (06.12.2026): ihre Vollsicherung bleibt, solange sie selbst bleibt – am Namen erkennbar
+        teil = ["epm-dokumente_2026-08-01_0200.tar.gz.gpg", "epm-db_2026-08-01_0200.dump.gpg",
+                "epm-db_2026-08-02_0200.dump.gpg", "epm-aenderungen_2026-08-02_0200.seit-2026-08-01_0200.tar.gz.gpg",
+                "epm-db_2026-10-02_0200.dump.gpg", "epm-aenderungen_2026-10-02_0200.seit-2026-08-01_0200.tar.gz.gpg"]
+        self.assertEqual(agent.im_ziel_veraltet(teil, 30, jetzt),
+                         ["epm-aenderungen_2026-08-02_0200.seit-2026-08-01_0200.tar.gz.gpg",
+                          "epm-db_2026-08-02_0200.dump.gpg"])
+        # ist auch die Teilsicherung abgelaufen (und eine neuere Vollsicherung da), geht die alte Vollsicherung mit
+        neuer = teil[:4] + ["epm-db_2026-10-02_0200.dump.gpg", "epm-dokumente_2026-10-02_0200.tar.gz.gpg"]
+        self.assertEqual(len(agent.im_ziel_veraltet(neuer, 30, jetzt)), 4)
         self.assertEqual(agent.Agent.ziel_aufbewahrung({}), 30)
         self.assertEqual(agent.Agent.ziel_aufbewahrung({"aufbewahrung_tage": 0}), 0)
         self.assertEqual(agent.Agent.ziel_aufbewahrung({"aufbewahrung_tage": 31}), 30)

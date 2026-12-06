@@ -24,7 +24,7 @@ let passwort = "";
 
 type Auftrag = { kennung: string; status: string; ergebnis: string; ausgabe: string; aktion: string };
 type Sicherung = { stempel: string; verschluesselt: boolean; passwort_nr: number | null; art: string; uebertragen: boolean;
-  dateien: string[] };
+  dateien: string[]; basis?: string | null };
 
 async function stand(page: Page) {
   const r = await page.request.get("/api/backup/");
@@ -412,12 +412,14 @@ test("Backup: mehrere Sicherungen auswählen und löschen – die jüngste bleib
   test.setTimeout(180_000);
   await anmeldenUI(page, "e2e.admin", naechsterNotfallcode("e2e.admin"));
   await page.goto("/admin/backup");
-  // mindestens drei Sicherungen
-  while ((await stand(page)).sicherungen.length < 3) await jetztSichern(page);
+  // mindestens drei Sicherungen, davon zwei löschbare (nicht die jüngste und keine Vollsicherung, auf der eine
+  // Teilsicherung aufbaut – die bleibt, solange es die Teilsicherung gibt; 06.12.2026)
+  const loeschbar = (l: Sicherung[]) => l.slice(1).filter((s) => !l.some((x) => x.basis === s.stempel));
+  while ((await stand(page)).sicherungen.length < 3 || loeschbar((await stand(page)).sicherungen).length < 2) await jetztSichern(page);
   await page.reload();
   const vorher = (await stand(page)).sicherungen;
   const juengste = vorher[0];
-  const weg = vorher.slice(-2);
+  const weg = loeschbar(vorher).slice(-2);
   await expect(page.getByTestId(`sicherung-${juengste.stempel}`).getByRole("checkbox")).toBeDisabled();
   await expect(page.getByTestId("auswahl-loeschen")).toBeDisabled();
   for (const s of weg) await page.getByTestId(`waehlen-${s.stempel}`).check();

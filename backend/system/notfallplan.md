@@ -134,7 +134,9 @@ sudo epm-systemagent notfall-einspielen ~/epm-sicherung_<Zeitpunkt>.tar
 
 Das Sicherungs-Passwort eingeben (vom Passwortblatt). Hat man nur die einzelnen Dateien aus der Nextcloud
 (`epm-db_….dump.gpg`, `epm-dokumente_….tar.gz.gpg`, `epm_….sha256`, `epm_….json`), vorher zu einer Datei packen:
-`tar -cf ~/epm-sicherung_<Zeitpunkt>.tar epm-db_… epm-dokumente_… epm_…`.
+`tar -cf ~/epm-sicherung_<Zeitpunkt>.tar epm-db_… epm-dokumente_… epm_…`. Ist die jüngste eine **Teilsicherung**
+(Datei `epm-aenderungen_<Zeitpunkt>.seit-<Vollsicherung>.tar.gz.gpg`), gehören die Dateien der genannten
+Vollsicherung mit in dieselbe Datei – EPM liest beide ein und spielt Vollsicherung + Änderungen zurück.
 
 - *Danach sehen Sie:* `Sicherung wiederhergestellt`.
 - *Wenn nicht:* „Passwort passt nicht“: anderes Passwortblatt (ältere Sicherungen haben evtl. ein älteres Passwort).
