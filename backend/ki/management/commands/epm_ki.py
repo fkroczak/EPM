@@ -21,7 +21,8 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections, connection
 from django.utils import timezone
 
-from ki import aufgaben, berichte, chat, dienst, eingang, evaluation, krypto, modellwahl, pipeline, zusammenfassung
+from ki import (aufgaben, berichte, chat, dienst, eingang, evaluation, krypto, modellwahl, pipeline, uebersetzung,
+                zusammenfassung)
 from ki.modell import Client, ModellFehler
 from ki.models import KiEinstellung, KiEvaluationslauf, KiModellversion, KiVorgang, KiZusammenfassung
 from ki.steuerung import Entscheidung, Messung, Steuerung
@@ -137,7 +138,7 @@ class Dienst:
             signal.signal(signal.SIGINT, stopp)
 
     def _noch_etwas_zu_tun(self) -> bool:
-        return KiVorgang.objects.filter(status=KiVorgang.Status.NEU).exists() or chat.wartet() or \
+        return KiVorgang.objects.filter(status=KiVorgang.Status.NEU).exists() or chat.wartet() or uebersetzung.wartet() or \
             berichte.KiBerichtsauftrag.objects.filter(status="wartet").exists() or \
             KiZusammenfassung.objects.filter(status=KiZusammenfassung.Status.WARTET).exists()
 
@@ -149,6 +150,7 @@ class Dienst:
             self.zuletzt["aufraeumen"] = jetzt_s
             dienst.haengende_zuruecksetzen()
             chat.aufraeumen(dienst.HAENGT_NACH)
+            uebersetzung.aufraeumen(dienst.HAENGT_NACH)
             offen = set(KiVorgang.objects.filter(status__in=[*KiVorgang.WARTEND, *KiVorgang.IN_ARBEIT])
                         .values_list("id", flat=True))
             krypto.aufraeumen(einst.aufbewahrung_tage, behalten=offen)
@@ -164,6 +166,7 @@ class Dienst:
             aufgaben.faellige_ausfuehren()  # Nachtaufgaben reihen nur Arbeit ein – billig, wenn nichts fällig ist
 
         chat.zu_lange_wartend()
+        uebersetzung.zu_lange_wartend()
         e = self._entscheiden(einst)
         self.entscheidung = e
         for vid in [v for v, t in self.laufend.items() if not t.is_alive()]:
@@ -177,9 +180,13 @@ class Dienst:
             n = chat.holen()
             if n is not None:
                 self._starten(CHAT_SCHLUESSEL - n.pk, self._chat, n)
+            else:  # Freitext übersetzen (06.12.2026): wartet ebenfalls jemand am Bildschirm – gleicher Platz, nach dem Chat
+                u = uebersetzung.holen()
+                if u is not None:
+                    self._starten(CHAT_SCHLUESSEL - 10**8 - u.pk, self._uebersetzung, u)
         # Tagsüber wartet die KI auf die Mitarbeiter: solange eine Chat-Antwort aussteht, keine neuen Dokumente oder
         # Berichte – der Chat bekommt die ganze Rechenleistung (laufende Dokumente pausieren nach der Seite)
-        self.chat_aktiv = any(k <= CHAT_SCHLUESSEL for k in self.laufend) or chat.wartet()
+        self.chat_aktiv = any(k <= CHAT_SCHLUESSEL for k in self.laufend) or chat.wartet() or uebersetzung.wartet()
         if e.modus != "nacht" and self.chat_aktiv and einst.chat_vorrang and not self.einmal:
             return
         if e.parallel <= 0:
@@ -245,7 +252,7 @@ class Dienst:
                 modellwahl.schlafen(False)
                 self.zuletzt["modell"] = 0.0
             return
-        arbeit = bool(self.laufend) or e.modus == "nacht" or chat.wartet() or KiVorgang.objects.filter(
+        arbeit = bool(self.laufend) or e.modus == "nacht" or chat.wartet() or uebersetzung.wartet() or KiVorgang.objects.filter(
             status=KiVorgang.Status.NEU, prioritaet__gte=self._angefordert_ab()).exists() or \
             berichte.KiBerichtsauftrag.objects.filter(status="wartet").exists() or \
             KiZusammenfassung.objects.filter(status=KiZusammenfassung.Status.WARTET,
@@ -379,6 +386,27 @@ class Dienst:
         except Exception as e:  # noqa: BLE001
             log.exception("KI-Chat-Antwort %s fehlgeschlagen", n.pk)
             type(n).objects.filter(pk=n.pk).update(status="fehler", fehler=f"{type(e).__name__}: {e}"[:2000],
+                                                   fertig_am=timezone.now())
+        finally:
+            if not self.einmal:
+                connection.close()
+
+    def _uebersetzung(self, u):
+        log.info("KI-Übersetzung %s gestartet (%s Zeichen → %s)", u.pk, len(u.text), u.ziel)
+        try:
+            client = self.client if self.modell_bereit else None
+            if self.einmal:
+                uebersetzung.uebersetzen(u, client)
+            else:
+                with dienst.herzschlag(u):
+                    uebersetzung.uebersetzen(u, client)
+        except ModellFehler as e:
+            log.warning("KI-Übersetzung %s: Modell nicht erreichbar (%s)", u.pk, e)
+            self.modell_bereit = False
+            self.zuletzt["modell"] = 0.0
+        except Exception as e:  # noqa: BLE001
+            log.exception("KI-Übersetzung %s fehlgeschlagen", u.pk)
+            type(u).objects.filter(pk=u.pk).update(status="fehler", fehler=f"{type(e).__name__}: {e}"[:2000],
                                                    fertig_am=timezone.now())
         finally:
             if not self.einmal:

@@ -6,6 +6,7 @@
  * der Akte (Dokument der Akte mit Prüfsumme); danach ist das Schreiben unveränderlich. Eine Korrektur ist ein neuer
  * Entwurf („Als neuen Entwurf kopieren“). Den Versand vermerkt man mit Weg und Datum.
  */
+import { KiUebersetzung } from "@/components/KiUebersetzung";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
@@ -435,7 +436,8 @@ export function Korrespondenz() {
                 <dd className="m-0 num text-[0.8125rem] gedaempft truncate" title={gewaehlt.pdf_sha256}>SHA-256 {gewaehlt.pdf_sha256.slice(0, 12)}…</dd></> : null}
             </dl>
             <Abschnitt titel="Freitext">
-              {gewaehlt.text ? <p className={cx("m-0 text-sm whitespace-pre-wrap break-words leading-relaxed")}>{gewaehlt.text}</p>
+              {gewaehlt.text ? <><p className={cx("m-0 text-sm whitespace-pre-wrap break-words leading-relaxed")}>{gewaehlt.text}</p>
+                <KiUebersetzung text={gewaehlt.text} /></>
                 : <Leer>Kein Freitext – der Inhalt kommt aus der Vorlage.</Leer>}
             </Abschnitt>
           </Detail>

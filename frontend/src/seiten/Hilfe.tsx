@@ -52,7 +52,7 @@ function HistorieDialog({ abschnitt, onZu }: { abschnitt: Abschnitt | null; onZu
         {(fassungen.data ?? []).map((f) => (
           <li key={f.version} className="border border-rand rounded-lg px-3.5 py-2.5 flex flex-col gap-1.5">
             <span className="text-[0.8125rem] gedaempft">Fassung {f.version} · {zeitpunkt(f.zeitpunkt)} · {f.person ?? "—"}</span>
-            {f.text ? <Richtext html={f.text} className="text-sm" /> : <span className="text-sm gedaempft">(entfernt)</span>}
+            {f.text ? <Richtext html={f.text} className="text-sm" uebersetzbar={false} /> : <span className="text-sm gedaempft">(entfernt)</span>}
           </li>
         ))}
       </ol>
@@ -99,7 +99,7 @@ function ErgaenzungKarte({ abschnitt, darf }: { abschnitt: Abschnitt; darf: bool
             <Knopf klein onClick={() => setBearbeiten(false)}>Abbrechen</Knopf>
           </div>
         </>
-      ) : e?.text ? <Richtext html={e.text} className="text-[0.90625rem] leading-relaxed text-text2" />
+      ) : e?.text ? <Richtext html={e.text} className="text-[0.90625rem] leading-relaxed text-text2" uebersetzbar={false} />
         : <span className="text-sm gedaempft">Noch keine Ergänzung.</span>}
       {e?.text && e.geaendert_am ? <span className="text-xs gedaempft">{e.geaendert_von ?? "—"} · zuletzt geändert {zeitpunkt(e.geaendert_am)}
         {darf ? "" : " · bearbeiten mit dem Recht „Vorlagen pflegen“"}</span> : null}

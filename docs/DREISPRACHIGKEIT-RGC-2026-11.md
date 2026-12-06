@@ -64,5 +64,23 @@ Die RGC arbeitet künftig auf Deutsch, Englisch und Lettisch. Festlegungen (Rüc
 * **Vollständigkeit ist geprüft**: `npm run texte` (Teil von `npm run build`) sammelt mit dem TypeScript-Compiler alle
   Texte aus `src/` und bricht ab, wenn einer im Wörterbuch fehlt. Technisches (Pfade, CSS, Dateinamen, Platzhalter der
   Vorlagen) wird ausgelassen; einzelne Zeilen lassen sich mit `// i18n-ignore` ausnehmen.
-* Offen: Freitext aus Patientendaten (Notizen, Befunde, Briefe) maschinell übersetzen – nur mit dem lokalen
-  KI-Modell, gekennzeichnet als „maschinell übersetzt“, Original bleibt maßgeblich. Noch nicht umgesetzt.
+
+## Freitext und Scans mit der lokalen KI übersetzen (06.12.2026)
+Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), alle anderen lesen es ohne Umweg.
+* **Nur das lokale Modell** (`ki-modell`, Qwen) übersetzt – Patientendaten verlassen den Server nicht. Ablauf wie beim
+  KI-Chat: Das Backend legt einen Auftrag an (`ki.KiUebersetzung`), der KI-Dienst (`epm_ki`) übersetzt ihn im Platz des
+  Chats (Vorrang, auch tagsüber). Schnittstelle `POST /api/ki/uebersetzungen/` (nur in der RGC).
+* **Automatisch**: Ist ein Freitext (Kontakte, Notizen, Therapie, Befund-Beurteilungen, Briefe, Terminnotizen)
+  erkennbar in einer anderen der drei Sprachen als die der Person und kürzer als 4 000 Zeichen, wird er beim Anzeigen
+  ohne Klick übersetzt. Jede Übersetzung wird gespeichert (je Text, Ziel- und Ausgangssprache) – alle Weiteren sehen
+  sie sofort. Nach `KiEinstellung.chat_tage` ohne Aufruf wird sie gelöscht.
+* **Scans und erkannte Dokumenttexte**: Knopf „Übersetzen (KI)“; lange Texte in Abschnitten („Teil 2 von 5“).
+* **Ausgangssprache**: erkennt das Modell (auch Polnisch, Tschechisch, Russisch … – 37 Sprachen zur Wahl); daneben
+  steht sie mit einer Auswahl. Eine andere Wahl übersetzt mit dieser Vorgabe neu; bei Scans lässt sie sich vorher wählen.
+* **Kennzeichnung**: Die Übersetzung steht gestrichelt umrandet unter dem Original mit „Maschinell übersetzt (lokale KI)
+  – maßgeblich ist das Original“. Zahlen/Daten, die im Original nicht stehen, werden markiert.
+* **Rückfall Deutsch**: Fehlt ein Wörterbucheintrag, steht der deutsche Text; ist die KI nicht bereit oder scheitert
+  sie, bleibt das Original stehen, der Knopf versucht es erneut. Automatisch wird ein Fehlschlag nicht wiederholt.
+* Inhalte stehen nicht im Audit-Log, nur „Übersetzung angefordert“ (Anzahl, Zielsprache) beim Klick.
+* Noch nicht übersetzt: Einträge der Auswahllisten aus den Stammdaten (z. B. Kontaktarten, Dokumenttypen, Katheter),
+  soweit sie nicht wörtlich im Wörterbuch stehen, sowie die Briefvorlagen (PDF) – eigenes Thema.

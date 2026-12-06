@@ -3,6 +3,7 @@
  * Fälligkeiten (Kontakt fällig, Infusionsplan prüfen) und Feiertage (NRW) – als Monat, Woche oder Liste.
  * Termine anlegen, ändern und abhaken wie auf der Startseite (gleicher Dialog, gleiche Rechte).
  */
+import { KiUebersetzung } from "@/components/KiUebersetzung";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -217,7 +218,7 @@ function EintragDialog({ e, heute, onZu, onTermin, onAendern }: {
             <dt className="gedaempft">Wann</dt><dd className="m-0">{datum(t.faellig_am)}, {t.uhrzeit ? `${uhrzeit(t.uhrzeit)} Uhr` : "ganztägig"}
               {!t.erledigt_am && t.faellig_am < heute ? <Chip art="fehler" className="ml-2">überfällig</Chip> : null}</dd>
             {t.ort_name || t.bei ? <><dt className="gedaempft">Ort</dt><dd className="m-0">{[t.ort_name, t.bei].filter(Boolean).join(" · ")}</dd></> : null}
-            {t.notiz ? <><dt className="gedaempft">Notiz</dt><dd className="m-0 whitespace-pre-line">{t.notiz}</dd></> : null}
+            {t.notiz ? <><dt className="gedaempft">Notiz</dt><dd className="m-0"><span className="whitespace-pre-line">{t.notiz}</span><KiUebersetzung text={t.notiz} /></dd></> : null}
             <dt className="gedaempft">Angelegt</dt><dd className="m-0">{zeitpunkt(t.angelegt_am)} von {t.angelegt_von_name ?? "—"}</dd>
             {t.erledigt_am ? <><dt className="gedaempft">Erledigt</dt><dd className="m-0">{zeitpunkt(t.erledigt_am)} von {t.erledigt_von_name ?? "—"}</dd></> : null}
           </>

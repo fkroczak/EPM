@@ -732,3 +732,42 @@ class KiZusammenfassung(models.Model):
 
     def __str__(self):
         return f"Akte auf einen Blick {self.pk}"
+
+
+class KiUebersetzung(models.Model):
+    """Maschinelle Übersetzung eines Freitexts (Dreisprachigkeit der RGC, 06.12.2026).
+
+    Die Oberfläche übersetzt ein Wörterbuch; Freitext aus Patientendaten (Notizen, Befunde, Briefe) übersetzt auf
+    Anforderung nur das **lokale** Modell (``ki-modell``), nie ein Dienst außerhalb. Gleicher Text und gleiche
+    Zielsprache werden nur einmal übersetzt (``schluessel`` = SHA-256). Das Original bleibt maßgeblich; die Oberfläche
+    kennzeichnet das Ergebnis als „maschinell übersetzt“. Nicht mehr genutzte Übersetzungen werden nach der
+    Aufbewahrungsfrist des KI-Chats gelöscht."""
+
+    class Status(models.TextChoices):
+        WARTET = "wartet", "wartet auf den KI-Dienst"
+        LAEUFT = "laeuft", "wird übersetzt"
+        FERTIG = "fertig", "fertig"
+        FEHLER = "fehler", "Fehler"
+
+    schluessel = models.CharField(max_length=64, unique=True)
+    ziel = models.CharField(max_length=2, choices=[("de", "Deutsch"), ("en", "Englisch"), ("lv", "Lettisch")])
+    quelle = models.CharField(max_length=5, blank=True, help_text="Ausgangssprache von Hand (ISO 639-1); leer = erkennen")
+    erkannt = models.CharField(max_length=5, blank=True, help_text="vom Modell erkannte Ausgangssprache")
+    text = models.TextField()
+    ergebnis = models.TextField(blank=True)
+    schritt = models.CharField(max_length=80, blank=True, help_text="Fortschritt bei langen Texten (Teil 2 von 5)")
+    pruefung = models.JSONField(default=dict, blank=True, help_text="Zahlen/Daten, die nicht im Original stehen")
+    status = models.CharField(max_length=6, choices=Status.choices, default=Status.WARTET, db_index=True)
+    fehler = models.TextField(blank=True)
+    modell = models.CharField(max_length=200, blank=True)
+    dauer_s = models.FloatField(null=True, blank=True)
+    versuche = models.PositiveSmallIntegerField(default=0)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    genutzt_am = models.DateTimeField(auto_now_add=True)
+    lebenszeichen = models.DateTimeField(null=True, blank=True)
+    fertig_am = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "KI-Übersetzung"
+        verbose_name_plural = "KI-Übersetzungen"
+        ordering = ["id"]

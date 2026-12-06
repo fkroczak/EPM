@@ -1,4 +1,5 @@
 /** Entwurf 9 · Dokumente: Hochladen (Typ am Inhalt geprüft), Vorschau, Metadaten, Altdokumente prüfen, ausblenden. */
+import { KiUebersetzung } from "@/components/KiUebersetzung";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -205,6 +206,7 @@ function TextDialog({ dok, offen, onOffen }: { dok: Dokument; offen: boolean; on
       fuss={<><Knopf icon="kopieren" disabled={!text.data} onClick={() => void kopieren()}>Kopieren</Knopf><Knopf onClick={() => onOffen(false)}>Schließen</Knopf></>}>
       {text.isLoading ? <Laden /> : <pre tabIndex={0} className="m-0 font-mono text-[0.8125rem] whitespace-pre-wrap break-words max-h-[60vh] overflow-auto border border-rand rounded-lg p-3"
         data-testid="dokument-text">{text.data?.text}</pre>}
+      {text.data?.text ? <KiUebersetzung text={text.data.text} sprachwahl /> : null}
       <Fehleranzeige fehler={text.error} />
     </Dialog>
   );

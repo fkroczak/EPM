@@ -124,7 +124,7 @@ function mitRand(orig: string, z: Ziel | null): string {
 // ---------------------------------------------------------------- DOM
 const ATTRIBUTE = ["placeholder", "title", "aria-label", "alt", "aria-description", "data-tip"];
 const AUSGENOMMEN = "[contenteditable=''],[contenteditable='true'],textarea,script,style,code,pre,[translate='no'],"
-  + ".notranslate,[data-keine-uebersetzung],.whitespace-pre-wrap,.whitespace-pre-line,.ProseMirror";
+  + ".notranslate,[data-keine-uebersetzung],.whitespace-pre-wrap,.whitespace-pre-line,.ProseMirror,.richtext";
 
 type Stand = { orig: string; gezeigt: string };
 const texte = new WeakMap<Text, Stand>();
