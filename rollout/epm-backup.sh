@@ -17,6 +17,11 @@
 # Hinweis in der Ausgabe – und wird auch nicht übertragen.
 # Von Hand entschlüsseln (Passwort vom Passwortblatt):   gpg -d -o epm-db_….dump epm-db_….dump.gpg
 #
+# Laufzeit (05.12.2026): Datenbank und Dokumente werden gleichzeitig gesichert; die Dokumente packt pigz auf allen
+# Kernen mit schneller Stufe (gescannte PDFs und Bilder lassen sich ohnehin kaum verkleinern). Das Ergebnis bleibt ein
+# gewöhnliches .tar.gz – Wiederherstellung, Übertragung und Notfallpaket brauchen kein pigz. Fehlt pigz, nimmt das
+# Skript gzip (gleiche Stufe, ein Kern).
+#
 # Je Sicherung entstehen:  epm-db_<Stempel>.dump[.gpg], epm-dokumente_<Stempel>.tar.gz[.gpg],
 #   epm-loeschliste_<Stempel>.jsonl[.gpg] (falls vorhanden), epm_<Stempel>.sha256 (Prüfsummen, relative Namen) und
 #   epm_<Stempel>.json (Zeitpunkt, Art, ausgelöst von, Passwort-Nr., Dateien – ohne Patientendaten).
@@ -82,7 +87,15 @@ FERTIG=0
 MARKE_KI="$B/system/status/backup-laeuft"
 install -d -m 0755 "$B/system/status" 2>/dev/null || true
 touch "$MARKE_KI" 2>/dev/null || true
+DB_PID=""
 aufraeumen() {
+  # Bricht der Lauf ab, während der Datenbank-Dump noch im Hintergrund läuft: ihn samt pg_dump/gpg beenden, bevor
+  # seine Dateien entfernt werden (sonst benennt er danach noch eine halbe Datei um)
+  if [[ -n "$DB_PID" ]] && kill -0 "$DB_PID" 2>/dev/null; then
+    pkill -P "$DB_PID" 2>/dev/null || true
+    kill "$DB_PID" 2>/dev/null || true
+    wait "$DB_PID" 2>/dev/null || true
+  fi
   rm -f "$MARKE_KI"
   gpgconf --homedir "$GNUPGHOME" --kill all >/dev/null 2>&1 || true
   rm -rf "$GNUPGHOME"
@@ -116,16 +129,30 @@ sichern() {
   DATEIEN+=("$(basename "$ziel")")
 }
 
-sichern "$ZIEL/epm-db_$STAMP.dump" compose exec -T db pg_dump -U epm -d epm -Fc
+# Datenbank im Hintergrund, Dokumente gleichzeitig im Vordergrund (zwei getrennte Engpässe: pg_dump im Container,
+# Packen und Verschlüsseln hier). Der Hintergrund-Lauf kann DATEIEN nicht ergänzen – der Name wird nach dem Warten
+# eingetragen. Scheitert er, bricht „wait“ das Skript ab (set -e) und „aufraeumen“ räumt alles weg.
+E=""; [[ "$VERSCHLUESSELN" == 1 ]] && E=".gpg"
+sichern "$ZIEL/epm-db_$STAMP.dump" compose exec -T db pg_dump -U epm -d epm -Fc &
+DB_PID=$!
+if command -v pigz >/dev/null 2>&1; then
+  PACKER="pigz -1 -p $(nproc)"
+else
+  PACKER="gzip -1"
+  echo "Hinweis: pigz fehlt (sudo apt install pigz) – Dokumente werden mit gzip auf einem Kern gepackt (langsamer)." >&2
+fi
 # GNU tar endet mit 1, wenn sich eine Datei während des Lesens ändert (EPM läuft weiter) – das ist kein Abbruchgrund,
-# erst ab 2 (schwerer Fehler) bricht die Sicherung ab.
+# erst ab 2 (schwerer Fehler, auch ein gescheiterter Packer) bricht die Sicherung ab.
 dokumente_tar() {
   local rc=0
-  tar -C "$B/data" -czf - dokumente || rc=$?
+  tar -C "$B/data" --use-compress-program="$PACKER" -cf - dokumente || rc=$?
   [[ $rc -eq 1 ]] && { echo "Hinweis: Dokumente haben sich während der Sicherung geändert (tar meldet 1) – gesichert ist der gelesene Stand." >&2; rc=0; }
   return "$rc"
 }
 sichern "$ZIEL/epm-dokumente_$STAMP.tar.gz" dokumente_tar
+wait "$DB_PID"
+DB_PID=""
+DATEIEN=("epm-db_$STAMP.dump$E" "${DATEIEN[@]}")
 # Löschliste (Art. 17 DSGVO) getrennt sichern. Sie nennt Patientennummern, Zeitpunkte und den eingetragenen Grund
 # der Löschung, keine Namen (die Oberfläche bittet, keine hineinzuschreiben). Bei einer Wiederherstellung bleibt die
 # aktuelle Löschliste (data/loeschliste/) unangetastet – das Backend löscht beim Start alle Akten und Dokumente erneut,
