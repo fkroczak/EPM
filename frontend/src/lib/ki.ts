@@ -200,6 +200,8 @@ export type KiEinstellungen = {
   prio_angefordert: number; prio_termin: number; termin_tage: number; prio_neu: number; neu_tage: number;
   prio_neu_lesen: number; prio_altbestand: number; chat_vorrang: boolean; zusammenfassung_tagsueber: boolean;
   zusammenfassung_ohne_termin_tage: number; diktat_nacht_beginn: number; diktat_nacht_ende: number; chat_tage: number;
+  uebersetzung_vorlagen: boolean; uebersetzung_eintraege: boolean; uebersetzung_hilfe: boolean; uebersetzung_en: boolean;
+  uebersetzung_lv: boolean;
 };
 
 /** Nachtaufgaben (Zeitplan des KI-Dienstes) */

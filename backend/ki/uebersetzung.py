@@ -104,12 +104,25 @@ def _ausgabe(u: KiUebersetzung | None, text: str) -> dict:
     return aus
 
 
-def anfordern(texte: list[str], ziel: str, neu: bool, quelle: str = "", automatisch: bool = False) -> list[dict]:
+def ziele() -> set[str]:
+    """Zielsprachen, in die überhaupt übersetzt wird (Einträge oder Hilfe, Administration › KI › Übersetzung)."""
+    from .models import uebersetzung_ziele
+
+    return set(uebersetzung_ziele("eintraege")) | set(uebersetzung_ziele("hilfe"))
+
+
+def anfordern(texte: list[str], ziel: str, neu: bool, quelle: str = "", automatisch: bool = False,
+              bereich: str = "eintraege") -> list[dict]:
     """Stand je Text; mit ``neu`` werden fehlende (und fehlgeschlagene) Übersetzungen in die Queue gelegt,
     ``automatisch`` (beim Anzeigen) legt nur fehlende an – Fehlgeschlagenes wiederholt erst ein Klick.
-    ``quelle``: Ausgangssprache von Hand, leer = vom Modell erkennen lassen."""
+    ``quelle``: Ausgangssprache von Hand, leer = vom Modell erkennen lassen. ``bereich``: eintraege oder hilfe –
+    ist er (oder die Zielsprache) in den Einstellungen abgeschaltet → ``PermissionError``."""
+    from .models import uebersetzung_ziele
+
     if ziel not in SPRACHEN:
         raise ValueError("Zielsprache: de, en oder lv.")
+    if ziel not in uebersetzung_ziele(bereich):
+        raise PermissionError("Übersetzen ist hier ausgeschaltet (Administration › KI › Übersetzung).")
     if quelle and quelle not in QUELLEN:
         raise ValueError("Unbekannte Ausgangssprache.")
     texte = [str(t) for t in texte][:MAX_TEXTE]
@@ -139,7 +152,8 @@ def anfordern(texte: list[str], ziel: str, neu: bool, quelle: str = "", automati
 
 def holen() -> KiUebersetzung | None:
     with transaction.atomic():
-        u = U.objects.select_for_update(skip_locked=True).filter(status=U.Status.WARTET).order_by("id").first()
+        u = U.objects.select_for_update(skip_locked=True).filter(status=U.Status.WARTET, ziel__in=ziele()) \
+            .order_by("id").first()
         if u is None:
             return None
         u.status, u.lebenszeichen = U.Status.LAEUFT, timezone.now()
@@ -148,7 +162,7 @@ def holen() -> KiUebersetzung | None:
 
 
 def wartet() -> bool:
-    return U.objects.filter(status=U.Status.WARTET).exists()
+    return U.objects.filter(status=U.Status.WARTET, ziel__in=ziele()).exists()
 
 
 def uebersetzen(u: KiUebersetzung, client: Client | None) -> KiUebersetzung:

@@ -169,7 +169,7 @@ export function Hilfe() {
               <h1 className="m-0 text-2xl font-semibold" data-testid="hilfe-titel">{gewaehlt.titel}</h1>
               <div className="richtext hilfe-text text-[0.9375rem] leading-relaxed" dangerouslySetInnerHTML={{ __html: gewaehlt.html }} />
               {/* Dreisprachigkeit der RGC (06.12.2026): Hilfetext von der lokalen KI übersetzt (kurze automatisch) */}
-              <KiUebersetzung key={`ki-${gewaehlt.id}`} text={textAusHtml(gewaehlt.html)} />
+              <KiUebersetzung key={`ki-${gewaehlt.id}`} text={textAusHtml(gewaehlt.html)} bereich="hilfe" />
               <ErgaenzungKarte key={gewaehlt.id} abschnitt={gewaehlt} darf={d.darf_ergaenzen} />
             </Karte>
           ) : <Leer>Keine Abschnitte.</Leer>}

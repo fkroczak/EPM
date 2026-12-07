@@ -17,7 +17,7 @@ import type { Art } from "./gemeinsam";
 type Eintrag = { status: "keine" | "wartet" | "laeuft" | "fertig" | "fehler" | "zweisprachig"; uebersetzung?: string;
   von_hand?: boolean; fehler?: string };
 type Stand = { zweisprachig: boolean; stand: Record<"en" | "lv", { gesamt: number; fertig: number }>;
-  texte: ({ text: string } & Record<"en" | "lv", Eintrag>)[] };
+  texte: ({ text: string } & Record<"en" | "lv", Eintrag>)[]; aktiv?: string[] };
 const SPRACHEN = [["en", "Englisch"], ["lv", "Lettisch"]] as const;
 
 function StatusChip({ e }: { e: Eintrag }) {
@@ -81,7 +81,8 @@ export function VorlagenUebersetzungen({ art }: { art: Art }) {
       {d ? (
         <ul className="m-0 p-0 list-none text-[0.8125rem] flex flex-col gap-0.5">
           {SPRACHEN.map(([s, name]) => (
-            <li key={s}>{name}: {s === "lv" && d.zweisprachig ? <span className="gedaempft">Vorlage ist schon Deutsch/Lettisch</span>
+            <li key={s}>{name}: {d.aktiv && !d.aktiv.includes(s) ? <span className="gedaempft">ausgeschaltet – Dokumente entstehen deutsch</span>
+              : s === "lv" && d.zweisprachig ? <span className="gedaempft">Vorlage ist schon Deutsch/Lettisch</span>
               : <span>{`${d.stand[s].fertig} von ${d.stand[s].gesamt} Texten`}</span>}</li>
           ))}
         </ul>
@@ -91,7 +92,7 @@ export function VorlagenUebersetzungen({ art }: { art: Art }) {
       <Dialog offen={offen} onOffen={setOffen} titel="Übersetzungen der Vorlage" breite={1100}
         beschreibung="Gespeichert wird jede Änderung sofort; sie gilt für alle Vorlagen mit demselben Text."
         fuss={<>
-          <Knopf variante="sec" laedt={anfordern.isPending} onClick={() => anfordern.mutate()}
+          <Knopf variante="sec" laedt={anfordern.isPending} onClick={() => anfordern.mutate()} disabled={!d?.aktiv?.length}
             title="Fehlende und fehlgeschlagene Texte von der KI auf dem eigenen Server übersetzen lassen">Fehlende von der KI übersetzen lassen</Knopf>
           <Knopf onClick={() => setOffen(false)}>Schließen</Knopf>
         </>}>

@@ -123,3 +123,25 @@ Ziel: Jede Person dokumentiert in ihrer Sprache (Deutsch, Englisch, Lettisch), a
   Texte lettisch) bleiben im Lettischen, wie sie sind; ins Englische wird jede Angabe einmal übersetzt.
 * OP-Bericht, Entlassungsbrief, Konsiliarbericht und Rechnung haben weiterhin je Sprache eine eigene Vorlage.
 
+
+## Übersetzung einstellbar (07.12.2026)
+
+Administration › KI › Grenzen › Karte „Übersetzung“ (Recht „KI verwalten“, gespeichert in `KiEinstellung`):
+
+- **Was wird übersetzt?** Je ein Schalter für
+  - Dokumente aus Vorlagen (`uebersetzung_vorlagen`),
+  - Einträge in den Akten (`uebersetzung_eintraege`: Notizen, Kontakte, Befunde, Briefe, Dokumente),
+  - Hilfeseiten (`uebersetzung_hilfe`).
+- **In welche Sprachen?** Englisch (`uebersetzung_en`) und/oder Lettisch (`uebersetzung_lv`), z. B. nur Englisch.
+  Ins Deutsche wird bei Einträgen und Hilfe immer übersetzt, solange der Bereich an ist.
+- Vorgabe: alles an.
+
+Wirkung, wenn etwas ausgeschaltet ist:
+
+- Die Oberfläche zeigt dort keinen Knopf „Übersetzen (KI)“ und übersetzt nicht automatisch. Grundlage ist
+  `ich.uebersetzung`: die Zielsprachen je Bereich.
+- `/api/ki/uebersetzungen/` antwortet mit 403. Der Bereich kommt mit `bereich: eintraege|hilfe`.
+- Vorlagen-Dokumente entstehen in einer abgeschalteten Sprache deutsch, ohne Übersetzungshinweis. Die Vorschau bietet
+  nur die eingeschalteten Sprachen an.
+- Der KI-Dienst lässt vorgemerkte Aufträge abgeschalteter Sprachen und Bereiche liegen.
+- Gespeicherte Übersetzungen bleiben erhalten und gelten wieder, sobald man einschaltet.

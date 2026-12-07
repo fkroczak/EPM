@@ -12,6 +12,8 @@ werden durch die gespeicherte Übersetzung ersetzt (``Vorlagentext``); die einge
   nicht.
 - Zweisprachige Vorlagen (Deutsch · Lettisch, z. B. Aufklärungen 07/08 und die Zusatzbögen) bleiben im Lettischen wie
   sie sind; ins Englische wird jede Angabe nur einmal übersetzt.
+- **Einstellbar** (07.12.2026): Administration › KI › Übersetzung schaltet Vorlagen ab oder grenzt die Sprachen ein
+  (z. B. nur Englisch). Abgeschaltet entstehen die Dokumente deutsch; gespeicherte Übersetzungen bleiben.
 - Übersetzte Dokumente tragen am Ende den Hinweis, dass die deutsche Fassung maßgeblich ist.
 """
 import copy
@@ -96,9 +98,16 @@ def nachschlagen(liste, sprache: str) -> dict[str, str]:
             .values_list("schluessel", "ergebnis")}
 
 
+def aktiv() -> tuple[str, ...]:
+    """Sprachen, in die Vorlagen übersetzt werden (Administration › KI › Übersetzung; leer = aus)."""
+    from ki.models import uebersetzung_ziele
+
+    return uebersetzung_ziele("vorlagen")
+
+
 def anfordern(liste, sprache: str, neu: bool = False) -> int:
     """Fehlende Übersetzungen für die KI vormerken (mit ``neu`` auch fehlgeschlagene noch einmal). → Anzahl neu."""
-    if sprache not in SPRACHEN:
+    if sprache not in aktiv():
         return 0
     schl = {schluessel(t, sprache): t for t in liste if uebersetzbar(t)}
     da = dict(V.objects.filter(schluessel__in=schl).values_list("schluessel", "status"))
@@ -113,12 +122,13 @@ def anfordern(liste, sprache: str, neu: bool = False) -> int:
 def vorbereiten(bloecke, neu: bool = False) -> int:
     """Alle festen Texte einer Vorlage in beiden Sprachen vormerken (zweisprachige DE/LV nur Englisch)."""
     t = texte(bloecke)
-    return sum(anfordern(t, s, neu) for s in SPRACHEN if not (s == "lv" and zweisprachig(bloecke)))
+    return sum(anfordern(t, s, neu) for s in aktiv() if not (s == "lv" and zweisprachig(bloecke)))
 
 
 def uebersetze_bloecke(bloecke, sprache: str) -> tuple[list, bool, int]:
-    """→ (Blöcke mit übersetzten festen Texten, übersetzt?, Anzahl noch fehlender Texte – deutsch geblieben)."""
-    if sprache not in SPRACHEN or (sprache == "lv" and zweisprachig(bloecke)):
+    """→ (Blöcke mit übersetzten festen Texten, übersetzt?, Anzahl noch fehlender Texte – deutsch geblieben).
+    Ist die Sprache abgeschaltet, bleibt das Dokument deutsch."""
+    if sprache not in aktiv() or (sprache == "lv" and zweisprachig(bloecke)):
         return bloecke, False, 0
     neu = copy.deepcopy(bloecke)
     liste = texte(neu)
@@ -133,7 +143,7 @@ def uebersetze_bloecke(bloecke, sprache: str) -> tuple[list, bool, int]:
 
 def wort(text: str, sprache: str) -> str:
     """Fester Text aus dem Programm (Spaltenkopf, „keine Einträge“) – wie ein Vorlagentext, sonst deutsch."""
-    if sprache not in SPRACHEN or not uebersetzbar(text):
+    if sprache not in aktiv() or not uebersetzbar(text):
         return text
     fertig = nachschlagen([text], sprache)
     if text not in fertig:
@@ -160,8 +170,12 @@ def von_hand(text: str, sprache: str, uebersetzung: str, benutzer) -> Vorlagente
 
 # ---------------------------------------------------------------- KI-Dienst (epm_ki)
 def holen() -> Vorlagentext | None:
+    sprachen = aktiv()  # abgeschaltete Sprachen bleiben vorgemerkt
+    if not sprachen:
+        return None
     with transaction.atomic():
-        v = V.objects.select_for_update(skip_locked=True).filter(status=V.Status.WARTET).order_by("id").first()
+        v = V.objects.select_for_update(skip_locked=True).filter(status=V.Status.WARTET, sprache__in=sprachen) \
+            .order_by("id").first()
         if v is None:
             return None
         v.status, v.lebenszeichen = V.Status.LAEUFT, timezone.now()

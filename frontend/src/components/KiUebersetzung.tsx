@@ -78,19 +78,19 @@ function abschicken() {
   zeitgeber = null;
   for (const [art, liste] of sammlung) {
     sammlung.delete(art);
-    const [ziel, quelle, auto] = art.split("|");
+    const [ziel, quelle, auto, bereich] = art.split("|");
     for (let i = 0; i < liste.length; i += 50) {
       const teil = liste.slice(i, i + 50);
-      api<{ ergebnisse: Ergebnis[] }>("ki/uebersetzungen/", { body: { ziel, quelle, automatisch: auto === "1", texte: teil.map((w) => w.text) } })
+      api<{ ergebnisse: Ergebnis[] }>("ki/uebersetzungen/", { body: { ziel, quelle, automatisch: auto === "1", bereich, texte: teil.map((w) => w.text) } })
         .then((r) => teil.forEach((w, j) => w.aufloesen(r.ergebnisse[j] ?? { text: w.text, status: "keine" })))
         .catch((f) => teil.forEach((w) => w.ablehnen(f)));
     }
   }
 }
 
-function nachschauen(text: string, ziel: Sprache, quelle: string, automatisch: boolean): Promise<Ergebnis> {
+function nachschauen(text: string, ziel: Sprache, quelle: string, automatisch: boolean, bereich: string): Promise<Ergebnis> {
   return new Promise((aufloesen, ablehnen) => {
-    const art = `${ziel}|${quelle}|${automatisch ? "1" : ""}`;
+    const art = `${ziel}|${quelle}|${automatisch ? "1" : ""}|${bereich}`;
     const liste = sammlung.get(art) ?? [];
     liste.push({ text, aufloesen, ablehnen });
     sammlung.set(art, liste);
@@ -102,15 +102,17 @@ function nachschauen(text: string, ziel: Sprache, quelle: string, automatisch: b
 const ZIELNAME: Record<Sprache, string> = { de: "Deutsch", en: "English", lv: "Latviešu" };
 
 /** Knopf und Übersetzung unter einem Freitext. ``text`` ist Klartext (aus HTML: ``textAusHtml``). */
-export function KiUebersetzung({ text, className, sprachwahl = false }: {
-  text: string; className?: string; sprachwahl?: boolean;
+export function KiUebersetzung({ text, className, sprachwahl = false, bereich = "eintraege" }: {
+  text: string; className?: string; sprachwahl?: boolean; bereich?: "eintraege" | "hilfe";
 }) {
   const { ich } = useAuth();
   const qc = useQueryClient();
   const ziel: Sprache = ich?.sprache === "en" || ich?.sprache === "lv" ? ich.sprache : "de";
   const inhalt = text.trim().slice(0, 200000);
   const vermutet = inhalt ? spracheVon(inhalt) : null;
-  const aktiv = ich?.firma === MEHRSPRACHIGE_FIRMA && inhalt.length >= 3 && vermutet !== ziel;
+  // abschaltbar je Bereich und Zielsprache (Administration › KI › Übersetzung, 07.12.2026); ohne Angabe: an
+  const erlaubt = ich?.uebersetzung ? ich.uebersetzung[bereich].includes(ziel) : true;
+  const aktiv = ich?.firma === MEHRSPRACHIGE_FIRMA && erlaubt && inhalt.length >= 3 && vermutet !== ziel;
   const automatisch = !sprachwahl && vermutet !== null && inhalt.length <= AUTOMATISCH_BIS;
   const [quelle, setQuelle] = useState("");  // leer = vom Modell erkennen lassen
   const [laedt, setLaedt] = useState(false);
@@ -118,7 +120,7 @@ export function KiUebersetzung({ text, className, sprachwahl = false }: {
   const schluessel = ["ki-uebersetzung", ziel, quelle, inhalt];
   const q = useQuery({
     queryKey: schluessel,
-    queryFn: () => nachschauen(inhalt, ziel, quelle, automatisch && !quelle),
+    queryFn: () => nachschauen(inhalt, ziel, quelle, automatisch && !quelle, bereich),
     enabled: aktiv,
     staleTime: Infinity,
     retry: false,
@@ -131,7 +133,7 @@ export function KiUebersetzung({ text, className, sprachwahl = false }: {
     setFehler("");
     try {
       const r = await api<{ ergebnisse: Ergebnis[] }>("ki/uebersetzungen/",
-        { body: { ziel, quelle: mitQuelle, texte: [inhalt], neu: true } });
+        { body: { ziel, quelle: mitQuelle, texte: [inhalt], neu: true, bereich } });
       qc.setQueryData(["ki-uebersetzung", ziel, mitQuelle, inhalt], r.ergebnisse[0]);
     } catch (f) {
       setFehler(f instanceof Error ? f.message : "Übersetzen nicht möglich.");

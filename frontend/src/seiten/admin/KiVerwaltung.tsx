@@ -26,6 +26,7 @@ import { KiStandKarte } from "../ki/KiQueue";
 import { Bestaetigung, KiEinrichtung } from "./KiEinrichtung";
 import type { Bestaetigt } from "./KiEinrichtung";
 import { KiPriorisierung } from "./KiPriorisierung";
+import { KiUebersetzungEinstellung } from "./KiUebersetzungEinstellung";
 import { KiNachtaufgaben } from "./KiNachtaufgaben";
 
 type Einstellungen = KiEinstellungen;
@@ -74,6 +75,7 @@ export function KiVerwaltung() {
             <EinstellungenForm />
             <KiEinrichtung teil="grenzen" />
             <KiPriorisierung />
+            <KiUebersetzungEinstellung />
           </div>) : null}
         {reiter === "training" ? <Training /> : null}
       </>}</ReiterInhalt>
