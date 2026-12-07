@@ -56,6 +56,8 @@ export type Ich = {
   import_ausgeblendet?: boolean;
   /** Sprache der Oberfläche (nur in der RGC wirksam, 18.11.2026) */
   sprache?: "de" | "en" | "lv";
+  /** Zielsprachen des Übersetzens mit der lokalen KI je Bereich (leer = aus; Administration › KI, 07.12.2026) */
+  uebersetzung?: { vorlagen: string[]; eintraege: string[]; hilfe: string[] };
 };
 
 export type Firma = { kuerzel: string; name: string; kurzname: string };

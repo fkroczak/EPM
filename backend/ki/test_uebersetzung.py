@@ -47,6 +47,30 @@ class UebersetzungTest(Grundlage):
         self.assertIn("Fieber", erg["uebersetzung"])
         self.assertTrue(any("12" in w for w in erg["pruefung"]["neue_werte"]))  # Datum nicht im Original → markiert
 
+    def test_einstellbar_je_bereich_und_sprache(self):
+        from ki.models import KiEinstellung
+
+        c = self.rg_client()
+        e = KiEinstellung.laden()
+        e.uebersetzung_lv = False
+        e.uebersetzung_hilfe = False
+        e.save()
+        self.assertEqual(c.get("/api/auth/ich/").json()["uebersetzung"],
+                         {"vorlagen": ["en"], "eintraege": ["de", "en"], "hilfe": []})
+        r = c.post("/api/ki/uebersetzungen/", {"ziel": "lv", "texte": ["Fieber"], "neu": True}, format="json")
+        self.assertEqual(r.status_code, 403, r.content)
+        r = c.post("/api/ki/uebersetzungen/", {"ziel": "de", "texte": [TEXT], "neu": True, "bereich": "hilfe"},
+                   format="json")
+        self.assertEqual(r.status_code, 403, r.content)
+        r = c.post("/api/ki/uebersetzungen/", {"ziel": "de", "texte": [TEXT], "neu": True}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        KiUebersetzung.objects.create(schluessel="x", ziel="lv", text="Fieber")
+        self.assertEqual(uebersetzung.holen().ziel, "de")
+        self.assertIsNone(uebersetzung.holen())  # der lettische Auftrag bleibt liegen
+        e.uebersetzung_eintraege = False
+        e.save()
+        self.assertFalse(uebersetzung.wartet())
+
     def test_ohne_modell_fehler_und_neu_anfordern(self):
         c = self.rg_client()
         c.post("/api/ki/uebersetzungen/", {"ziel": "en", "texte": [TEXT], "neu": True}, format="json")

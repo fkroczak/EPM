@@ -65,6 +65,27 @@ class SprachenTest(Grundlage):
         self.assertEqual(BLOECKE[0]["text"], "Einwilligung")  # Vorlage selbst unverändert
         self.assertEqual(sprachen.uebersetze_bloecke(BLOECKE, "de"), (BLOECKE, False, 0))
 
+    def test_einstellbar_nur_englisch_oder_aus(self):
+        from ki.models import KiEinstellung
+
+        fertig("Einwilligung", "lv", "Piekrišana")
+        fertig("Einwilligung", "en", "Consent")
+        e = KiEinstellung.laden()
+        e.uebersetzung_lv = False
+        e.save()
+        self.assertEqual(sprachen.aktiv(), ("en",))
+        self.assertEqual(sprachen.uebersetze_bloecke(BLOECKE, "lv"), (BLOECKE, False, 0))  # deutsch, nichts vorgemerkt
+        self.assertFalse(V.objects.filter(sprache="lv", status="wartet").exists())
+        self.assertEqual(sprachen.uebersetze_bloecke(BLOECKE, "en")[0][0]["text"], "Consent")
+        V.objects.create(schluessel=sprachen.schluessel("Hinweis", "lv"), sprache="lv", text="Hinweis")
+        self.assertTrue(all(v.sprache == "en" for v in iter(sprachen.holen, None)))  # lettische bleiben liegen
+        e.uebersetzung_vorlagen = False
+        e.save()
+        self.assertEqual(sprachen.aktiv(), ())
+        self.assertEqual(sprachen.uebersetze_bloecke(BLOECKE, "en"), (BLOECKE, False, 0))
+        self.assertEqual(sprachen.vorbereiten(BLOECKE), 0)
+        self.assertIsNone(sprachen.holen())
+
     def test_zweisprachige_vorlage_bleibt_im_lettischen(self):
         b = [{"typ": "text", "id": "x", "text": "Name · Vārds"}]
         self.assertEqual(sprachen.uebersetze_bloecke(b, "lv"), (b, False, 0))

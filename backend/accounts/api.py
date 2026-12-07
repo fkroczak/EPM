@@ -209,6 +209,12 @@ def firmen_daten(user):
     }
 
 
+def _uebersetzung_ziele() -> dict:
+    from ki.models import UEBERSETZUNG_BEREICHE, uebersetzung_ziele
+
+    return {b: list(uebersetzung_ziele(b)) for b in UEBERSETZUNG_BEREICHE}
+
+
 def ich_daten(user):
     from epm.firma import wirksame_rolle
 
@@ -228,6 +234,8 @@ def ich_daten(user):
         "ist_test": user.ist_test,
         "darstellung": darstellung_fuer(user),
         "sprache": user.sprache or "de",
+        # Übersetzen mit der lokalen KI: Zielsprachen je Bereich (leer = aus; Administration › KI › Übersetzung)
+        "uebersetzung": _uebersetzung_ziele(),
         "startseite": {**(user.startseite or {}), "karten": startseite_karten(user)},
         "aufteilung": user.aufteilung or {},
         "bereiche": user.bereiche or {},

@@ -112,6 +112,13 @@ class KiEinstellung(models.Model):
     diktat_nacht_beginn = models.PositiveSmallIntegerField(default=21, help_text="Diktate „heute Nacht“ ab (Stunde)")
     diktat_nacht_ende = models.PositiveSmallIntegerField(default=7, help_text="… bis (Stunde)")
     chat_tage = models.PositiveSmallIntegerField(default=30, help_text="KI-Chats ohne Änderung danach löschen")
+    # Übersetzen mit der lokalen KI (Dreisprachigkeit der RGC, 07.12.2026): je Bereich abschaltbar, Zielsprachen
+    # Englisch/Lettisch wählbar (Deutsch als Hauptsprache bleibt bei Einträgen und Hilfe immer Ziel)
+    uebersetzung_vorlagen = models.BooleanField(default=True, help_text="Dokumente aus Vorlagen in der Sprache des Falls")
+    uebersetzung_eintraege = models.BooleanField(default=True, help_text="Freitext in Akten (Notizen, Befunde, Briefe …)")
+    uebersetzung_hilfe = models.BooleanField(default=True, help_text="Hilfeseiten")
+    uebersetzung_en = models.BooleanField(default=True, help_text="ins Englische übersetzen")
+    uebersetzung_lv = models.BooleanField(default=True, help_text="ins Lettische übersetzen")
     # Training (optional, Entscheidung 14.10.2026): nur nachts/am Wochenende, nur ohne angemeldete Benutzer und erst,
     # wenn die Rechtsgrundlagen-Prüfung dokumentiert ist
     training_erlaubt = models.BooleanField(default=False)
@@ -149,6 +156,19 @@ class KiEinstellung(models.Model):
     @staticmethod
     def worker_max() -> int:
         return max(1, _env_int("KI_WORKER_MAX", 4))
+
+
+UEBERSETZUNG_BEREICHE = ("vorlagen", "eintraege", "hilfe")
+
+
+def uebersetzung_ziele(bereich: str) -> tuple[str, ...]:
+    """Sprachen, in die im Bereich übersetzt wird (leer = aus). Vorlagen: en/lv; Einträge und Hilfe zusätzlich de.
+    Legt keine Einstellungszeile an – ohne sie gelten die Vorgaben (alles an)."""
+    e = KiEinstellung.objects.filter(pk=1).first() or KiEinstellung()
+    if bereich not in UEBERSETZUNG_BEREICHE or not getattr(e, f"uebersetzung_{bereich}"):
+        return ()
+    fremd = tuple(s for s in ("en", "lv") if getattr(e, f"uebersetzung_{s}"))
+    return fremd if bereich == "vorlagen" else ("de",) + fremd
 
 
 class KiModellversion(models.Model):

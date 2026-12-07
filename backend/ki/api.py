@@ -896,7 +896,10 @@ EINSTELLUNG_FELDER = ["aktiv", "nacht_beginn", "nacht_ende", "zeitzone", "worker
                       # Priorisierung, Akte auf einen Blick, Diktat-Nachtfenster, Chat-Aufbewahrung (14.11.2026)
                       "prio_angefordert", "prio_termin", "termin_tage", "prio_neu", "neu_tage", "prio_neu_lesen",
                       "prio_altbestand", "chat_vorrang", "zusammenfassung_tagsueber",
-                      "zusammenfassung_ohne_termin_tage", "diktat_nacht_beginn", "diktat_nacht_ende", "chat_tage"]
+                      "zusammenfassung_ohne_termin_tage", "diktat_nacht_beginn", "diktat_nacht_ende", "chat_tage",
+                      # Übersetzen mit der lokalen KI (07.12.2026)
+                      "uebersetzung_vorlagen", "uebersetzung_eintraege", "uebersetzung_hilfe", "uebersetzung_en",
+                      "uebersetzung_lv"]
 PRIO_STUFEN = ["prio_termin", "prio_neu", "prio_neu_lesen", "prio_altbestand"]
 
 
@@ -1550,7 +1553,7 @@ class KiAufgabeViewSet(viewsets.ModelViewSet):
 
 class UebersetzungView(APIView):
     """Freitext maschinell übersetzen (Dreisprachigkeit der RGC, 06.12.2026): ``POST /api/ki/uebersetzungen/``
-    {ziel: de|en|lv, texte: [str], neu: bool, automatisch: bool, quelle: ISO-Code oder leer} → {ergebnisse: [{text, status, quelle,
+    {ziel: de|en|lv, texte: [str], neu: bool, automatisch: bool, quelle: ISO-Code oder leer, bereich: eintraege|hilfe} → {ergebnisse: [{text, status, quelle,
     erkannt, schritt?, uebersetzung?, pruefung?, fehler?}], sprachen: {Code: Name}}.
 
     Ohne ``neu`` nur nachschauen (die Oberfläche fragt so bei jedem angezeigten Freitext); mit ``neu`` übersetzt der
@@ -1570,11 +1573,15 @@ class UebersetzungView(APIView):
             return _fehler("texte: Liste von Texten.")
         neu = bool(request.data.get("neu"))
         automatisch = bool(request.data.get("automatisch"))
+        bereich = "hilfe" if request.data.get("bereich") == "hilfe" else "eintraege"
         try:
             ergebnisse = uebersetzung.anfordern(texte, str(request.data.get("ziel") or ""), neu=neu,
-                                                quelle=str(request.data.get("quelle") or ""), automatisch=automatisch)
+                                                quelle=str(request.data.get("quelle") or ""), automatisch=automatisch,
+                                                bereich=bereich)
         except ValueError as e:
             return _fehler(str(e))
+        except PermissionError as e:
+            return _fehler(str(e), status.HTTP_403_FORBIDDEN)
         if neu:
             protokolliere(A.KI, request, objekt="Freitext", aktion="uebersetzung_angefordert", anzahl=len(texte),
                           ziel=request.data.get("ziel"))

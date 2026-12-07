@@ -289,7 +289,9 @@ export function LiveVorschau({ art, bloecke, ausrichtung, onGeprueft, hoehe = "h
         {ich?.firma === MEHRSPRACHIGE_FIRMA ? (
           <Feld label="Sprache">{(p) => (
             <Auswahl {...p} value={sprache} onChange={(e) => setSprache(e.target.value)}>
-              <option value="de">Deutsch</option><option value="en">Englisch</option><option value="lv">Lettisch</option>
+              <option value="de">Deutsch</option>
+              {(ich.uebersetzung?.vorlagen ?? ["en", "lv"]).includes("en") ? <option value="en">Englisch</option> : null}
+              {(ich.uebersetzung?.vorlagen ?? ["en", "lv"]).includes("lv") ? <option value="lv">Lettisch</option> : null}
             </Auswahl>
           )}</Feld>
         ) : null}

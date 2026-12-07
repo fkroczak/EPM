@@ -709,7 +709,8 @@ class UebersetzungenView(APIView):
         zeilen = [{"text": t, **{s: eintrag(t, s) for s in sprachen.SPRACHEN}} for t in texte]
         stand = {s: {"gesamt": len(texte), "fertig": sum(1 for z in zeilen if z[s]["status"] in ("fertig", "zweisprachig"))}
                  for s in sprachen.SPRACHEN}
-        return {"zweisprachig": zweisprachig, "stand": stand, "texte": zeilen}
+        # eingeschaltete Sprachen (Administration › KI › Übersetzung) – abgeschaltete entstehen deutsch
+        return {"zweisprachig": zweisprachig, "stand": stand, "texte": zeilen, "aktiv": list(sprachen.aktiv())}
 
     def get(self, request, art):
         return Response(self._stand(_art(art)))
