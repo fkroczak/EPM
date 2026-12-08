@@ -152,7 +152,8 @@ export function DiensteKarte({ daten, offen }: { daten: Uebersicht; offen: Set<s
 
 
 // ---------------------------------------------------------------- Selbstheilung (13.10.2026)
-const HEILUNG_ART: Record<HeilungAktion["art"], string> = { start: "gestartet", neustart: "neu gestartet", rueckfall: "zurückgeschaltet", aufraeumen: "aufgeräumt" };
+const HEILUNG_ART: Record<HeilungAktion["art"], string> = { start: "gestartet", neustart: "neu gestartet", rueckfall: "zurückgeschaltet", aufraeumen: "aufgeräumt",
+  abschalten: "abgeschaltet", netz: "repariert" };
 
 /** Nur lesen, zwei Eingriffe: die laufende Version als gute bestätigen, den Wächter für Wartung von Hand abschalten. */
 export function HeilungKarte({ daten, offen }: { daten: Uebersicht; offen: Set<string> }) {
@@ -178,13 +179,29 @@ export function HeilungKarte({ daten, offen }: { daten: Uebersicht; offen: Set<s
               Datenbank-Migrationen wurden nicht zurückgedreht – Protokolle prüfen, notfalls die Sicherung von vor dem Update wiederherstellen.
             </Meldung>
           ) : null}
+          {s.netz?.fehler ? <Meldung art="fehler">Netzwächter: {s.netz.fehler}</Meldung> : null}
+          {(s.netz?.warnungen || []).map((w, i) => <Meldung key={i} art="warn" className="netz-warnung">{w}</Meldung>)}
           {s.platte ? <Meldung art="warn">Platte {s.platte.bezeichnung} ({s.platte.pfad}) fast voll: {dateigroesse(s.platte.frei)} frei von {dateigroesse(s.platte.gesamt)}.
             Unter „Speicher aufräumen“ alte Versionen und das Journal entfernen.</Meldung> : null}
           <dl className="m-0">
             <Zeile label="Laufende Version"><span className="num">{laufend}</span>{s.gut_ist_laufend ? <Chip art="ok" className="ml-2">gute Version</Chip> : null}</Zeile>
             <Zeile label="Gute Version">{s.gut ? <><span className="num">{s.gut}</span>{s.gut_vorhanden === false ? <Chip art="warn" className="ml-2">Images fehlen</Chip> : null}</>
               : <span className="gedaempft">noch keine – nach dem nächsten Update oder unten bestätigen</span>}</Zeile>
-            <Zeile label="Regeln">Fehlender Container → starten · 3× in Folge ungesund → neu starten (höchstens einmal je 5 Minuten) · Backend nach 3 Neustarts in 30 Minuten
+            {s.netz ? (
+              <Zeile label="Netzwerk">
+                <span data-testid="netz-stand">
+                  {s.netz.verwaltung ? <>Verwaltung <span className="num">{s.netz.verwaltung.name}</span> · <span className="num">{s.netz.verwaltung.ip}</span>{" "}
+                    <Chip art={!s.netz.verwaltung.da ? "fehler" : s.netz.verwaltung.dauerhaft ? "ok" : "warn"}>
+                      {!s.netz.verwaltung.da ? "IP fehlt" : s.netz.verwaltung.dauerhaft ? "fest" : "nur vom Wächter gesetzt"}</Chip></> : <span className="gedaempft">Verwaltungskarte nicht gefunden</span>}
+                  {s.netz.oeffentlich.map((k) => (
+                    <span key={k.name}> · öffentlich <span className="num">{k.name}</span>{" "}
+                      <Chip art={!k.aus ? "fehler" : k.dauerhaft ? "ok" : "warn"}>{!k.aus ? "aktiv!" : k.dauerhaft ? "dauerhaft aus" : "aus (nur vom Wächter)"}</Chip></span>
+                  ))}
+                </span>
+              </Zeile>
+            ) : null}
+            <Zeile label="Regeln">Öffentliche Netzwerkkarten → sofort abschalten (immer, auch bei ausgeschalteter Selbstheilung) · Verwaltungs-IP fehlt → setzen, dann web starten ·
+              Fehlender Container → starten · 3× in Folge ungesund → neu starten (höchstens einmal je 5 Minuten) · Backend nach 3 Neustarts in 30 Minuten
               weiter ungesund → zurück auf die gute Version · Platte unter 1 GB oder 5 % → Hinweis, hängende Images entfernen</Zeile>
             {s.zaehler && Object.keys(s.zaehler).length ? <Zeile label="Ungesund seit">{Object.entries(s.zaehler).map(([d, n]) => `${d}: ${n} Messungen`).join(" · ")}</Zeile> : null}
           </dl>

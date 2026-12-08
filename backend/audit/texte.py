@@ -52,6 +52,8 @@ def stufe(e) -> str:
         return "fehler" if d.get("status") == "fehler" else ""
     if ereignis == "wartung":
         return {"fehler": "fehler", "zurueckgesetzt": "warn"}.get(d.get("ergebnis"), "")
+    if ereignis == "heilung" and d.get("heilung_art") == "abschalten":
+        return "fehler"     # eine öffentliche Karte war aktiv (Netzwächter, 08.12.2026): immer hervorheben
     if ereignis in ("heilung", "heilung_rueckfall"):
         return "warn" if d.get("ok") else "fehler"
     if ereignis in ("heilung_platte", "passwort_falsch"):
@@ -458,7 +460,9 @@ def _system(e, d) -> str:
         return f"Selbstheilung {'einschalten' if d.get('an') else 'ausschalten'} angefordert"
     if ereignis == "heilung":
         arten = {"start": "gestartet", "neustart": "neu gestartet", "rueckfall": "Rückfall auf die gute Version angestoßen",
-                 "aufraeumen": "aufgeräumt"}
+                 "aufraeumen": "aufgeräumt",
+                 # Netzwächter (08.12.2026)
+                 "abschalten": "abgeschaltet (öffentliche Karte)", "netz": "Netzwerk repariert"}
         return (f"Selbstheilung{' (Probelauf)' if d.get('probelauf') else ''}: {d.get('dienst', '')} "
                 f"{arten.get(d.get('heilung_art'), d.get('heilung_art', ''))}" + ("" if d.get("ok") else " – fehlgeschlagen")
                 + (f": {d['text']}" if d.get("text") else ""))

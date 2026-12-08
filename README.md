@@ -163,6 +163,13 @@ Selbstheilung** (Audit-Log: Benutzer „systemagent“).
   vorhanden → `epm-update --zurueck` auf die gute Version mit Hinweis an alle; Platte unter 1 GB oder 5 % frei → Hinweis
   und nur `docker image prune` (hängende Images). Während `epm-update` läuft (`system/update-laeuft`), während eines
   Auftrags und in den ersten zwei Minuten nach dem Booten hält er still.
+- **Netzwächter (08.12.2026), auch direkt nach dem Booten:** Öffentliche Netzwerkkarten sind **immer aus** – jede
+  physische Karte außer der Verwaltungskarte, die in `EPM_OEFFENTLICH_MAC` steht oder eine öffentliche Adresse trägt,
+  wird sofort abgeschaltet (auch bei ausgeschalteter Selbstheilung). Fehlt `EPM_MGMT_IP` auf der Verwaltungskarte
+  (gefunden über `EPM_MGMT_MAC`, sonst `EPM_MGMT_IF`), setzt der Wächter sie mit `EPM_MGMT_PREFIX`, legt die
+  Standardroute über `EPM_MGMT_GW`, entfernt eine per DHCP bezogene fremde Adresse und startet web erst danach. Greift
+  Netplan nicht dauerhaft (z. B. nach einer Umbenennung der Karten), steht eine Warnung in EPM. Netplan deshalb immer
+  per MAC binden (Notfallplan, Schritt B1).
 - **Ausschalten für Wartung von Hand:** Knopf in EPM oder `touch /srv/epm/system/heilung-aus`; danach wieder einschalten.
 - **Boot:** `epm.service` versucht den Start bei Fehlschlag alle 20 s erneut (ab systemd 253); der Status-Timer läuft
   unabhängig davon.

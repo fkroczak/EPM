@@ -53,6 +53,39 @@ Pakete („Featured snaps“ leer lassen).
 
 - *Danach sehen Sie:* die Anmeldung `epm login:`.
 - *Wenn nicht:* Netzwerk später mit `sudo nano /etc/netplan/50-cloud-init.yaml` einstellen und `sudo netplan apply`.
+- *Wichtig:* Die Karten in Netplan **per MAC-Adresse** binden (`match: macaddress:` und `set-name:`), nie nur über den
+  Namen – nach einem Kernel- oder Bootparameter-Wechsel heißen sie sonst anders (z. B. `ens4` statt `eth1`), Netplan
+  greift nicht und die Karte holt sich per DHCP eine fremde Adresse. Eine Karte mit öffentlicher IP bekommt
+  `activation-mode: off`. Die MACs zeigt `ip -br link`; sie gehören auch als `EPM_MGMT_MAC` bzw.
+  `EPM_OEFFENTLICH_MAC` in `epm.conf` (Netzwächter der Selbstheilung). Beispiel:
+
+```
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    ens3:                      # öffentliche Karte: immer aus
+      match:
+        macaddress: 86:bd:6b:ad:06:64
+      set-name: ens3
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+      activation-mode: off
+    ens4:                      # Verwaltung: feste IP
+      match:
+        macaddress: 86:bd:6b:ad:06:65
+      set-name: ens4
+      dhcp4: false
+      addresses: [192.168.60.100/24]
+      routes:
+        - to: default
+          via: 192.168.60.254
+      nameservers:
+        addresses: [192.168.60.254]
+```
 
 **Schritt B2 – anmelden und Netzwerkkarte prüfen.**
 

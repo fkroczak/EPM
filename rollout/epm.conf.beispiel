@@ -9,6 +9,14 @@ EPM_MGMT_IF="enp0s8"               # Netzwerkkarte (VM: Host-only-Adapter)
 EPM_MGMT_IP="192.168.56.10"        # IP dieser Karte, darauf lauscht HTTPS
 EPM_MGMT_NET="192.168.56.0/24"     # erlaubtes Quellnetz (VPS: VPN-Netz der OPNsense)
 EPM_SSH_PORT="22"
+# Netzwächter der Selbstheilung (08.12.2026): Verwaltungskarte per MAC finden (bleibt bei einer Umbenennung der Karte
+# gleich), fehlende Verwaltungs-IP mit diesem Präfix und der Standardroute über EPM_MGMT_GW von selbst wieder setzen.
+EPM_MGMT_MAC=""                    # VPS: MAC der Karte im Verwaltungs-vLAN, z. B. 86:bd:6b:ad:06:65 (ip -br link)
+EPM_MGMT_PREFIX="24"               # Präfix des lokalen Netzes der Karte (nicht EPM_MGMT_NET)
+EPM_MGMT_GW=""                     # VPS: Gateway im vLAN, z. B. 192.168.60.254 (in der VM leer lassen)
+# Öffentliche Karten sind IMMER aus: jede physische Karte außer der Verwaltungskarte mit einer öffentlichen Adresse
+# oder mit einer dieser MACs schaltet der Wächter sofort ab (mehrere durch Leerzeichen getrennt)
+EPM_OEFFENTLICH_MAC=""             # VPS: MAC der Karte mit der öffentlichen IP, z. B. 86:bd:6b:ad:06:64
 
 # Name im Browser (muss zum Zertifikat passen). Für Passkeys ein Name, keine IP (Festlegung 08.10.2026): auf der
 # OPNsense per Unbound-Überschreibung auf EPM_MGMT_IP zeigen lassen, Zertifikat mit  sudo epm-zertifikat einrichten

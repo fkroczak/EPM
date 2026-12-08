@@ -35,6 +35,13 @@ Platte knapp, räumt er nur Gefahrloses weg (hängende Images). Zustand: system/
 schaltet den Wächter ab (für Wartung von Hand); während epm-update läuft (system/update-laeuft) und während eines
 Auftrags hält er still. Jeder Eingriff steht im Journal und – über den Status – im Audit-Log.
 
+Netzwächter (08.12.2026, Teil der Selbstheilung, läuft auch direkt nach dem Booten): Öffentliche Karten sind IMMER aus –
+jede physische Karte außer der Verwaltungskarte, die in EPM_OEFFENTLICH_MAC steht oder eine öffentliche Adresse trägt,
+wird sofort abgeschaltet (auch bei ausgeschalteter Selbstheilung). Fehlt EPM_MGMT_IP auf der Verwaltungskarte (gefunden
+über EPM_MGMT_MAC, sonst EPM_MGMT_IF), setzt der Wächter sie (EPM_MGMT_PREFIX), legt die Standardroute über EPM_MGMT_GW
+und entfernt eine per DHCP bezogene fremde Adresse; web wird erst danach gestartet. Greift Netplan nicht dauerhaft (z. B.
+nach einer Umbenennung der Karten), meldet er das als Warnung in der Systemansicht.
+
 Automatische Wartung (04.12.2026): epm-wartung.timer startet nachts (Uhrzeit unter Administration › System › Wartung,
 Standard 03:30) „epm-systemagent wartung“. Ablauf: Paketlisten laden, ausstehende Pakete ermitteln, Sicherung (vor_update),
 die installierten Stände dieser Pakete mit dpkg-repack nach /var/lib/epm-wartung/<Lauf>/ sichern, „apt-get full-upgrade“
@@ -74,10 +81,11 @@ import time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-VERSION = 11  # 5: Systemverwaltung ohne SSH (10.10.2026); 6: Zeitplan, Aufräumen, Uhrzeit; 7: Notfallpaket (F188);
+VERSION = 12  # 5: Systemverwaltung ohne SSH (10.10.2026); 6: Zeitplan, Aufräumen, Uhrzeit; 7: Notfallpaket (F188);
 #              8: Zugang – SSH auf Zeit, erlaubte Netze, Firewall, Fail2ban (11.10.2026); 9: Selbstheilung (13.10.2026);
 #              10: Automatische Wartung – nachts alle Updates, Neustart, Zurückspielen bei Fehlern (04.12.2026);
-#              11: Wartung auch für das PostgreSQL-Image, bei Fehlern sofort zurück (04.12.2026)
+#              11: Wartung auch für das PostgreSQL-Image, bei Fehlern sofort zurück (04.12.2026);
+#              12: Netzwächter – öffentliche Karten immer aus, Verwaltungs-IP reparieren (08.12.2026)
 KONF = "/etc/epm/epm.conf"
 BACKUP_SKRIPT = "/usr/local/sbin/epm-backup"
 KONF_SICHERUNG = "/etc/epm/sicherung"
@@ -231,6 +239,11 @@ HEILUNG_BOOT_S = 120              # nach dem Booten erst epm.service wirken lass
 HEILUNG_ZEITLIMIT = 55            # je Befehl, damit der Status-Lauf (jede Minute) nicht hängt
 HEILUNG_AKTIONEN_MAX = 30
 UPDATE_LAEUFT_MAX_S = 4 * 3600    # ältere Markierung: epm-update ist abgestürzt, der Wächter arbeitet wieder
+# Netzwächter (08.12.2026): öffentliche Karten immer aus, Verwaltungs-IP immer da. Anlass: nach einem Neustart hießen die
+# Karten ens3/ens4 statt eth0/eth1, Netplan griff nicht, die Notfallkonfiguration bezog per DHCP eine fremde IP auf der
+# Verwaltungskarte und schaltete die öffentliche Karte ein; web startete nicht (Port 443 an EPM_MGMT_IP).
+MAC_MUSTER = re.compile(r"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$")
+NETZ_ZEITLIMIT = 20
 # Protokolle (nur lesend): Quelle -> Bezeichnung. Container über docker compose logs, Dienste über journalctl,
 # das Update über seine Protokolldatei. Andere Quellen gibt es nicht.
 PROTOKOLLE = {
@@ -556,6 +569,8 @@ class Agent:
         self.wartung_gesund_s = WARTUNG_GESUND_S
         self.wartung_takt = 10
         self.neustart_datei = "/var/run/reboot-required"
+        # Netzwächter (08.12.2026): Karten unter /sys/class/net (in den Tests ein eigener Ordner)
+        self.sys_net = "/sys/class/net"
         einstellungen = lese_konf()
         self.proxy = einstellungen.get("EPM_APT_PROXY", "")
         try:
@@ -4069,6 +4084,154 @@ class Agent:
               f"{'' if rc == 0 else f' → Rückgabe {rc}'}")
         return rc
 
+    # ------------------------------------------------------------ Netzwächter (08.12.2026)
+    def mac_liste(self, name):
+        """MAC-Adressen aus epm.conf (durch Leerzeichen oder Komma getrennt), klein geschrieben und geprüft."""
+        return [m for m in re.split(r"[\s,]+", self.einstellung(name).lower()) if MAC_MUSTER.match(m)]
+
+    def karten(self):
+        """Netzwerkkarten laut „ip -j addr“: Name, MAC, Zustand, physisch (unter /sys/class/net mit device), Adressen."""
+        rc, aus = self.befehl(["ip", "-j", "addr", "show"], zeitlimit=NETZ_ZEITLIMIT)
+        if rc != 0:
+            raise RuntimeError(f"ip addr: Rückgabe {rc}")
+        liste = []
+        for k in json.loads(aus or "[]"):
+            name = k.get("ifname") or ""
+            if not SCHNITTSTELLE_MUSTER.match(name):
+                continue
+            adressen = [{"ip": a.get("local"), "praefix": a.get("prefixlen"), "familie": a.get("family"),
+                         "dhcp": bool(a.get("dynamic")), "global": a.get("scope") == "global"}
+                        for a in k.get("addr_info") or [] if a.get("local")]
+            liste.append({"name": name, "mac": (k.get("address") or "").lower(), "oben": "UP" in (k.get("flags") or []),
+                          "physisch": os.path.exists(os.path.join(self.sys_net, name, "device")), "adressen": adressen})
+        return liste
+
+    @staticmethod
+    def oeffentliche_ip(adresse):
+        try:
+            ip = ipaddress.ip_address(adresse["ip"])
+        except (TypeError, ValueError):
+            return False
+        return adresse.get("global") and ip.is_global
+
+    def netz_datei(self, karte):
+        """Welche systemd-networkd-Datei gilt für die Karte (Netplan erzeugt 10-netplan-<name>.network)? → (Pfad, Text)."""
+        rc, aus = self.befehl(["networkctl", "status", karte, "--no-pager", "-n", "0"], env=C_ENV, zeitlimit=NETZ_ZEITLIMIT)
+        m = re.search(r"Network File:\s*(\S+)", aus or "") if rc == 0 else None
+        if not m or m.group(1) == "n/a":
+            return None, ""
+        try:
+            with open(m.group(1), encoding="utf-8") as f:
+                return m.group(1), f.read()
+        except OSError:
+            return m.group(1), ""
+
+    def netz_pruefen(self, zustand, jetzt, reparieren=True):
+        """Jeden Status-Lauf, auch direkt nach dem Booten:
+        1. Öffentliche Karten sind IMMER aus – jede physische Karte außer der Verwaltungskarte, die in EPM_OEFFENTLICH_MAC
+           steht oder eine öffentliche (global routbare) Adresse trägt, wird sofort abgeschaltet und ihre Adressen
+           entfernt. Das gilt auch bei ausgeschalteter Selbstheilung.
+        2. Die Verwaltungs-IP (EPM_MGMT_IP) liegt auf der Verwaltungskarte (per EPM_MGMT_MAC, sonst EPM_MGMT_IF). Fehlt
+           sie, wird sie gesetzt (Präfix EPM_MGMT_PREFIX, Standard 24), die Standardroute über EPM_MGMT_GW gelegt und
+           eine per DHCP bezogene fremde Adresse entfernt.
+        3. Warnungen, wenn das nur zur Laufzeit stimmt: Netplan hält die öffentliche Karte nicht dauerhaft aus oder setzt
+           die feste IP nicht (z. B. weil die Karte umbenannt wurde) – nach dem nächsten Neustart griffe wieder 1./2.
+        Liefert die Kurzfassung für den Status; Eingriffe stehen wie alle der Selbstheilung in heilung.json."""
+        ergebnis = {"verwaltung": None, "oeffentlich": [], "warnungen": [], "ip_fehlt": False}
+        mgmt_ip = self.mgmt_ip()
+        if not mgmt_ip:
+            ergebnis["warnungen"].append("EPM_MGMT_IP fehlt in /etc/epm/epm.conf – der Netzwächter prüft nichts.")
+            return ergebnis
+        karten = self.karten()
+        mgmt_macs = self.mac_liste("EPM_MGMT_MAC")
+        oeff_macs = self.mac_liste("EPM_OEFFENTLICH_MAC")
+        mgmt = next((k for k in karten if k["mac"] and k["mac"] in mgmt_macs), None) if mgmt_macs else None
+        if mgmt is None and mgmt_macs:
+            ergebnis["warnungen"].append(f"Keine Karte mit der MAC {', '.join(mgmt_macs)} (EPM_MGMT_MAC) gefunden.")
+        mgmt = mgmt or next((k for k in karten if k["name"] == self.mgmt_if()), None)
+        mgmt = mgmt or next((k for k in karten if any(a["ip"] == mgmt_ip for a in k["adressen"])), None)
+        if mgmt is not None and self.mgmt_if() and mgmt["name"] != self.mgmt_if():
+            ergebnis["warnungen"].append(f"Die Verwaltungskarte heißt {mgmt['name']}, in /etc/epm/epm.conf steht "
+                                         f"EPM_MGMT_IF={self.mgmt_if()} – die Firewall-Regeln für SSH greifen so nicht. "
+                                         f"Bitte EPM_MGMT_IF anpassen und „sudo ./03-security.sh“ erneut ausführen.")
+
+        # 1. Öffentliche Karten: immer aus
+        for k in karten:
+            if k is mgmt or not k["physisch"] or (mgmt is None and any(a["ip"] == mgmt_ip for a in k["adressen"])):
+                continue
+            oeffentlich = k["mac"] in oeff_macs or any(self.oeffentliche_ip(a) for a in k["adressen"])
+            if not oeffentlich:
+                continue
+            eintrag = {"name": k["name"], "mac": k["mac"], "aus": not k["oben"] and not k["adressen"], "dauerhaft": False}
+            if not eintrag["aus"]:
+                adressen = ", ".join(a["ip"] for a in k["adressen"]) or "keine Adresse"
+                rc1 = self.heilung_befehl(zustand, k["name"], "abschalten", ["ip", "addr", "flush", "dev", k["name"]],
+                                          f"Öffentliche Karte {k['name']} war aktiv ({adressen}) – Adressen entfernt", jetzt)
+                rc2 = self.heilung_befehl(zustand, k["name"], "abschalten", ["ip", "link", "set", "dev", k["name"], "down"],
+                                          f"Öffentliche Karte {k['name']} abgeschaltet", jetzt)
+                eintrag["aus"] = rc1 == 0 and rc2 == 0
+            _, text = self.netz_datei(k["name"])
+            eintrag["dauerhaft"] = bool(re.search(r"^\s*ActivationPolicy\s*=\s*(down|always-down)\s*$", text, re.M))
+            if not eintrag["dauerhaft"]:
+                ergebnis["warnungen"].append(
+                    f"Die öffentliche Karte {k['name']} ({k['mac']}) ist in Netplan nicht dauerhaft aus – nach einem "
+                    f"Neustart wäre sie kurz aktiv, bis der Wächter sie abschaltet. In /etc/netplan per „match: "
+                    f"macaddress“ und „activation-mode: off“ eintragen.")
+            ergebnis["oeffentlich"].append(eintrag)
+
+        # 2. Verwaltungs-IP
+        if mgmt is None:
+            ergebnis["ip_fehlt"] = not any(a["ip"] == mgmt_ip for k in karten for a in k["adressen"])
+            ergebnis["warnungen"].append("Die Verwaltungskarte ist nicht zu finden (EPM_MGMT_MAC bzw. EPM_MGMT_IF in "
+                                         "/etc/epm/epm.conf prüfen) – die Verwaltungs-IP wird nicht repariert.")
+            return ergebnis
+        v = {"name": mgmt["name"], "mac": mgmt["mac"], "ip": mgmt_ip, "da": any(a["ip"] == mgmt_ip for a in mgmt["adressen"]),
+             "fremd": [a["ip"] for a in mgmt["adressen"] if a["familie"] == "inet" and a["ip"] != mgmt_ip],
+             "dauerhaft": False}
+        ergebnis["verwaltung"] = v
+        try:
+            praefix = int(self.einstellung("EPM_MGMT_PREFIX", "24"))
+        except ValueError:
+            praefix = 24
+        praefix = praefix if 8 <= praefix <= 32 else 24
+        gw = ip_pruefen(self.einstellung("EPM_MGMT_GW"))
+        gw = str(gw) if gw is not None and gw.version == 4 else ""
+        if reparieren:
+            if not mgmt["oben"]:
+                self.heilung_befehl(zustand, mgmt["name"], "netz", ["ip", "link", "set", "dev", mgmt["name"], "up"],
+                                    f"Verwaltungskarte {mgmt['name']} war aus – eingeschaltet", jetzt)
+            if not v["da"]:
+                rc = self.heilung_befehl(zustand, mgmt["name"], "netz",
+                                         ["ip", "addr", "add", f"{mgmt_ip}/{praefix}", "dev", mgmt["name"]],
+                                         f"Verwaltungs-IP {mgmt_ip} fehlte auf {mgmt['name']}"
+                                         + (f" (dort per DHCP: {', '.join(v['fremd'])})" if v["fremd"] else "")
+                                         + " – gesetzt", jetzt)
+                v["da"] = rc == 0
+            if v["da"]:
+                for fremd in [a for a in mgmt["adressen"] if a["familie"] == "inet" and a["ip"] != mgmt_ip and a["dhcp"]]:
+                    self.heilung_befehl(zustand, mgmt["name"], "netz",
+                                        ["ip", "addr", "del", f"{fremd['ip']}/{fremd['praefix']}", "dev", mgmt["name"]],
+                                        f"Per DHCP bezogene fremde Adresse {fremd['ip']} auf {mgmt['name']} entfernt", jetzt)
+                if gw:
+                    rc, aus = self.befehl(["ip", "-j", "route", "show", "default"], zeitlimit=NETZ_ZEITLIMIT)
+                    try:
+                        routen = json.loads(aus or "[]") if rc == 0 else []
+                    except ValueError:
+                        routen = []
+                    if not any(r.get("gateway") == gw and r.get("dev") == mgmt["name"] for r in routen):
+                        self.heilung_befehl(zustand, mgmt["name"], "netz",
+                                            ["ip", "route", "replace", "default", "via", gw, "dev", mgmt["name"]],
+                                            f"Standardroute über {gw} ({mgmt['name']}) gesetzt", jetzt)
+        _, text = self.netz_datei(mgmt["name"])
+        v["dauerhaft"] = bool(re.search(rf"^\s*Address\s*=\s*{re.escape(mgmt_ip)}/\d+\s*$", text, re.M))
+        if not v["dauerhaft"]:
+            ergebnis["warnungen"].append(
+                f"Die feste IP {mgmt_ip} ist für {mgmt['name']} nicht dauerhaft eingetragen (Netplan greift nicht, z. B. "
+                f"nach einer Umbenennung der Karte) – sie gilt nur, weil der Wächter sie setzt. In /etc/netplan die Karte "
+                f"per „match: macaddress: {mgmt['mac']}“ und „set-name: {mgmt['name']}“ eintragen.")
+        ergebnis["ip_fehlt"] = not v["da"]
+        return ergebnis
+
     def heilung_pruefen(self, container, platten, versionen, laufzeit, jetzt=None):
         """Wächter im Status-Lauf: fehlende Container starten, ungesunde neu starten, Backend notfalls auf die gute
         Version zurückschalten, knappe Platte melden und Gefahrloses aufräumen. Liefert die Kurzfassung für den Status."""
@@ -4087,8 +4250,16 @@ class Agent:
             "an": self.heilung_an(), "aktiv": False, "grund": None, "laufend": aktiv, "gut": gut,
             "gut_vorhanden": gut_vorhanden, "gut_ist_laufend": bool(gut) and gut == aktiv,
             "update_laeuft": self.update_laeuft(), "rueckfall": self.rueckfall_lesen(), "platte": None,
-            "zaehler": {}, "aktionen": [], "rueckfall_moeglich": False,
+            "zaehler": {}, "aktionen": [], "rueckfall_moeglich": False, "netz": None,
         }
+        # Netzwächter (08.12.2026): vor allem anderen und auch direkt nach dem Booten; öffentliche Karten auch bei
+        # ausgeschalteter Selbstheilung abschalten, die Verwaltungs-IP nur bei eingeschalteter reparieren
+        try:
+            ergebnis["netz"] = self.netz_pruefen(zustand, jetzt, reparieren=ergebnis["an"])
+        except Exception as e:  # noqa: BLE001 – die übrige Selbstheilung soll trotzdem laufen
+            print(f"Netzwächter: {e}", file=sys.stderr)
+            ergebnis["netz"] = {"fehler": str(e)[:200], "warnungen": [], "oeffentlich": [], "verwaltung": None,
+                                "ip_fehlt": False}
         if not ergebnis["an"]:
             ergebnis["grund"] = "ausgeschaltet (Datei system/heilung-aus)"
         elif not compose_ist_betrieb(env) or not aktiv:
@@ -4133,6 +4304,10 @@ class Agent:
             return jetzt - zuletzt.get(f"{art}:{dienst}", 0) >= HEILUNG_PAUSE_S
 
         starten = [d for d in fehlend if pause_vorbei("start", d)]
+        if "web" in starten and (ergebnis.get("netz") or {}).get("ip_fehlt"):
+            # Port 443 hängt an EPM_MGMT_IP: ohne die IP schlägt jeder Start fehl (08.12.2026)
+            starten.remove("web")
+            ergebnis["grund"] = f"web startet nicht, solange die Verwaltungs-IP {self.mgmt_ip()} fehlt"
         if starten:
             self.heilung_befehl(zustand, ",".join(starten), "start", self.compose("up", "-d", "--no-recreate", *starten),
                                 f"Container {', '.join(starten)} fehlt oder ist beendet – wird gestartet", jetzt)

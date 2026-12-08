@@ -55,7 +55,7 @@ export type WartungLauf = { id: string; beginn: string; ende: string | null; art
 export type WartungStand = { an: boolean; uhrzeit: string; tage: "taeglich" | "werktags"; neustart: boolean; naechster: string | null;
   phase: "laeuft" | "neustart" | null; laeufe: WartungLauf[]; gesperrt: { name: string; version: string; neu: string; zeit: string }[];
   repack?: boolean; fehler?: string };
-export type HeilungAktion = { id: string; zeit: string; dienst: string; art: "start" | "neustart" | "rueckfall" | "aufraeumen"; befehl: string;
+export type HeilungAktion = { id: string; zeit: string; dienst: string; art: "start" | "neustart" | "rueckfall" | "aufraeumen" | "abschalten" | "netz"; befehl: string;
   ok: boolean; rueckgabe: number; text: string; ausgabe: string; probelauf: boolean };
 export type HeilungStand = {
   an: boolean; aktiv: boolean; grund: string | null; laufend?: string; gut?: string; gut_vorhanden?: boolean; gut_ist_laufend?: boolean;
@@ -63,6 +63,13 @@ export type HeilungStand = {
   rueckfall?: { id: string; zeit: string; quelle: string; von: string; nach: string; ok: boolean; grund: string } | null;
   platte?: { id: string; pfad: string; bezeichnung: string; frei: number; gesamt: number } | null;
   zaehler?: Record<string, number>; aktionen?: HeilungAktion[];
+  /** Netzwächter (08.12.2026): öffentliche Karten immer aus, Verwaltungs-IP repariert, Netplan dauerhaft? */
+  netz?: NetzStand | null;
+};
+export type NetzStand = {
+  verwaltung: { name: string; mac: string; ip: string; da: boolean; fremd: string[]; dauerhaft: boolean } | null;
+  oeffentlich: { name: string; mac: string; aus: boolean; dauerhaft: boolean }[];
+  warnungen: string[]; ip_fehlt: boolean; fehler?: string;
 };
 export type NotfallStand = { zeit: string; epm_version: string; datei: string; groesse: number; sha256: string;
   mit_sicherung: boolean; sicherung: string | null; fehlt: string[]; ubuntu: string };

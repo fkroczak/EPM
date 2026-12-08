@@ -312,7 +312,7 @@ export function System() {
   const nl = h?.notfall?.letztes;
   const notfallAlt = !!h && (!nl || Date.now() - Date.parse(nl.zeit) > 30 * 86400_000);
   // Selbstheilung aus oder zurückgeschaltet: als Hinweis am Reiter Wartung
-  const heilungWarnung = (!!h?.heilung && (!h.heilung.an || !!h.heilung.rueckfall) ? 1 : 0)
+  const heilungWarnung = (!!h?.heilung && (!h.heilung.an || !!h.heilung.rueckfall || !!h.heilung.netz?.warnungen?.length || !!h.heilung.netz?.ip_fehlt) ? 1 : 0)
     + (["fehler", "zurueckgesetzt"].includes(h?.wartung?.laeufe?.[0]?.ergebnis ?? "") ? 1 : 0);
   const eintraege: ReiterEintrag<SystemReiter>[] = [
     { wert: "uebersicht", text: "Übersicht" },

@@ -6406,4 +6406,17 @@ export const UEBERSETZUNGEN: Record<string, { en: string; lv: string }> = {
   "Übersetzen mit der lokalen KI – nur in der Regeneration Clinic; Patientendaten verlassen den Server nicht": { en: "Translation with the local AI – only in the Regeneration Clinic; patient data does not leave the server", lv: "Tulkošana ar lokālo MI – tikai Regeneration Clinic; pacientu dati nepamet serveri" },
   "Übersetzung": { en: "Translation", lv: "Tulkojums" },
   "Übersetzen ist hier ausgeschaltet (Administration › KI › Übersetzung)": { en: "Translation is switched off here (Administration › AI › Translation)", lv: "Tulkošana šeit ir izslēgta (Administrēšana › MI › Tulkošana)" },
+  // Netzwächter der Selbstheilung (08.12.2026)
+  "Die Verwaltungs-IP {0} fehlt – EPM ist nicht erreichbar": { en: "The management IP {0} is missing – EPM is not reachable", lv: "Pārvaldības IP {0} trūkst – EPM nav sasniedzams" },
+  "Eine öffentliche Netzwerkkarte ist aktiv und ließ sich nicht abschalten – bitte sofort prüfen": { en: "A public network card is active and could not be switched off – please check immediately", lv: "Publiskā tīkla karte ir aktīva un to neizdevās izslēgt – lūdzu, nekavējoties pārbaudiet" },
+  "IP fehlt": { en: "IP missing", lv: "Trūkst IP" },
+  "Netzwerk": { en: "Network", lv: "Tīkls" },
+  "Netzwerk: {0}": { en: "Network: {0}", lv: "Tīkls: {0}" },
+  "Netzwächter": { en: "Network watchdog", lv: "Tīkla uzraugs" },
+  "Verwaltung": { en: "Management", lv: "Pārvaldība" },
+  "Verwaltungskarte nicht gefunden": { en: "Management card not found", lv: "Pārvaldības karte nav atrasta" },
+  "aus (nur vom Wächter)": { en: "off (only by the watchdog)", lv: "izslēgta (tikai ar uzraugu)" },
+  "nur vom Wächter gesetzt": { en: "only set by the watchdog", lv: "iestatīta tikai ar uzraugu" },
+  "öffentlich": { en: "public", lv: "publiska" },
+  "Öffentliche Netzwerkkarten → sofort abschalten (immer, auch bei ausgeschalteter Selbstheilung) · Verwaltungs-IP fehlt → setzen, dann web starten · Fehlender Container → starten · 3× in Folge ungesund → neu starten (höchstens einmal je 5 Minuten) · Backend nach 3 Neustarts in 30 Minuten weiter ungesund → zurück auf die gute Version · Platte unter 1 GB oder 5 % → Hinweis, hängende Images entfernen": { en: "Public network cards → switch off immediately (always, even with self-healing switched off) · Management IP missing → set it, then start web · Missing container → start · 3× unhealthy in a row → restart (at most once per 5 minutes) · Backend still unhealthy after 3 restarts in 30 minutes → back to the good version · Disk below 1 GB or 5 % → notice, remove dangling images", lv: "Publiskās tīkla kartes → nekavējoties izslēgt (vienmēr, arī ar izslēgtu pašatjaunošanos) · Trūkst pārvaldības IP → iestatīt, pēc tam startēt web · Trūkstošs konteiners → startēt · 3× pēc kārtas neveselīgs → restartēt (ne biežāk kā reizi 5 minūtēs) · Backend pēc 3 restartiem 30 minūtēs joprojām neveselīgs → atpakaļ uz labo versiju · Disks zem 1 GB vai 5 % → paziņojums, noņemt karājošos attēlus" },
 };

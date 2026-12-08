@@ -322,6 +322,11 @@ export function BetriebKachel() {
   if (h?.heilung?.rueckfall) probleme.push({ art: "fehler", text: `Selbstheilung hat auf Version ${h.heilung.rueckfall.nach || "?"} zurückgeschaltet – EPM läuft, die neue Version ${h.heilung.rueckfall.von} startete nicht.` });
   if (w?.gesperrt?.length) probleme.push({ art: "warn", text: `Zurückgehalten: ${w.gesperrt.map((g) => g.name.replace(/^image:/, "")).join(", ")} – bleibt auf dem laufenden Stand.` });
   if (h?.heilung && !h.heilung.an) probleme.push({ art: "warn", text: "Selbstheilung ist ausgeschaltet." });
+  // Netzwächter (08.12.2026): aktive öffentliche Karte oder fehlende Verwaltungs-IP sind Fehler, sonst Warnungen
+  const netz = h?.heilung?.netz;
+  if (netz?.oeffentlich?.some((k) => !k.aus)) probleme.push({ art: "fehler", text: "Eine öffentliche Netzwerkkarte ist aktiv und ließ sich nicht abschalten – bitte sofort prüfen." });
+  if (netz?.ip_fehlt) probleme.push({ art: "fehler", text: `Die Verwaltungs-IP ${netz.verwaltung?.ip || ""} fehlt – EPM ist nicht erreichbar.` });
+  for (const w of netz?.warnungen || []) probleme.push({ art: "warn", text: `Netzwerk: ${w}` });
   if (w && !w.an) probleme.push({ art: "warn", text: "Automatische Wartung ist ausgeschaltet – Sicherheitsupdates kommen nicht von selbst." });
   const stand = !d ? null : probleme.some((p) => p.art === "fehler") ? "fehler" : probleme.length ? "warn" : "ok";
   return (
