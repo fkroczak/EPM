@@ -5,6 +5,7 @@ import { useVorladen } from "./lib/vorladen";
 import type { Recht } from "./lib/typen";
 import { AppSkelett } from "./components/ui/basis";
 import { Seite, Shell } from "./components/layout/Shell";
+import { Fehlerseite } from "./components/layout/Fehlerseite";
 import { Anmeldung } from "./seiten/Anmeldung";
 import { Start } from "./seiten/Start";
 
@@ -43,6 +44,11 @@ const router = createBrowserRouter([
     element: <Shell />,
     // erste Seite wird noch geladen (sonst Warnung „No HydrateFallback element“ in der Konsole)
     hydrateFallbackElement: <AppSkelett />,
+    // eigene Fehlerseite statt der Entwicklermeldung von React Router (z. B. Seite nicht nachladbar beim Neustart)
+    errorElement: <Fehlerseite />,
+    children: [{
+    // Fehler einer Seite innerhalb der Shell anzeigen: Seitenleiste und Navigation bleiben bedienbar
+    errorElement: <Fehlerseite />,
     children: [
       { index: true, element: <Start /> },
       { path: "patienten", ...seite(() => import("./seiten/Patienten").then(({ Patienten }) => <Patienten />)) },
@@ -119,6 +125,7 @@ const router = createBrowserRouter([
       { path: "admin/import", ...seite(() => import("./seiten/admin/import/Import").then(({ Import }) => <MitRecht recht="altdaten_importieren" titel="Import"><Import /></MitRecht>)) },
       { path: "*", element: <NichtGefunden /> },
     ],
+    }],
   },
 ]);
 
