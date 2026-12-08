@@ -6406,4 +6406,16 @@ export const UEBERSETZUNGEN: Record<string, { en: string; lv: string }> = {
   "Übersetzen mit der lokalen KI – nur in der Regeneration Clinic; Patientendaten verlassen den Server nicht": { en: "Translation with the local AI – only in the Regeneration Clinic; patient data does not leave the server", lv: "Tulkošana ar lokālo MI – tikai Regeneration Clinic; pacientu dati nepamet serveri" },
   "Übersetzung": { en: "Translation", lv: "Tulkojums" },
   "Übersetzen ist hier ausgeschaltet (Administration › KI › Übersetzung)": { en: "Translation is switched off here (Administration › AI › Translation)", lv: "Tulkošana šeit ir izslēgta (Administrēšana › MI › Tulkošana)" },
+  // ---------------------------------------------------------------- Fehlerseite (Router, 08.12.2026)
+  "EPM startet gerade neu": { en: "EPM is restarting", lv: "EPM pašlaik tiek restartēts" },
+  "Diese Seite konnte nicht geladen werden – der Server startet gerade neu oder EPM wurde aktualisiert.": { en: "This page could not be loaded – the server is restarting or EPM has been updated.", lv: "Šo lapu neizdevās ielādēt – serveris tiek restartēts vai EPM ir atjaunināts." },
+  "Sobald EPM wieder erreichbar ist, lädt die Seite von selbst neu.": { en: "As soon as EPM is reachable again, the page reloads automatically.", lv: "Tiklīdz EPM atkal būs pieejams, lapa tiks pārlādēta automātiski." },
+  "Bitte gleich noch einmal laden.": { en: "Please reload in a moment.", lv: "Lūdzu, pēc brīža pārlādējiet lapu." },
+  "Eingaben, die noch nicht gespeichert waren, bitte danach noch einmal erfassen.": { en: "Please re-enter any input that had not yet been saved.", lv: "Lūdzu, pēc tam vēlreiz ievadiet datus, kas vēl nebija saglabāti." },
+  "Noch nicht erreichbar – nächster Versuch in 5 Sekunden …": { en: "Not reachable yet – next attempt in 5 seconds …", lv: "Vēl nav pieejams – nākamais mēģinājums pēc 5 sekundēm …" },
+  "Bleibt dieser Hinweis länger als 10 Minuten stehen: die Administration verständigen.": { en: "If this notice remains for more than 10 minutes, please inform the administration.", lv: "Ja šis paziņojums saglabājas ilgāk par 10 minūtēm, lūdzu, informējiet administrāciju." },
+  "Jetzt neu laden": { en: "Reload now", lv: "Pārlādēt tagad" },
+  "Etwas ist schiefgelaufen": { en: "Something went wrong", lv: "Kaut kas nogāja greizi" },
+  "Diese Seite konnte wegen eines unerwarteten Fehlers nicht angezeigt werden. Bitte neu laden; tritt der Fehler wieder auf, die Administration mit den Angaben unten verständigen.": { en: "This page could not be displayed due to an unexpected error. Please reload; if the error occurs again, inform the administration with the details below.", lv: "Šo lapu neizdevās parādīt negaidītas kļūdas dēļ. Lūdzu, pārlādējiet; ja kļūda atkārtojas, informējiet administrāciju, norādot zemāk esošās ziņas." },
+  "Technische Angaben": { en: "Technical details", lv: "Tehniskā informācija" },
 };
