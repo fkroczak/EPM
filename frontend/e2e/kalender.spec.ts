@@ -36,6 +36,41 @@ test("Kalender: Menüpunkt, Überfälliges und berechnete Fälligkeiten", async 
   await expect(page.getByTestId(`tag-${new Date().getFullYear()}-12-25`)).toContainText("1. Weihnachtstag");
 });
 
+test("Kalender: Praxistermin absagen; Neuen Patienten anlegen ohne Treffer (Wünsche 12.12.2026)", async ({ page }) => {
+  const ziel = tagIn(12);
+  await page.goto(`/kalender?datum=${ziel}`);
+  await page.getByTestId(`tag-${ziel}`).click();
+  await page.getByTestId("tagesliste").getByRole("button", { name: /^Termin am / }).click();
+  const dialog = page.getByRole("dialog");
+  // ohne Treffer: „Neuen Patienten anlegen“ im neuen Tab, der gesuchte Name geht als Nachname mit
+  await dialog.getByLabel("Patient").fill("Zzneu, Gunta");
+  const neu = dialog.getByRole("link", { name: "Neuen Patienten anlegen" });
+  await expect(neu).toHaveAttribute("target", "_blank");
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), neu.click()]);
+  await expect(tab).toHaveURL(/\/patienten\/neu\?/);
+  await expect(tab.getByLabel("Nachname")).toHaveValue("Zzneu");
+  await expect(tab.getByLabel("Vorname")).toHaveValue("Gunta");
+  await tab.close();
+  // der angefangene Termin bleibt stehen
+  await dialog.getByLabel("Patient").fill("Beispiel");
+  await dialog.getByRole("option", { name: /Beispiel, Paula/ }).click();
+  await dialog.getByLabel("Art", { exact: true }).selectOption("praxistermin");
+  await dialog.getByLabel("Uhrzeit").fill("10:45");
+  await dialog.getByLabel("Titel").fill("E2E Absage");
+  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  // Frage nach der Terminbestätigung, falls Paula eine Anschrift hat
+  await page.getByRole("button", { name: "Nicht jetzt" }).click({ timeout: 5_000 }).catch(() => {});
+  const eintrag = page.getByTestId(`tag-${ziel}`).getByRole("button", { name: /10:45 .*Beispiel, Paula – E2E Absage/ });
+  await expect(eintrag).toBeVisible();
+  await eintrag.click();
+  const td = page.getByRole("dialog");
+  await td.getByRole("button", { name: "Abgesagt", exact: true }).click();
+  await td.getByLabel("Grund der Absage").fill("Krankheit");
+  await td.getByRole("button", { name: "Absage speichern" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(eintrag).toHaveCount(0);
+});
+
 test("Kalender: Termin an einem Tag anlegen, öffnen, abhaken; Erledigte ausblenden", async ({ page }) => {
   const ziel = tagIn(10);
   await page.goto(`/kalender?datum=${ziel}`);

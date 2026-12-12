@@ -8,16 +8,19 @@ import type { PatientZeile } from "@/lib/typen";
 import { useAuth } from "@/lib/auth";
 import { Knopf, cx } from "@/components/ui/basis";
 
-export function PatientWahl({ id, wert, onWahl, fehler, test, ohne }: {
+export function PatientWahl({ id, wert, onWahl, fehler, test, ohne, neuAnlegen }: {
   id?: string; wert: PatientZeile | null; onWahl: (p: PatientZeile | null) => void; fehler?: boolean;
   /** nur Testpatienten bzw. nur echte Akten anbieten; ``ohne``: diesen Patienten nicht anbieten */
   test?: "nur" | "ohne"; ohne?: number;
+  /** ohne Treffer „Neuen Patienten anlegen“ anbieten (Termin für jemanden, der noch nie da war, Wunsch 12.12.2026) */
+  neuAnlegen?: boolean;
 }) {
   const [text, setText] = useState("");
   const begriff = text.trim();
   // Admins schreiben nur bei Testpatienten – also nur diese zur Auswahl anbieten; gibt die Seite selbst vor, welche
   // Akten in Frage kommen (``test``, z. B. beim Zuordnen eines Dokuments auch echte), gilt das
-  const nurTest = test ? test === "nur" : !!useAuth().ich?.schreibt_nur_testpatienten;
+  const { ich, darf } = useAuth();
+  const nurTest = test ? test === "nur" : !!ich?.schreibt_nur_testpatienten;
   const treffer = useQuery({
     queryKey: ["patientwahl", begriff, nurTest, test],
     queryFn: () => api<Seite<PatientZeile>>(`patienten/${abfrage({ suche: begriff, status: "in_betreuung", seitengroesse: 6, ordering: "nachname", test: test ?? (nurTest ? "nur" : undefined) })}`),
@@ -53,9 +56,25 @@ export function PatientWahl({ id, wert, onWahl, fehler, test, ohne }: {
             </li>
           ))}
           {treffer.data && treffer.data.results.length === 0 ? <li className="px-3 py-2 text-sm gedaempft">Kein Patient gefunden. Nur einen
-            Teil des Namens, die Nummer oder das Geburtsdatum (14.03.1968) versuchen. Abgeschlossene Akten stehen hier nicht zur Wahl.</li> : null}
+            Teil des Namens, die Nummer oder das Geburtsdatum (14.03.1968) versuchen. Abgeschlossene Akten stehen hier nicht zur Wahl.
+            {neuAnlegen && darf("akten_bearbeiten") ? (
+              // neuer Tab: der angefangene Termin bleibt stehen; zurück im Tab sucht die Liste von selbst noch einmal
+              <span className="flex flex-wrap items-center gap-2 mt-2">
+                <a className="btn sec klein" href={`/patienten/neu?${new URLSearchParams(namensVorschlag(begriff))}`}
+                  target="_blank" rel="noopener">Neuen Patienten anlegen</a>
+                <span>öffnet sich in einem neuen Tab – danach hier noch einmal suchen</span>
+              </span>
+            ) : null}</li> : null}
         </ul>
       ) : begriff.length === 1 ? <span className="text-[0.8125rem] gedaempft">Bitte mindestens zwei Zeichen eingeben.</span> : null}
     </div>
   );
+}
+
+/** Suchtext als Vorschlag für „Neuer Patient“: „Nachname, Vorname“ wird aufgeteilt, sonst alles in den Nachnamen.
+ *  Nummern und Geburtsdaten werden nicht übernommen. */
+function namensVorschlag(text: string): Record<string, string> {
+  if (/\d/.test(text)) return {};
+  const [nachname, vorname] = text.split(",").map((t) => t.trim());
+  return vorname ? { nachname, vorname } : { nachname };
 }

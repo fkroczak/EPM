@@ -785,7 +785,14 @@ Terminort) und <strong>Sonstiges</strong>. Ohne Uhrzeit gilt ein Termin als ganz
 <p><strong>Neuer Termin</strong> über <strong>Termin</strong> in der Akte (Taste <strong>T</strong>), auf der Startseite,
 im Kalender oder beim Kontakt. Offene Termine öffnet ein Klick (Titel in der Übersicht, Eintrag im Kalender oder in der
 Karteikarte) gleich in <strong>Termin bearbeiten</strong> – dort auch <strong>Erledigt</strong> und
-<strong>Akte öffnen</strong>. Auf Startseite und Übersicht hakt das Kästchen einen Termin als erledigt ab.</p>""" + _bild(
+<strong>Akte öffnen</strong>. Auf Startseite und Übersicht hakt das Kästchen einen Termin als erledigt ab.</p>
+<p><strong>Termin abgesagt</strong> (z. B. wegen Krankheit): in <strong>Termin bearbeiten</strong> auf
+<strong>Abgesagt</strong>, Grund eintragen, <strong>Absage speichern</strong>. Der Termin verschwindet aus Kalender und
+Startseite, die Absage steht mit Grund im Verlauf der Akte. Löschen lassen sich Termine nicht. Wird nur verschoben,
+einfach Datum oder Uhrzeit ändern.</p>
+<p><strong>Patient noch nicht in EPM:</strong> findet die Suche im Fenster Neuer Termin niemanden, öffnet
+<strong>Neuen Patienten anlegen</strong> das Formular in einem neuen Tab, der gesuchte Name ist schon eingetragen.
+Danach im Termin noch einmal suchen – das Angefangene bleibt stehen.</p>""" + _bild(
             "termin-anlegen-fenster.png", "Fenster Neuer Termin für Beispiel, Paula: Art (Rückruf), Ort, Datum, Uhrzeit "
             "(leer bedeutet ganztägig), Titel und Notiz, unten Abbrechen und Speichern.",
             "Neuer Termin: Art und Datum wählen, ohne Uhrzeit ist er ganztägig.", 520, 532),

@@ -31,6 +31,8 @@ export function TerminDialog({ offen, onOffen, patientId, patientName, termin, d
   const [uhr, setUhr] = useState("");
   const [titel, setTitel] = useState("");
   const [notiz, setNotiz] = useState("");
+  // „Abgesagt“ (Wunsch 12.12.2026): null = zu, sonst der Grund der Absage, der gerade eingegeben wird
+  const [absage, setAbsage] = useState<string | null>(null);
   const orte = useAuswahl("terminort");
   // Praxistermin ohne Ort: Praxis Dr. Holtmeier vorschlagen, damit der Termin auf dem Infoblatt an die Praxis steht (F177)
   const holtmeier = orte.data?.find((o) => /holtmeier/i.test(o.wert));
@@ -43,6 +45,7 @@ export function TerminDialog({ offen, onOffen, patientId, patientName, termin, d
   const [bestaetigen, setBestaetigen] = useState<Termin | null>(null);
   useEffect(() => {
     if (!offen) return;
+    setAbsage(null);
     if (termin) {
       setArt(termin.art); setOrt(termin.ort ? String(termin.ort) : ""); setFaellig(termin.faellig_am);
       setUhr(termin.uhrzeit ? termin.uhrzeit.slice(0, 5) : ""); setTitel(termin.titel); setNotiz(termin.notiz);
@@ -92,6 +95,21 @@ export function TerminDialog({ offen, onOffen, patientId, patientName, termin, d
       onOffen(false);
     },
   });
+  // Absage durch den Patienten: Termin verschwindet aus Kalender und Startseite wie bei „×“ › „nicht mehr nötig“ (F142),
+  // der Grund steht im Verlauf der Akte. Löschen gibt es bewusst nicht – rückgängig über „Ausgeblendete“.
+  const absagen = useMutation({
+    mutationFn: () => {
+      const grund = (absage ?? "").trim();
+      return api<Termin>(`termine/${termin!.id}/ausblenden/`, {
+        body: { dauerhaft: true, grund: (grund ? `Abgesagt: ${grund}` : "Abgesagt").slice(0, 300) },
+      });
+    },
+    onSuccess: (t) => {
+      for (const k of [["startseite"], ["termine"], ["kalender"], ["patient", t.patient]]) void qc.invalidateQueries({ queryKey: k });
+      melden(`Abgesagt: ${t.patient_name}`);
+      onOffen(false);
+    },
+  });
   const { reset } = speichern;
   useEffect(() => { if (offen) reset(); }, [offen, reset]);
   const f: Feldfehler = speichern.error instanceof ApiFehler ? speichern.error.felder : {};
@@ -103,6 +121,8 @@ export function TerminDialog({ offen, onOffen, patientId, patientName, termin, d
       fuss={<>
         {termin && mitAkte ? <Link className="btn sec mr-auto" to={`/patienten/${termin.patient}`}>Akte öffnen</Link> : null}
         <Knopf onClick={() => onOffen(false)}>Abbrechen</Knopf>
+        {termin && !termin.erledigt_am && !termin.ausgeblendet && absage === null
+          ? <Knopf onClick={() => setAbsage("")}>Abgesagt</Knopf> : null}
         {termin && !termin.erledigt_am ? <Knopf icon="haken" laedt={abhaken.isPending} onClick={() => abhaken.mutate()}>Erledigt</Knopf> : null}
         <Knopf variante="pri" laedt={speichern.isPending} disabled={!termin && !patientId && !patient}
           onClick={() => speichern.mutate()}>Speichern</Knopf>
@@ -110,7 +130,7 @@ export function TerminDialog({ offen, onOffen, patientId, patientName, termin, d
       <form className="grid grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); speichern.mutate(); }}>
         {!patientId && !termin ? (
           <Feld label="Patient" className="col-span-2" fehler={f.patient} pflicht>
-            {(p) => <PatientWahl id={p.id} wert={patient} onWahl={setPatient} fehler={!!f.patient} />}
+            {(p) => <PatientWahl id={p.id} wert={patient} onWahl={setPatient} fehler={!!f.patient} neuAnlegen />}
           </Feld>
         ) : null}
         <Feld label="Art" fehler={f.art}>
@@ -142,6 +162,19 @@ export function TerminDialog({ offen, onOffen, patientId, patientName, termin, d
           {(p) => <Textfeld {...p} rows={2} value={notiz} onChange={(e) => setNotiz(e.target.value)} />}
         </Feld>
         {speichern.error && !Object.keys(f).length ? <Meldung art="fehler" className="col-span-2">{speichern.error.message}</Meldung> : null}
+        {absage !== null ? (
+          <div className="col-span-2 flex flex-col gap-2 border border-rand rounded-lg p-3" data-testid="termin-absage">
+            <Feld label="Grund der Absage" hinweis="z. B. „Krankheit“ – steht im Verlauf der Akte">
+              {(p) => <Eingabe {...p} autoFocus value={absage} maxLength={280} onChange={(e) => setAbsage(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); absagen.mutate(); } }} />}
+            </Feld>
+            <span className="flex gap-2 justify-end">
+              <Knopf onClick={() => setAbsage(null)}>Zurück</Knopf>
+              <Knopf variante="pri" laedt={absagen.isPending} onClick={() => absagen.mutate()}>Absage speichern</Knopf>
+            </span>
+          </div>
+        ) : null}
+        {absagen.error ? <Meldung art="fehler" className="col-span-2">{absagen.error.message}</Meldung> : null}
         {abhaken.error ? <Meldung art="fehler" className="col-span-2">{abhaken.error.message}</Meldung> : null}
         {bestaetigung ? (
           <div className="col-span-2 flex items-center gap-2 flex-wrap text-[0.8125rem]" data-testid="termin-bestaetigung">
