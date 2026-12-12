@@ -1,7 +1,7 @@
 /** Entwurf 12 · Neuer Patient: Grunddaten, Doppelungsprüfung, Gewicht bei Aufnahme als erste Messung. */
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiFehler, abfrage, api } from "@/lib/api";
 import type { Feldfehler } from "@/lib/api";
@@ -92,7 +92,12 @@ function Abschnitt({ titel, children }: { titel: string; children: ReactNode }) 
 }
 
 export function PatientNeu() {
-  const [f, setF] = useState<Formular>({ ...LEER, gemessen_am: datum(heuteIso()) });
+  // „Neuen Patienten anlegen“ aus der Patientensuche (z. B. im Termin-Dialog) gibt den gesuchten Namen mit
+  const [vorschlag] = useSearchParams();
+  const [f, setF] = useState<Formular>({
+    ...LEER, gemessen_am: datum(heuteIso()),
+    nachname: (vorschlag.get("nachname") ?? "").slice(0, 100), vorname: (vorschlag.get("vorname") ?? "").slice(0, 100),
+  });
   const [zusatz, setZusatz] = useState({ beihilfe: false, zusatz_stationaer: false });
   const [andere, setAndere] = useState<number[]>([]);
   // Arzt/Versorger anlegen, ohne die Seite zu verlassen (Vorschlag „Weniger Wege“, 08.10.2026)
