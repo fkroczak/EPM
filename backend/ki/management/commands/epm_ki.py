@@ -214,9 +214,14 @@ class Dienst:
                 self._starten(DATENPFLEGE_SCHLUESSEL, self._datenpflege, d)
         # Vorlagentexte übersetzen (06.12.2026): nachrangig, einer zur Zeit, nur mit bereitem Modell – ohne bleiben sie
         # vorgemerkt und die Dokumente deutsch
+        # – ein Fehler hier darf die Dokumente nicht aufhalten (08.12.2026: fehlende Rechte legten die ganze KI still)
         if len(self.laufend) < e.parallel and VORLAGENTEXT_SCHLUESSEL not in self.laufend \
                 and self.client is not None and self.modell_bereit:
-            t = sprachen.holen()
+            try:
+                t = sprachen.holen()
+            except Exception:  # noqa: BLE001
+                log.exception("Vorlagentexte: holen fehlgeschlagen – Dokumente gehen weiter")
+                t = None
             if t is not None:
                 self._starten(VORLAGENTEXT_SCHLUESSEL, self._vorlagentext, t)
         # Evaluationslauf (Modellvergleich) nur nachts – er lädt ggf. einen Kandidaten als Probe
