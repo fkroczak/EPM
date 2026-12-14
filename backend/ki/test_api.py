@@ -499,12 +499,12 @@ class DbRolleTest(KiApiGrundlage):
         from vorlagen.models import Vorlagentext
 
         einrichten(rolle="epm_ki_test")
-        v = Vorlagentext.objects.create(schluessel="a" * 64, sprache="en", text="Hallo")
+        Vorlagentext.objects.create(schluessel="a" * 64, sprache="en", text="Hallo")
         with connection.cursor() as c, mock.patch.object(sprachen, "aktiv", return_value=("en",)):
             c.execute("SET ROLE epm_ki_test")
             try:
-                geholt = sprachen.holen()
-                self.assertEqual(geholt.pk, v.pk)
+                geholt = sprachen.holen()  # mitgelieferte Texte warten ggf. schon – irgendeiner genügt
+                self.assertIsNotNone(geholt)
                 sprachen.aufraeumen(HAENGT_NACH)
                 geholt.ergebnis, geholt.status, geholt.fehler, geholt.versuche = "Hello", "fertig", "", 1
                 geholt.save(update_fields=["ergebnis", "status", "fehler", "versuche", "geaendert_am"])
@@ -512,7 +512,7 @@ class DbRolleTest(KiApiGrundlage):
                     c2.execute("UPDATE vorlagen_vorlagentext SET text = 'x', von_hand = true")
             finally:
                 c.execute("RESET ROLE")
-        self.assertEqual(Vorlagentext.objects.get(pk=v.pk).ergebnis, "Hello")
+        self.assertEqual(Vorlagentext.objects.get(pk=geholt.pk).ergebnis, "Hello")
 
     def test_ki_dienst_ohne_anmeldedaten_und_nachweise_nur_anfuegen(self):
         from ki.dbrolle import einrichten
