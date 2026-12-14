@@ -488,6 +488,32 @@ class DbRolleTest(KiApiGrundlage):
             finally:
                 c.execute("RESET ROLE")
 
+    def test_ki_dienst_holt_und_uebersetzt_vorlagentexte(self):
+        # 08.12.2026: ohne diese Rechte brach jeder Durchlauf des KI-Dienstes ab („permission denied for table
+        # vorlagen_vorlagentext“) – die KI verarbeitete nichts mehr
+        from unittest import mock
+
+        from ki.dbrolle import einrichten
+        from ki.dienst import HAENGT_NACH
+        from vorlagen import sprachen
+        from vorlagen.models import Vorlagentext
+
+        einrichten(rolle="epm_ki_test")
+        Vorlagentext.objects.create(schluessel="a" * 64, sprache="en", text="Hallo")
+        with connection.cursor() as c, mock.patch.object(sprachen, "aktiv", return_value=("en",)):
+            c.execute("SET ROLE epm_ki_test")
+            try:
+                geholt = sprachen.holen()  # mitgelieferte Texte warten ggf. schon – irgendeiner genügt
+                self.assertIsNotNone(geholt)
+                sprachen.aufraeumen(HAENGT_NACH)
+                geholt.ergebnis, geholt.status, geholt.fehler, geholt.versuche = "Hello", "fertig", "", 1
+                geholt.save(update_fields=["ergebnis", "status", "fehler", "versuche", "geaendert_am"])
+                with self.assertRaises(DatabaseError), transaction.atomic(), connection.cursor() as c2:
+                    c2.execute("UPDATE vorlagen_vorlagentext SET text = 'x', von_hand = true")
+            finally:
+                c.execute("RESET ROLE")
+        self.assertEqual(Vorlagentext.objects.get(pk=geholt.pk).ergebnis, "Hello")
+
     def test_ki_dienst_ohne_anmeldedaten_und_nachweise_nur_anfuegen(self):
         from ki.dbrolle import einrichten
         from ki.pipeline import alte_felder_entfernen

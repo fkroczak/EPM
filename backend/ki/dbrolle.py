@@ -19,8 +19,12 @@ NUR_ANFUEGEN = ["audit_systemereignis", "ki_kirohergebnis", "ki_kikorrektur", "k
 # sperren und registrieren bleibt dem Backend
 # Menü „Freigaben“ (16.11.2026): Der Dienst liest unsichere Datenpflege-Vorschläge gegen und ändert nur den Vorschlag
 # selbst – angelegt, freigegeben und umgesetzt wird er vom Backend
+# Dreisprachigkeit der RGC (06.12.2026): Der Dienst holt wartende Vorlagentexte (SELECT … FOR UPDATE) und schreibt nur
+# Stand und Übersetzung – Text, Sprache und „von Hand“ bleiben dem Backend. Ohne diese Rechte brach seit 08.12.2026
+# jeder Durchlauf ab und die KI verarbeitete nichts mehr.
 NUR_SPALTEN = {"ki_kimodellversion": ["evaluation"],
-               "freigaben_datenpflegevorschlag": ["schritte", "verfahren", "ki_offen"]}
+               "freigaben_datenpflegevorschlag": ["schritte", "verfahren", "ki_offen"],
+               "vorlagen_vorlagentext": ["status", "lebenszeichen", "versuche", "ergebnis", "fehler", "geaendert_am"]}
 # Anmeldedaten braucht der Dienst nicht: Sitzungen, zweiter Faktor (TOTP-/Notfallcodes, Passkeys)
 NICHT_LESEN = ["django_session", "accounts_sitzung", "accounts_passkey"]
 NICHT_LESEN_PRAEFIX = "otp_"
